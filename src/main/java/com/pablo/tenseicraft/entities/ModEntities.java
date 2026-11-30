@@ -234,4 +234,11 @@ public class ModEntities {
                     .clientTrackingRange(12)
                     .updateInterval(1)
                     .build("grimoire"));
+
+    public static final Supplier<EntityType<VoidbornLeechEntity>> VOIDBORN_LEECH =
+            ENTITIES.register("voidborn_leech", () -> EntityType.Builder.of(VoidbornLeechEntity::new, MobCategory.MONSTER)
+                    .sized(1.0f, 0.55f)
+                    .eyeHeight(0.32f)
+                    .clientTrackingRange(10)
+                    .build("voidborn_leech"));
 }

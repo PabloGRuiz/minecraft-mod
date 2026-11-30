@@ -2462,6 +2462,8 @@
   "tenseicraft.worker.mana_baptism_broadcast": "§b§l[BAUTISMO DE MANÁ] §e¡Has imbuido 50 de Maná en §6%s§e! Ha evolucionado a: §b%s",
   "entity.tenseicraft.cinnamoroll": "Cinnamoroll",
   "item.tenseicraft.cinnamoroll_spawn_egg": "Generar a Cinnamoroll",
+  "entity.tenseicraft.voidborn_leech": "Voidborn Leech",
+  "item.tenseicraft.voidborn_leech_spawn_egg": "Generar Voidborn Leech",
   "tenseicraft.entity.cinnamoroll.cloud_rescue": "§b☁ §fCinnamoroll §7te atrapó suavemente con una nube.",
   "tenseicraft.entity.cinnamoroll.tamed": "§b☁ §f¡Cinnamoroll §7adoró el dulce y ahora camina feliz a tu lado!",
   "tenseicraft.entity.cinnamoroll.happy_sweet": "§b☁ §fCinnamoroll §7bate sus orejitas muy feliz por el dulce.",

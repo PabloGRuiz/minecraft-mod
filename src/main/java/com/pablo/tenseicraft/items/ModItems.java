@@ -192,6 +192,14 @@ public class ModItems {
                     0x89CFF0, // Celeste pastel Cinnamoroll
                     new Item.Properties()));
 
+    // Huevo generador de Voidborn Leech (Voidborn inicial de entrenamiento)
+    public static final DeferredItem<Item> VOIDBORN_LEECH_SPAWN_EGG = ITEMS.register("voidborn_leech_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.VOIDBORN_LEECH,
+                    0x1A1025, // Caparazón oscuro del Vacío
+                    0xA855F7, // Violeta abisal suave
+                    new Item.Properties()));
+
     // Huevo generador de Redfox (Aventurera Kitsune errante)
     public static final DeferredItem<Item> REDFOX_SPAWN_EGG = ITEMS.register("redfox_spawn_egg",
             () -> new DeferredSpawnEggItem(
