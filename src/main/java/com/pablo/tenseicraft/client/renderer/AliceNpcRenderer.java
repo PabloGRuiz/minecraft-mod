@@ -17,13 +17,13 @@ public class AliceNpcRenderer extends MobRenderer<AliceNpcEntity, PlayerModel<Al
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/npc/alice.png");
 
     public AliceNpcRenderer(EntityRendererProvider.Context context) {
-        // Slim model (Alex / female player model) fits Alice's texture perfectly
-        super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.5F);
+        // alice.png es Classic (4px en brazos) — usar slim=false evita recortar el borde del brazo
+        super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
 
         // Armor layers
         this.addLayer(new HumanoidArmorLayer<>(this,
-                new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM_INNER_ARMOR)),
-                new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM_OUTER_ARMOR)),
+                new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+                new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),
                 context.getModelManager()));
 
         // Held items layer

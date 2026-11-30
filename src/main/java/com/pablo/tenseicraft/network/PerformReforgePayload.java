@@ -99,7 +99,7 @@ public record PerformReforgePayload(
             }
             ItemStack target = player.getInventory().items.get(slot);
             if (ReforgeManager.isSpiritualSword(target)) {
-                player.sendSystemMessage(Component.literal("§c⚠ Tu Espada Espiritual no puede arriesgarse en este proceso."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.reforge.spiritual_sword_excluded"));
                 return;
             }
             if (!ReforgeManager.canReforge(target)) {
@@ -108,7 +108,7 @@ public record PerformReforgePayload(
 
             ThreatLevel nextRank = ReforgeManager.getNextTargetRank(target);
             if (nextRank == null) {
-                player.sendSystemMessage(Component.literal("§e✦ Este equipamiento ya alcanzó el rango supremo §l[Génesis]§e."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.reforge.max_rank_reached"));
                 return;
             }
 
@@ -121,8 +121,7 @@ public record PerformReforgePayload(
             if (!payload.isMagicAnvil() && nextRank.ordinal() > ReforgeManager.MEGU_MAX_RANK.ordinal()) {
                 rpgData.setMeguAnvilUnlocked(true);
                 ModNetworking.syncToPlayer(player);
-                player.sendSystemMessage(Component.literal(
-                        "§6[Megu]: §e«¡Esta pieza ya es de Rango B! Mis manos mortales no tienen la habilidad suficiente para forjarla a Rango A sin romperla. ¡Adquiere mi Yunque Mágico para continuar mejorándola tú mismo!»"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.reforge.megu_rank_b_limit"));
                 return;
             }
 
@@ -139,7 +138,7 @@ public record PerformReforgePayload(
                     || countItem(player, ModItems.RESONANT_SOUL_CRYSTAL.get()) < resonant
                     || countItem(player, ModItems.RADIANT_SOUL_GEM.get()) < radiant
                     || countItem(player, ModItems.PRIMORDIAL_SOUL_CORE.get()) < primordial) {
-                player.sendSystemMessage(Component.literal("§c¡No tienes suficientes Cristales de Alma en tu inventario!"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.reforge.not_enough_crystals"));
                 return;
             }
 
@@ -161,7 +160,7 @@ public record PerformReforgePayload(
             if (success) {
                 String perksSummary = ReforgeManager.applySuccessfulReforge(target, player.getRandom());
                 finalAngle = 2.0f + player.getRandom().nextFloat() * Math.max(1.0f, winArcDeg - 4.0f);
-                summary = "§a✔ ¡REFORJA EXITOSA! §f" + perksSummary;
+                summary = OpenNpcDialoguePayload.encodeText("tenseicraft.reforge.result.success", perksSummary);
 
                 if (!payload.isMagicAnvil()) {
                     int count = rpgData.getMeguReforgeCount() + 1;
@@ -170,8 +169,7 @@ public record PerformReforgePayload(
                         boolean newlyUnlocked = !rpgData.isMeguAnvilUnlocked();
                         rpgData.setMeguAnvilUnlocked(true);
                         if (newlyUnlocked) {
-                            player.sendSystemMessage(Component.literal(
-                                    "§6[Megu]: §e«Tu equipo y destreza han puesto a prueba mis límites como herrera... Ya puedes comprarme tu propio §dYunque Mágico§e en mi taller.»"));
+                            player.sendSystemMessage(Component.translatable("tenseicraft.reforge.megu_anvil_unlocked"));
                         }
                     }
                 }
@@ -179,7 +177,7 @@ public record PerformReforgePayload(
                 player.getInventory().setItem(slot, ItemStack.EMPTY);
                 float failArcSpan = Math.max(2.0f, 356.0f - winArcDeg);
                 finalAngle = winArcDeg + 2.0f + player.getRandom().nextFloat() * failArcSpan;
-                summary = "§c✘ ¡FALLO! El equipamiento no soportó la presión anímica y se destruyó.";
+                summary = "tenseicraft.reforge.result.fail";
 
                 if (!payload.isMagicAnvil()) {
                     int count = rpgData.getMeguReforgeCount() + 1;

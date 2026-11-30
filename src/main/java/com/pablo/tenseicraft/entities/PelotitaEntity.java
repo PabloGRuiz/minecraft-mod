@@ -187,10 +187,10 @@ public class PelotitaEntity extends TamableAnimal {
         serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.8F);
 
         // Notificación al dueño
-        String targetName = (target == owner) ? "ti" : target.getDisplayName().getString();
-        String combatBadge = inCombat ? "§c[¡En Combate!] " : "§b[Soporte] ";
+        Component targetComp = (target == owner) ? Component.translatable("tenseicraft.pet.target_you") : target.getDisplayName();
+        Component combatBadge = Component.translatable(inCombat ? "tenseicraft.pet.pelotita.badge_combat" : "tenseicraft.pet.pelotita.badge_support");
         owner.displayClientMessage(
-                Component.literal("§a[✦] " + combatBadge + "§fTu Pelotita usó §eLow Healing §fen §b" + targetName + " §a(+" + String.format(Locale.ROOT, "%.1f", healAmount) + " HP)"),
+                Component.translatable("tenseicraft.pet.pelotita.heal", combatBadge, targetComp, String.format(Locale.ROOT, "%.1f", healAmount)),
                 true
         );
     }
@@ -238,7 +238,7 @@ public class PelotitaEntity extends TamableAnimal {
             this.jumping = false;
             this.navigation.stop();
             player.displayClientMessage(
-                    Component.literal("§e[Pelotita] " + (this.isOrderedToSit() ? "§7Se queda esperando aquí." : "§aVuelve a seguirte.")),
+                    Component.translatable(this.isOrderedToSit() ? "tenseicraft.pet.pelotita.sit" : "tenseicraft.pet.pelotita.follow"),
                     true
             );
             return InteractionResult.sidedSuccess(this.level().isClientSide());

@@ -162,7 +162,7 @@ public class ReforgeEvents {
 
         List<Component> tooltip = event.getToolTip();
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("§6⚒ Grado de Reforja: ").append(rank.getBadge()));
+        tooltip.add(Component.translatable("tenseicraft.reforge.tooltip.rank", rank.getBadge()));
 
         double dmg = ReforgeManager.getStat(stack, ReforgeManager.TAG_DMG);
         double atkSpd = ReforgeManager.getStat(stack, ReforgeManager.TAG_ATK_SPD);
@@ -171,20 +171,21 @@ public class ReforgeEvents {
         double speed = ReforgeManager.getStat(stack, ReforgeManager.TAG_SPEED);
         double luck = ReforgeManager.getStat(stack, ReforgeManager.TAG_LUCK);
 
-        if (dmg > 0.0) tooltip.add(Component.literal("§c  • +" + fmt(dmg) + " Daño de Ataque"));
-        if (atkSpd > 0.0) tooltip.add(Component.literal("§e  • +" + fmt(atkSpd * 100.0) + "% Velocidad de Ataque"));
-        if (hp > 0.0) tooltip.add(Component.literal("§d  • +" + fmt(hp) + " Vida Máxima"));
-        if (armor > 0.0) tooltip.add(Component.literal("§b  • +" + fmt(armor) + " Armadura"));
-        if (speed > 0.0) tooltip.add(Component.literal("§a  • +" + fmt(speed * 100.0) + "% Velocidad de Movimiento"));
-        if (luck > 0.0) tooltip.add(Component.literal("§a  • +" + fmt(luck) + " Suerte"));
+        if (dmg > 0.0) tooltip.add(Component.translatable("tenseicraft.reforge.stat.dmg", fmt(dmg)));
+        if (atkSpd > 0.0) tooltip.add(Component.translatable("tenseicraft.reforge.stat.atk_spd", fmt(atkSpd * 100.0)));
+        if (hp > 0.0) tooltip.add(Component.translatable("tenseicraft.reforge.stat.hp", fmt(hp)));
+        if (armor > 0.0) tooltip.add(Component.translatable("tenseicraft.reforge.stat.armor", fmt(armor)));
+        if (speed > 0.0) tooltip.add(Component.translatable("tenseicraft.reforge.stat.speed", fmt(speed * 100.0)));
+        if (luck > 0.0) tooltip.add(Component.translatable("tenseicraft.reforge.stat.luck", fmt(luck)));
 
         Map<ReforgeManager.EffectType, Integer> effects = ReforgeManager.getEffects(stack);
         if (!effects.isEmpty()) {
-            tooltip.add(Component.literal("§5✦ Efectos de Alma:").withStyle(ChatFormatting.BOLD));
+            tooltip.add(Component.translatable("tenseicraft.reforge.tooltip.soul_effects").withStyle(ChatFormatting.BOLD));
             for (Map.Entry<ReforgeManager.EffectType, Integer> entry : effects.entrySet()) {
                 ReforgeManager.EffectType type = entry.getKey();
-                tooltip.add(Component.literal("  • " + type.getColor() + type.getDisplayName()
-                        + " " + ReforgeManager.roman(entry.getValue())));
+                tooltip.add(Component.translatable("tenseicraft.reforge.tooltip.effect_entry",
+                        Component.translatable("tenseicraft.reforge.effect." + type.getId()).withStyle(type.getColor()),
+                        ReforgeManager.roman(entry.getValue())));
             }
         }
     }

@@ -208,45 +208,41 @@ public class ReimuIntroCinematicClient {
         }
 
         if (zoom > 0.35F) {
-            String header;
+            String headerKey;
             int headerColor;
-            String subtitle;
+            String subtitleKey;
 
             if (activeMode == 2) {
-                header = "§b§l⛩ ETAPA 2 — DANZA DE CEREZOS ⛩";
+                headerKey = "tenseicraft.cinematic.reimu.stage2.header";
                 headerColor = 0xFF66DDFF;
-                if (rem > 35) {
-                    subtitle = "«Nada mal... Consigues leer mis patrones entre los pétalos.»";
-                } else {
-                    subtitle = "§b«Tomemos un ritmo más sereno... ¡Danza Carmesí bajo los Cerezos!»";
-                }
+                subtitleKey = (rem > 35)
+                        ? "tenseicraft.cinematic.reimu.stage2.sub1"
+                        : "tenseicraft.cinematic.reimu.stage2.sub2";
             } else if (activeMode == 3) {
-                header = "§5§l⛩ ETAPA FINAL — SPELL CARD SUPREMA ⛩";
+                headerKey = "tenseicraft.cinematic.reimu.stage3.header";
                 headerColor = 0xFFFF55AA;
-                if (rem > 45) {
-                    subtitle = "«¡Se acabó contenerme! Has demostrado ser una amenaza real para el Santuario.»";
-                } else {
-                    subtitle = "§6«¡Musou Fuuin — Fantasía del Paraíso!»";
-                }
+                subtitleKey = (rem > 45)
+                        ? "tenseicraft.cinematic.reimu.stage3.sub1"
+                        : "tenseicraft.cinematic.reimu.stage3.sub2";
             } else {
-                header = "§c§l⛩ EL GENSOKYO — SANTUARIO HAKUREI ⛩";
+                headerKey = "tenseicraft.cinematic.reimu.intro.header";
                 headerColor = 0xFFFF6666;
                 if (rem > 115) {
-                    subtitle = "«¿Una fisura en la Gran Barrera Hakurei...? ¡Tú no perteneces a este mundo!»";
+                    subtitleKey = "tenseicraft.cinematic.reimu.intro.sub1";
                 } else if (rem > 65) {
-                    subtitle = "«Los invasores de otra dimensión amenazan el equilibrio del Gensokyo.»";
+                    subtitleKey = "tenseicraft.cinematic.reimu.intro.sub2";
                 } else if (rem > 20) {
-                    subtitle = "«¡Te expulsaré de aquí usando las Reglas de las Spell Cards!»";
+                    subtitleKey = "tenseicraft.cinematic.reimu.intro.sub3";
                 } else {
-                    subtitle = "§6«¡Sello Espiritual — Danza Carmesí del Santuario Hakurei!»";
+                    subtitleKey = "tenseicraft.cinematic.reimu.intro.sub4";
                 }
             }
 
             int topY = Math.max(6, (iBarH - 10) / 2);
-            g.drawCenteredString(font, Component.literal(header), screenW / 2, topY, headerColor);
+            g.drawCenteredString(font, Component.translatable(headerKey), screenW / 2, topY, headerColor);
 
             int subY = screenH - Math.max(18, (iBarH + 8) / 2);
-            g.drawCenteredString(font, Component.literal("§f" + subtitle), screenW / 2, subY, 0xFFFFFFFF);
+            g.drawCenteredString(font, Component.translatable(subtitleKey), screenW / 2, subY, 0xFFFFFFFF);
         }
     }
 }

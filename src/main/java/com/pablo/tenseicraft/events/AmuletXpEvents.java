@@ -199,7 +199,7 @@ public class AmuletXpEvents {
                 case 1 -> Component.translatable("tenseicraft.tier.common").withStyle(ChatFormatting.GREEN);
                 case 2 -> Component.translatable("tenseicraft.tier.rare").withStyle(ChatFormatting.BLUE);
                 case 3 -> Component.translatable("tenseicraft.tier.legendary").withStyle(ChatFormatting.GOLD);
-                default -> Component.literal("Tier " + newTier);
+                default -> Component.translatable("tenseicraft.tier.generic", newTier);
             };
 
             serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.amulet.evolution_success", tierLabel).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));

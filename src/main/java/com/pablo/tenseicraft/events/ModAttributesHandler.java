@@ -122,20 +122,29 @@ public class ModAttributesHandler {
         int bonusDmg = data.getBonusPhysicalAttackDamage();
         applyModifier(player, Attributes.ATTACK_DAMAGE, MOD_SKILL_PHYSICAL_DAMAGE, (double) bonusDmg * powerRatio, AttributeModifier.Operation.ADD_VALUE);
 
-        // 5. SPIRIT (Poder Mágico Espiritual: +2.5% por punto de Espíritu sobre la base)
+        // 5. SPIRIT + DEXTERITY (Poder Mágico Espiritual e ISB escalados por Espíritu y Destreza)
+        double magicRelationSpellPower = data.getMagicRelationSpellPowerBonus(player);
         applyModifier(player, com.pablo.tenseicraft.magic.spiritual.SpiritualAttributes.SPIRITUAL_SPELL_POWER,
-                MOD_SPIRIT_SPELL_POWER, Math.max(0.0, spiritDelta * 0.025), AttributeModifier.Operation.ADD_VALUE);
+                MOD_SPIRIT_SPELL_POWER, magicRelationSpellPower, AttributeModifier.Operation.ADD_VALUE);
         double soulSpellPenalty = data.getTechniqueEffectivenessMultiplier() - 1.0;
         applyModifier(player, com.pablo.tenseicraft.magic.spiritual.SpiritualAttributes.SPIRITUAL_SPELL_POWER,
                 MOD_SOUL_DENSITY_SPELL_PENALTY, soulSpellPenalty, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
         if (com.pablo.tenseicraft.compat.irons.IronsSpellsCompat.isLoaded()) {
             boolean surge = data.isSpiritSurgeActive(player.level().getGameTime());
-            com.pablo.tenseicraft.compat.irons.IronsSpellsCompat.applySpiritModifiers(player, (int) Math.round(spirit), data.getChannelMagicTier(), surge);
+            com.pablo.tenseicraft.compat.irons.IronsSpellsCompat.applySpiritModifiers(
+                    player,
+                    (int) Math.round(spirit),
+                    data.getChannelMagicTier(),
+                    surge,
+                    magicRelationSpellPower,
+                    data.getDexterityCastTimeReduction(player),
+                    data.getDexterityCooldownReduction(player)
+            );
         }
 
-        // 6. BONIFICACIONES PASIVAS DE BENDICIÓN DIVINA (Dios Olímpico)
-        com.pablo.tenseicraft.data.GreekGod activeGod = data.hasDivineBlessingUnlocked() ? data.getPatronGod() : null;
+        // 6. BONIFICACIONES PASIVAS DE BENDICIÓN DIVINA (Dios Olímpico, requiere 200 de Afinidad Divina)
+        com.pablo.tenseicraft.data.GreekGod activeGod = data.hasDivineGodBlessingUnlocked() ? data.getPatronGod() : null;
         int godTier = com.pablo.tenseicraft.data.GreekGod.getBlessingTier(data.getRank());
 
         double hermesSpeed = (activeGod == com.pablo.tenseicraft.data.GreekGod.HERMES)

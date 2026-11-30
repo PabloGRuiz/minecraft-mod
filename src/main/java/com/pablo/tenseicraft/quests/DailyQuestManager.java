@@ -45,33 +45,33 @@ public class DailyQuestManager {
         String id = "daily_hunt_" + day;
         return switch (rank) {
             case F -> new Quest(id,
-                    "§c[Diaria] Caza Menor: Monstruos Rango F/E",
-                    "Elimina monstruos menores que acechan los caminos en este día.",
+                    "tenseicraft.quest.daily_hunt_f.title",
+                    "tenseicraft.quest.daily_hunt_f.desc",
                     rank, QuestType.KILL_MOBS_BY_RANK, 6, ThreatLevel.F.ordinal(),
                     250, Items.IRON_INGOT, 4, 15, null, true);
             case E -> new Quest(id,
-                    "§c[Diaria] Purga de Bestias: Rango E o Superior",
-                    "Da caza a monstruos agresivos de Rango E o superior.",
+                    "tenseicraft.quest.daily_hunt_e.title",
+                    "tenseicraft.quest.daily_hunt_e.desc",
                     rank, QuestType.KILL_MOBS_BY_RANK, 5, ThreatLevel.E.ordinal(),
                     450, Items.IRON_INGOT, 6, 20, null, true);
             case D -> new Quest(id,
-                    "§c[Diaria] Exterminio de Amenazas: Rango D",
-                    "Elimina criaturas peligrosas (Endermans, Brujas, Creepers) de Rango D.",
+                    "tenseicraft.quest.daily_hunt_d.title",
+                    "tenseicraft.quest.daily_hunt_d.desc",
                     rank, QuestType.KILL_MOBS_BY_RANK, 5, ThreatLevel.D.ordinal(),
                     750, Items.GOLD_INGOT, 4, 25, null, true);
             case C -> new Quest(id,
-                    "§c[Diaria] Asalto Táctico: Rango C o Superior",
-                    "Caza enemigos formidables de Rango C que amenazan los reinos.",
+                    "tenseicraft.quest.daily_hunt_c.title",
+                    "tenseicraft.quest.daily_hunt_c.desc",
                     rank, QuestType.KILL_MOBS_BY_RANK, 4, ThreatLevel.C.ordinal(),
                     1300, Items.GOLD_INGOT, 8, 30, null, true);
             case B -> new Quest(id,
-                    "§c[Diaria] Incursión del Abismo: Nacidos del Vacío",
-                    "Elimina Nacidos del Vacío (Voidborn Rango B) o monstruos equivalentes.",
+                    "tenseicraft.quest.daily_hunt_b.title",
+                    "tenseicraft.quest.daily_hunt_b.desc",
                     rank, QuestType.KILL_MOBS_BY_RANK, 3, ThreatLevel.B.ordinal(),
                     2200, Items.DIAMOND, 2, 40, null, true);
             case A -> new Quest(id,
-                    "§c[Diaria] Caza Suprema: Amenazas Rango A / Hazard",
-                    "Enfréntate a las criaturas más letales de la región (Rango A o Hazard).",
+                    "tenseicraft.quest.daily_hunt_a.title",
+                    "tenseicraft.quest.daily_hunt_a.desc",
                     rank, QuestType.KILL_MOBS_BY_RANK, 2, ThreatLevel.A.ordinal(),
                     3800, Items.DIAMOND, 4, 50, null, true);
         };
@@ -81,20 +81,20 @@ public class DailyQuestManager {
         String id = "daily_soul_" + day;
         if (rank.getIndex() >= AdventurerRank.B.getIndex()) {
             return new Quest(id,
-                    "§d[Diaria] Alquimia Mayor: Gema de Alma Radiante",
-                    "Entrega 1 Gema de Alma Radiante para las forjas de armaduras maestras del gremio.",
+                    "tenseicraft.quest.daily_soul_high.title",
+                    "tenseicraft.quest.daily_soul_high.desc",
                     rank, QuestType.COLLECT_ITEMS, 1, 0,
                     2800, Items.EMERALD, 12, 45, ModItems.RADIANT_SOUL_GEM.get(), true);
         } else if (rank.getIndex() >= AdventurerRank.D.getIndex()) {
             return new Quest(id,
-                    "§d[Diaria] Resonancia Metálica: Cristales Resonantes",
-                    "Entrega 2 Cristales de Alma Resonantes a los herreros del gremio.",
+                    "tenseicraft.quest.daily_soul_mid.title",
+                    "tenseicraft.quest.daily_soul_mid.desc",
                     rank, QuestType.COLLECT_ITEMS, 2, 0,
                     1100, Items.EMERALD, 6, 30, ModItems.RESONANT_SOUL_CRYSTAL.get(), true);
         } else {
             return new Quest(id,
-                    "§d[Diaria] Suministro de Almas: Fragmentos Menores",
-                    "Entrega 4 Fragmentos de Alma Menor para el templado de armas básicas.",
+                    "tenseicraft.quest.daily_soul_low.title",
+                    "tenseicraft.quest.daily_soul_low.desc",
                     rank, QuestType.COLLECT_ITEMS, 4, 0,
                     400, Items.EMERALD, 4, 20, ModItems.LESSER_SOUL_FRAGMENT.get(), true);
         }
@@ -107,40 +107,40 @@ public class DailyQuestManager {
         if (rank.getIndex() >= AdventurerRank.C.getIndex()) {
             if (variant == 0) {
                 return new Quest(id,
-                        "§e[Diaria] Bóveda del Gremio: Lingotes de Oro",
-                        "Entrega 6 Lingotes de Oro para financiar las defensas de la región.",
+                        "tenseicraft.quest.daily_supply_gold.title",
+                        "tenseicraft.quest.daily_supply_gold.desc",
                         rank, QuestType.COLLECT_ITEMS, 6, 0,
                         800, Items.EMERALD, 6, 25, Items.GOLD_INGOT, true);
             } else if (variant == 1) {
                 return new Quest(id,
-                        "§e[Diaria] Forja Sagrada: Diamantes Puros",
-                        "Entrega 2 Diamantes para el engarce de armaduras de combate.",
+                        "tenseicraft.quest.daily_supply_diamond.title",
+                        "tenseicraft.quest.daily_supply_diamond.desc",
                         rank, QuestType.COLLECT_ITEMS, 2, 0,
                         1600, Items.EMERALD, 10, 35, Items.DIAMOND, true);
             } else {
                 return new Quest(id,
-                        "§e[Diaria] Reserva Estratégica: Lapislázuli Arcano",
-                        "Entrega 16 gemas de Lapislázuli para investigaciones del gremio.",
+                        "tenseicraft.quest.daily_supply_lapis.title",
+                        "tenseicraft.quest.daily_supply_lapis.desc",
                         rank, QuestType.COLLECT_ITEMS, 16, 0,
                         900, Items.EXPERIENCE_BOTTLE, 4, 25, Items.LAPIS_LAZULI, true);
             }
         } else {
             if (variant == 0) {
                 return new Quest(id,
-                        "§e[Diaria] Armería Común: Lingotes de Hierro",
-                        "Entrega 8 Lingotes de Hierro para reabastecer a la guardia de la aldea.",
+                        "tenseicraft.quest.daily_supply_iron.title",
+                        "tenseicraft.quest.daily_supply_iron.desc",
                         rank, QuestType.COLLECT_ITEMS, 8, 0,
                         350, Items.BREAD, 6, 15, Items.IRON_INGOT, true);
             } else if (variant == 1) {
                 return new Quest(id,
-                        "§e[Diaria] Guarnición: Cuero Curtido",
-                        "Entrega 6 piezas de Cuero para armaduras de explorador.",
+                        "tenseicraft.quest.daily_supply_leather.title",
+                        "tenseicraft.quest.daily_supply_leather.desc",
                         rank, QuestType.COLLECT_ITEMS, 6, 0,
                         300, Items.COOKED_BEEF, 5, 15, Items.LEATHER, true);
             } else {
                 return new Quest(id,
-                        "§e[Diaria] Municiones: Flechas de Cazador",
-                        "Entrega 16 Flechas para los arqueros del asentamiento.",
+                        "tenseicraft.quest.daily_supply_arrows.title",
+                        "tenseicraft.quest.daily_supply_arrows.desc",
                         rank, QuestType.COLLECT_ITEMS, 16, 0,
                         320, Items.IRON_INGOT, 3, 15, Items.ARROW, true);
             }
@@ -150,8 +150,8 @@ public class DailyQuestManager {
     private static Quest generateDailyBanditQuest(long day, AdventurerRank rank) {
         String id = "daily_bandit_" + day;
         return new Quest(id,
-                "§6[Diaria] Seguridad de Caminos: Caza de Bandidos",
-                "Elimina 3 Bandidos o Forajidos que asedian las rutas comerciales del reino.",
+                "tenseicraft.quest.daily_bandit.title",
+                "tenseicraft.quest.daily_bandit.desc",
                 rank, QuestType.KILL_SPECIFIC_MOB, 3, 0,
                 650, Items.IRON_INGOT, 5, 25, null, true);
     }
@@ -159,8 +159,8 @@ public class DailyQuestManager {
     private static Quest generateDailyPatrolQuest(long day, AdventurerRank rank) {
         String id = "daily_patrol_" + day;
         return new Quest(id,
-                "§b[Diaria] Patrulla de Aldea: Protección Perimetral",
-                "Elimina 4 criaturas hostiles en las cercanías de cualquier aldea o puesto del gremio.",
+                "tenseicraft.quest.daily_patrol.title",
+                "tenseicraft.quest.daily_patrol.desc",
                 rank, QuestType.PATROL_VILLAGE, 4, 0,
                 550, Items.COOKED_BEEF, 4, 20, null, true);
     }

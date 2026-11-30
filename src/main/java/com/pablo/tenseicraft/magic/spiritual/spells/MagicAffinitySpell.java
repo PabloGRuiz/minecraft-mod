@@ -104,9 +104,9 @@ public class MagicAffinitySpell extends AbstractSpell {
         float manaBonus = 15.0f + (spellLevel * 5.0f);
         return List.of(
                 Component.translatable("ui.tenseicraft.technique_chant", "«Anima Aether Fluctuo!»"),
-                Component.translatable("ui.tenseicraft.tier_info", "Principiante - Ingeniero"),
-                Component.literal("§bRecupera: +" + (int)manaBonus + " Maná"),
-                Component.literal("§dResonancia: +Afinidad de espada")
+                Component.translatable("ui.tenseicraft.tier_info", Component.translatable("ui.tenseicraft.tier.beginner_engineer")),
+                Component.translatable("ui.tenseicraft.spell_info.mana_restore", (int) manaBonus),
+                Component.translatable("ui.tenseicraft.spell_info.sword_affinity_resonance")
         );
     }
 }

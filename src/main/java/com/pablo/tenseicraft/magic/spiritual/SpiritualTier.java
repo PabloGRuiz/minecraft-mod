@@ -37,16 +37,32 @@ public enum SpiritualTier {
         return level;
     }
 
+    public String getTierKey() {
+        return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    public MutableComponent getTierNameComponent() {
+        return Component.translatable("tenseicraft.spiritual_tier." + getTierKey() + ".name");
+    }
+
     public String getTierName() {
-        return tierName;
+        return getTierNameComponent().getString();
+    }
+
+    public MutableComponent getCombatantTitleComponent() {
+        return Component.translatable("tenseicraft.spiritual_tier." + getTierKey() + ".combatant");
     }
 
     public String getCombatantTitle() {
-        return combatantTitle;
+        return getCombatantTitleComponent().getString();
+    }
+
+    public MutableComponent getEngineerTitleComponent() {
+        return Component.translatable("tenseicraft.spiritual_tier." + getTierKey() + ".engineer");
     }
 
     public String getEngineerTitle() {
-        return engineerTitle;
+        return getEngineerTitleComponent().getString();
     }
 
     public ChatFormatting getColor() {
@@ -57,16 +73,20 @@ public enum SpiritualTier {
         return requiredAffinity;
     }
 
+    public MutableComponent getTitleComponent(boolean isEngineer) {
+        return isEngineer ? getEngineerTitleComponent() : getCombatantTitleComponent();
+    }
+
     public String getTitle(boolean isEngineer) {
-        return isEngineer ? engineerTitle : combatantTitle;
+        return getTitleComponent(isEngineer).getString();
     }
 
     public MutableComponent getBadge(boolean isEngineer) {
-        return Component.literal("[" + getTitle(isEngineer) + "]").withStyle(color, ChatFormatting.BOLD);
+        return Component.literal("[").append(getTitleComponent(isEngineer)).append("]").withStyle(color, ChatFormatting.BOLD);
     }
 
     public MutableComponent getTierBadge() {
-        return Component.literal("Grado " + tierName).withStyle(color, ChatFormatting.BOLD);
+        return Component.translatable("tenseicraft.spiritual_tier.badge", getTierNameComponent()).withStyle(color, ChatFormatting.BOLD);
     }
 
     public static SpiritualTier fromLevel(int lvl) {

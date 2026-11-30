@@ -163,9 +163,9 @@ public class ColossalVoidbornEntity extends Monster {
         ThreatLevel threat = isElite() ? ThreatLevel.HAZARD : ThreatLevel.A;
         this.setData(ModAttachments.MOB_RANK, threat.getRankIndex());
 
-        MutableComponent name = Component.empty()
-                .append(threat.getBadge())
-                .append(isElite() ? " §6§lColossal Voidborn" : " §d§lColossal Voidborn");
+        MutableComponent name = Component.translatable(
+                isElite() ? "tenseicraft.entity.colossal_voidborn.name.elite" : "tenseicraft.entity.colossal_voidborn.name",
+                threat.getBadge());
         this.setCustomName(name);
         this.setCustomNameVisible(true);
     }

@@ -85,7 +85,7 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
 
     // Boss health bar
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
-            Component.literal("§2§l[Jefe] ").append(ThreatLevel.E.getBadge()).append(" §aKaelen, Maestra del Viento"),
+            Component.translatable("tenseicraft.boss.wind_master.bar_normal", ThreatLevel.E.getBadge()),
             BossEvent.BossBarColor.GREEN,
             BossEvent.BossBarOverlay.NOTCHED_10
     ).setDarkenScreen(false);
@@ -191,9 +191,9 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
                 speed.setBaseValue(0.30);
             }
             this.setData(ModAttachments.MOB_RANK, ThreatLevel.D.ordinal());
-            this.bossEvent.setName(Component.literal("§6§l[Jefe Despertado] ").append(ThreatLevel.D.getBadge()).append(" §eKaelen, Tempestad Desatada"));
+            this.bossEvent.setName(Component.translatable("tenseicraft.boss.wind_master.bar_empowered", ThreatLevel.D.getBadge()));
             this.bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
-            this.setCustomName(Component.literal("§6§lKaelen, Tempestad Desatada ").append(ThreatLevel.D.getBadge()));
+            this.setCustomName(Component.translatable("tenseicraft.boss.wind_master.name_empowered", ThreatLevel.D.getBadge()));
             this.setCustomNameVisible(true);
         } else {
             this.xpReward = 40;
@@ -217,9 +217,9 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
                 speed.setBaseValue(0.28);
             }
             this.setData(ModAttachments.MOB_RANK, ThreatLevel.E.ordinal());
-            this.bossEvent.setName(Component.literal("§2§l[Jefe] ").append(ThreatLevel.E.getBadge()).append(" §aKaelen, Maestra del Viento"));
+            this.bossEvent.setName(Component.translatable("tenseicraft.boss.wind_master.bar_normal", ThreatLevel.E.getBadge()));
             this.bossEvent.setColor(BossEvent.BossBarColor.GREEN);
-            this.setCustomName(Component.literal("§6§lKaelen, Maestra del Viento ").append(ThreatLevel.E.getBadge()));
+            this.setCustomName(Component.translatable("tenseicraft.boss.wind_master.name_normal", ThreatLevel.E.getBadge()));
             this.setCustomNameVisible(true);
         }
     }
@@ -265,7 +265,9 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
         if (!this.hasCustomName()) {
             ThreatLevel rank = isEmpowered() ? ThreatLevel.D : ThreatLevel.E;
             this.setData(ModAttachments.MOB_RANK, rank.ordinal());
-            this.setCustomName(Component.literal(isEmpowered() ? "§6§lKaelen, Tempestad Desatada " : "§6§lKaelen, Maestra del Viento ").append(rank.getBadge()));
+            this.setCustomName(Component.translatable(
+                    isEmpowered() ? "tenseicraft.boss.wind_master.name_empowered" : "tenseicraft.boss.wind_master.name_normal",
+                    rank.getBadge()));
             this.setCustomNameVisible(true);
         }
         this.setPersistenceRequired();
@@ -395,9 +397,9 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
 
         this.bossEvent.setColor(isEmpowered() ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.BLUE);
         ThreatLevel phase2Rank = isEmpowered() ? ThreatLevel.D : ThreatLevel.E;
-        String title = isEmpowered() ? "§6§l[TRES DANZAS] " : "§9§l[TRES DANZAS] ";
-        String sub = isEmpowered() ? " §eKaelen, Tempestad Desatada" : " §bKaelen, Danza del Viento";
-        this.bossEvent.setName(Component.literal(title).append(phase2Rank.getBadge()).append(sub));
+        this.bossEvent.setName(Component.translatable(
+                isEmpowered() ? "tenseicraft.boss.wind_master.bar_phase2_empowered" : "tenseicraft.boss.wind_master.bar_phase2_normal",
+                phase2Rank.getBadge()));
 
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                 SoundEvents.PLAYER_LEVELUP, SoundSource.HOSTILE, 1.0F, 1.5F);
@@ -408,7 +410,7 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
         }
 
         for (ServerPlayer player : this.level().getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(32.0))) {
-            player.sendSystemMessage(Component.literal("§e§l[FASE 2] §6Kaelen ha adoptado las Tres Danzas del Viento. ¡Atento a sus patrones y aprovecha sus descansos!").withStyle(ChatFormatting.GOLD));
+            player.sendSystemMessage(Component.translatable("tenseicraft.boss.wind_master.phase2_chat").withStyle(ChatFormatting.GOLD));
         }
     }
 
@@ -651,9 +653,9 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
 
         this.bossEvent.setColor(BossEvent.BossBarColor.RED);
         ThreatLevel phase3Rank = isEmpowered() ? ThreatLevel.D : ThreatLevel.E;
-        String title = isEmpowered() ? "§4§l[FRENESÍ SUPREMO] " : "§4§l[FRENESÍ] ";
-        String sub = isEmpowered() ? " §cKaelen, Ojo del Huracán" : " §cKaelen, Furia Desesperada";
-        this.bossEvent.setName(Component.literal(title).append(phase3Rank.getBadge()).append(sub));
+        this.bossEvent.setName(Component.translatable(
+                isEmpowered() ? "tenseicraft.boss.wind_master.bar_phase3_empowered" : "tenseicraft.boss.wind_master.bar_phase3_normal",
+                phase3Rank.getBadge()));
 
         if (this.swordItem == null) this.swordItem = new ItemStack(Items.IRON_SWORD);
         this.setItemSlot(EquipmentSlot.MAINHAND, this.swordItem);
@@ -672,7 +674,7 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
         }
 
         for (ServerPlayer player : this.level().getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(32.0))) {
-            player.sendSystemMessage(Component.literal("§c§l[FRENESÍ] §eKaelen ha entrado en furia total. ¡Todo o nada!").withStyle(ChatFormatting.RED));
+            player.sendSystemMessage(Component.translatable("tenseicraft.boss.wind_master.phase3_chat").withStyle(ChatFormatting.RED));
         }
     }
 
@@ -792,7 +794,7 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
         WindMasterNpcEntity npc = ModEntities.WIND_MASTER_NPC.get().create(this.level());
         if (npc != null) {
             npc.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
-            npc.setCustomName(Component.literal("§a[Maestra del Dash] §fKaelen"));
+            npc.setCustomName(Component.translatable("tenseicraft.npc.wind_master.custom_name"));
             npc.setCustomNameVisible(true);
             npc.setPersistenceRequired();
             this.level().addFreshEntity(npc);
@@ -803,10 +805,10 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
             player.getPersistentData().putBoolean("DefeatedKaelenDuel", true);
             com.pablo.tenseicraft.advancements.ModAdvancements.award(player, com.pablo.tenseicraft.advancements.ModAdvancements.DEFEAT_WIND_MASTER);
             if (isEmpowered) {
-                player.sendSystemMessage(Component.literal("§6§l[DESAFÍO COMPLETADO] §e¡Has superado la tempestad despierta de Kaelen!").withStyle(ChatFormatting.GOLD));
+                player.sendSystemMessage(Component.translatable("tenseicraft.boss.wind_master.victory_empowered").withStyle(ChatFormatting.GOLD));
             } else {
-                player.sendSystemMessage(Component.literal("§6§l[DUELO FINALIZADO] §eHas derrotado a §cKaelen§e. El relámpago ha disipado su frenesí.").withStyle(ChatFormatting.GOLD));
-                player.sendSystemMessage(Component.literal("§a¡Habla con ella para que te enseñe el §b§lDash Nivel 1§a!").withStyle(ChatFormatting.GREEN));
+                player.sendSystemMessage(Component.translatable("tenseicraft.boss.wind_master.victory_normal_1").withStyle(ChatFormatting.GOLD));
+                player.sendSystemMessage(Component.translatable("tenseicraft.boss.wind_master.victory_normal_2").withStyle(ChatFormatting.GREEN));
             }
         }
 

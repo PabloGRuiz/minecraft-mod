@@ -102,7 +102,7 @@ public class PrismaticPotionItem extends Item {
     public Component getName(ItemStack stack) {
         Component baseName = super.getName(stack);
         if (prismaticType != PrismaticType.BASE && getTier(stack) > 0) {
-            return Component.empty().append(baseName).append(" II");
+            return Component.translatable("item.tenseicraft.prismatic_potion.tier2_fmt", baseName);
         }
         return baseName;
     }
@@ -142,8 +142,8 @@ public class PrismaticPotionItem extends Item {
                             entity.getX(), entity.getY() + 1.0D, entity.getZ(),
                             8, 0.25D, 0.35D, 0.25D, 0.03D);
                     if (entity instanceof ServerPlayer sp) {
-                        sp.displayClientMessage(Component.literal(
-                                "§d✦ Poción Prismática (Sin efecto): úsala en un Soporte para Pociones."), true);
+                        sp.displayClientMessage(Component.translatable(
+                                "item.tenseicraft.prismatic_potion.base_use_hint"), true);
                     }
                 }
                 case STRENGTH -> {
@@ -186,9 +186,10 @@ public class PrismaticPotionItem extends Item {
                             entity.getX(), entity.getY() + 1.0D, entity.getZ(),
                             10, 0.35D, 0.45D, 0.35D, 0.05D);
                     if (entity instanceof ServerPlayer sp) {
-                        sp.displayClientMessage(Component.literal(
-                                "§d✦ ¡Curación Prismática! §a+" + String.format(Locale.ROOT, "%.1f", healAmount)
-                                        + " HP §7(" + Math.round(pct * 100.0F) + "% Vida Máx.)"), true);
+                        sp.displayClientMessage(Component.translatable(
+                                "item.tenseicraft.prismatic_potion.healed_msg",
+                                String.format(Locale.ROOT, "%.1f", healAmount),
+                                Math.round(pct * 100.0F)), true);
                     }
                 }
             }

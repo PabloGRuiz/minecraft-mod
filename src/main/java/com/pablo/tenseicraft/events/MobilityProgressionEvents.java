@@ -37,10 +37,10 @@ public class MobilityProgressionEvents {
                     sl.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2, player.getZ(), 20, 0.5, 0.1, 0.5, 0.1);
                 }
 
-                player.sendSystemMessage(Component.literal("§a§l[¡HABILIDAD DESBLOQUEADA!] §fTus piernas se han fortalecido tras dar §e2,000 saltos§f. ¡Has dominado el §a§lDoble Salto§f! (Presiona Espacio en el aire)").withStyle(ChatFormatting.GREEN));
+                player.sendSystemMessage(Component.translatable("tenseicraft.mobility.double_jump_unlocked").withStyle(ChatFormatting.GREEN));
                 PacketDistributor.sendToPlayer(player, new SyncRpgDataPayload(data.serializeNBT(player.registryAccess())));
             } else if (data.getJumpCount() % 500 == 0 && data.getJumpCount() < 2000) {
-                player.sendSystemMessage(Component.literal("§7[Entrenamiento de Salto] Progreso: §e" + data.getJumpCount() + "§7 / §e2000 §7saltos.").withStyle(ChatFormatting.GRAY));
+                player.sendSystemMessage(Component.translatable("tenseicraft.mobility.jump_progress", data.getJumpCount()).withStyle(ChatFormatting.GRAY));
             }
         }
     }

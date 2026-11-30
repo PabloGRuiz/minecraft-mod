@@ -114,8 +114,8 @@ public class SummonLesserSoulSpell extends AbstractSpell {
             serverLevel.sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 0.8, player.getZ(), 8, 0.3, 0.3, 0.3, 0.1);
             serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 1.5F);
 
-            player.displayClientMessage(Component.literal("§a[✦] ¡Tu Pelotita acudió a tu llamado y fue sanada por completo!"), true);
-            player.sendSystemMessage(Component.literal("§5✦ [Convocar Alma Menor] §aTu Pelotita ha respondido a tu llamado y acudió a tu lado."));
+            player.displayClientMessage(Component.translatable("tenseicraft.spell.summon_lesser_soul.recalled_actionbar"), true);
+            player.sendSystemMessage(Component.translatable("tenseicraft.spell.summon_lesser_soul.recalled_chat"));
         } else {
             // Invocar una nueva criatura
             PelotitaEntity pelotita = ModEntities.PELOTITA.get().create(serverLevel);
@@ -135,8 +135,8 @@ public class SummonLesserSoulSpell extends AbstractSpell {
                 serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 1.0F, 1.4F);
                 serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 1.2F, 1.8F);
 
-                player.displayClientMessage(Component.literal("§d§l¡ALMA MENOR MANIFESTADA! §e(Pelotita convocada)"), true);
-                player.sendSystemMessage(Component.literal("§5✦ [Convocar Alma Menor] §d¡Has manifestado un fragmento de tu alma como una pequeña guardiana leal!"));
+                player.displayClientMessage(Component.translatable("tenseicraft.spell.summon_lesser_soul.summoned_actionbar"), true);
+                player.sendSystemMessage(Component.translatable("tenseicraft.spell.summon_lesser_soul.summoned_chat"));
             }
         }
     }

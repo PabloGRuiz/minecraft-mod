@@ -1,16 +1,16 @@
 {
-  "name": "Vínculo Maestro-Arma",
+  "name": "Master-Blade Bond",
   "category": "tenseicraft:spiritual_swords",
   "icon": "minecraft:anvil",
   "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "La espada entregada por Alice es una hoja inerte. Para despertar su espíritu, debes forjar el $(5)Vínculo Maestro-Arma$(0):$(br2)$(6)Paso 1: Bautismo del Arma$(0)$(br)Lleva la espada a un yunque y dale un nombre propio.$(br2)$(b)Paso 2: Acumular Maná$(0)$(br)Entrena tu atributo de $(5)Espíritu$(0) hasta tener al menos $(l)200 puntos de Maná máximo$(0)."
+      "text": "The sword given by Alice is an inert blade. To awaken its spirit, you must forge the $(5)Master-Blade Bond$(0):$(br2)$(6)Step 1: Naming the Weapon$(0)$(br)Take the sword to an anvil and give it a proper name.$(br2)$(b)Step 2: Gather Mana$(0)$(br)Train your $(5)Spirit$(0) attribute until you have at least $(l)200 Max Mana$(0)."
     },
     {
       "type": "patchouli:text",
-      "text": "$(d)Paso 3: Canalización$(0)$(br)Empuña la espada nombrada con tu maná completo y canaliza tu poder para sellar el pacto.$(br2)$(a)$(l)Propiedades del Vínculo:$(0)$(br)• La espada se vuelve $(l)indestructible$(0). Al dañarse, no se romperá.$(br)• Se autorrepara gradualmente consumiendo pequeñas dosis de tu maná residual.$(br)• Comienza a acumular afinidad por cada golpe acertado en combate."
+      "text": "$(d)Step 3: Channeling$(0)$(br)Wield the named sword with full mana and channel your power to seal the pact.$(br2)$(a)$(l)Bond Properties:$(0)$(br)• The sword becomes $(l)indestructible$(0). When damaged, it will not break.$(br)• It gradually repairs itself by consuming small amounts of your residual mana.$(br)• It begins accumulating affinity with every hit landed in combat."
     }
   ]
 }

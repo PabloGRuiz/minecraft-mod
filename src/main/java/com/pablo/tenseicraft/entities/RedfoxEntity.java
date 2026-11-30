@@ -49,12 +49,12 @@ public class RedfoxEntity extends PathfinderMob {
 
     private final Map<UUID, Integer> affinityMap = new HashMap<>();
 
-    private static final List<String> GREETING_DIALOGUES = List.of(
-            "¡Hola, viajero! Qué agradable ver caras nuevas por estos lados. ¿También viniste siguiendo los rumores del aether?",
-            "¡Ey! Me alegra encontrarte. Mis colas me dijeron que un guerrero con gran potencial andaba cerca.",
-            "¡Saludos! Siempre estoy explorando las aldeas y caminos. Ten cuidado si te adentras en los bosques de noche.",
-            "¡Hola! Descansa un momento en la aldea. Los viajes largos cansan hasta a los más veteranos.",
-            "¡Qué tal! Ando revisando mi equipo antes de la próxima expedición. Pronto tendré algunas misiones interesantes si te animas."
+    private static final List<String> GREETING_KEYS = List.of(
+            "tenseicraft.npc.redfox.greeting.1",
+            "tenseicraft.npc.redfox.greeting.2",
+            "tenseicraft.npc.redfox.greeting.3",
+            "tenseicraft.npc.redfox.greeting.4",
+            "tenseicraft.npc.redfox.greeting.5"
     );
 
     public RedfoxEntity(EntityType<? extends PathfinderMob> entityType, Level level) {
@@ -87,7 +87,7 @@ public class RedfoxEntity extends PathfinderMob {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-        this.setCustomName(Component.literal("§6Redfox §7- §eAventurero Kitsune"));
+        this.setCustomName(Component.translatable("tenseicraft.npc.redfox.custom_name"));
         this.setCustomNameVisible(true);
         this.setPersistenceRequired();
 
@@ -139,7 +139,7 @@ public class RedfoxEntity extends PathfinderMob {
     }
 
     public String getRandomGreeting() {
-        return GREETING_DIALOGUES.get(this.random.nextInt(GREETING_DIALOGUES.size()));
+        return Component.translatable(GREETING_KEYS.get(this.random.nextInt(GREETING_KEYS.size()))).getString();
     }
 
     @Override
@@ -179,14 +179,14 @@ public class RedfoxEntity extends PathfinderMob {
 
             String greeting;
             if (data != null && data.isAliceSentToRedfox() && !data.isPrimordialFuryTrained()) {
-                greeting = "§6\"¡Espera un segundo! Esa presión que emana de tu espada sellada... ¿Alice te envió conmigo porque el acero se negó a abrirse ante ti?\n\n¡Ja! A mí me pasó exactamente lo mismo. Si quieres, puedo entrenarte y enseñarte a pelear sin liberarla.\"";
+                greeting = Component.translatable("tenseicraft.npc.redfox.greeting.primordial_fury").getString();
             } else {
                 greeting = getRandomGreeting();
             }
 
             PacketDistributor.sendToPlayer(serverPlayer, new OpenNpcDialoguePayload(
                     this.getId(),
-                    "Redfox",
+                    Component.translatable("entity.tenseicraft.redfox").getString(),
                     "redfox",
                     0,
                     rankIdx,

@@ -229,6 +229,13 @@ public class ModNetworking {
                 SummonGuardianPayload::handle
         );
 
+        // Summon Personal Grimoire (Client -> Server, Tecla X)
+        registrar.playToServer(
+                SummonGrimoirePayload.TYPE,
+                SummonGrimoirePayload.STREAM_CODEC,
+                SummonGrimoirePayload::handle
+        );
+
         // Reforge System (Open UI, Execute Roll, Return Roulette Result)
         registrar.playToClient(
                 OpenReforgeScreenPayload.TYPE,

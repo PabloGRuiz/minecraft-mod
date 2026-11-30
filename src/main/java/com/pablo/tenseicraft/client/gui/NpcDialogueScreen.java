@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
+import java.util.Locale;
 
 public class NpcDialogueScreen extends Screen {
 
@@ -50,7 +52,7 @@ public class NpcDialogueScreen extends Screen {
     private LivingEntity cachedEntity;
 
     public NpcDialogueScreen(OpenNpcDialoguePayload payload) {
-        super(Component.literal(payload.npcName()));
+        super(Component.literal(resolveNpcName(payload.npcName(), payload.npcType())));
         updateState(payload);
     }
 
@@ -132,23 +134,24 @@ public class NpcDialogueScreen extends Screen {
         }
 
         boolean hasComradeBondEvent = "adventurer".equals(npcType) && isHiredByPlayer && !isEternalComrade && affinity >= 100;
-        boolean hasExclamation = hasAliceTrialEvent || hasAliceRejectionEvent || hasRedfoxTrainEvent || hasComradeBondEvent;
+        boolean hasElderWizardGrimoireEvent = "elder_wizard".equals(npcType) && !isDevoted && rankIndex >= AdventurerRank.D.getIndex();
+        boolean hasExclamation = hasAliceTrialEvent || hasAliceRejectionEvent || hasRedfoxTrainEvent || hasComradeBondEvent || hasElderWizardGrimoireEvent;
 
         Component chatLabel = hasExclamation
-                ? Component.literal("§6💬 Charlar (!)")
+                ? Component.translatable("tenseicraft.social.chat_exclamation")
                 : Component.translatable("tenseicraft.social.chat");
 
         Tooltip chatTooltip;
         if (hasComradeBondEvent) {
-            chatTooltip = Tooltip.create(Component.literal("§6[¡Vínculo Eterno Desbloqueado!]\n§eTu compañero desea hablar contigo sobre su futuro juntos.\n§7Sellará una hermandad eterna y pasará a ser parte de tu familia."));
+            chatTooltip = Tooltip.create(Component.translatable("tenseicraft.social.chat_tooltip.comrade_bond"));
         } else if (hasAliceRejectionEvent) {
-            chatTooltip = Tooltip.create(Component.literal("§f[¡Rechazo de la Espada Espiritual!]\n§eCuéntale a Alice que tu espada se negó a ser liberada."));
+            chatTooltip = Tooltip.create(Component.translatable("tenseicraft.social.chat_tooltip.alice_rejection"));
         } else if (hasRedfoxTrainEvent) {
-            chatTooltip = Tooltip.create(Component.literal("§6[¡Entrenamiento de Furia Primordial!]\n§eAlice te envió con Redfox.\n§7Conversa con él sobre tu Espada Espiritual sellada."));
+            chatTooltip = Tooltip.create(Component.translatable("tenseicraft.social.chat_tooltip.redfox_train"));
         } else if (hasAliceTrialEvent) {
-            chatTooltip = Tooltip.create(Component.literal("§6[¡Prueba Espiritual Disponible!]\n§eTu espada alcanzó 100 de afinidad.\n§7Alice te revelará el camino para despertar su Primera Liberación."));
+            chatTooltip = Tooltip.create(Component.translatable("tenseicraft.social.chat_tooltip.alice_trial"));
         } else {
-            chatTooltip = Tooltip.create(Component.translatable("tenseicraft.social.chat_tooltip", npcName));
+            chatTooltip = Tooltip.create(Component.translatable("tenseicraft.social.chat_tooltip", resolveNpcName(npcName, npcType)));
         }
 
         this.addRenderableWidget(Button.builder(chatLabel, b -> {
@@ -170,31 +173,37 @@ public class NpcDialogueScreen extends Screen {
 
             if (isEternalComrade) {
                 // 3 Stance Buttons: Follow / Base / Guard
-                Component followLabel = (stance == 0) ? Component.literal("§a§l✔ Seguir") : Component.literal("§7🚶 Seguir");
-                Component baseLabel = (stance == 1) ? Component.literal("§b§l✔ En Casa") : Component.literal("§7🏡 En Casa");
-                Component guardLabel = (stance == 2) ? Component.literal("§e§l✔ Guardia") : Component.literal("§7🛡 Guardia");
+                Component followLabel = (stance == 0)
+                        ? Component.translatable("tenseicraft.social.stance.follow.active")
+                        : Component.translatable("tenseicraft.social.stance.follow");
+                Component baseLabel = (stance == 1)
+                        ? Component.translatable("tenseicraft.social.stance.base.active")
+                        : Component.translatable("tenseicraft.social.stance.base");
+                Component guardLabel = (stance == 2)
+                        ? Component.translatable("tenseicraft.social.stance.guard.active")
+                        : Component.translatable("tenseicraft.social.stance.guard");
 
                 this.addRenderableWidget(Button.builder(followLabel, b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_STANCE_FOLLOW);
                 }).bounds(rightColumnX, secondRowY, 68, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§a[Postura: Seguir]\n§7El aventurero te acompañará y combatirá a tu lado.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.stance.follow.tooltip")))
                 .build());
 
                 this.addRenderableWidget(Button.builder(baseLabel, b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_STANCE_BASE);
                 }).bounds(rightColumnX + 71, secondRowY, 70, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§b[Postura: Esperar en Casa]\n§7El aventurero deambulará pacíficamente por tu base dentro de 16 bloques.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.stance.base.tooltip")))
                 .build());
 
                 this.addRenderableWidget(Button.builder(guardLabel, b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_STANCE_GUARD);
                 }).bounds(rightColumnX + 144, secondRowY, 65, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§e[Postura: Quedarse Quieto]\n§7El aventurero mantendrá su posición fija montando guardia.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.stance.guard.tooltip")))
                 .build());
 
                 // Row 3: Card button + Rename button + Backpack
                 int thirdRowY = actionY + 48;
-                this.addRenderableWidget(Button.builder(Component.literal("§e🪪 Tarjeta"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.btn.card"), b -> {
                     if (this.minecraft != null && this.minecraft.level != null) {
                         Entity entity = this.minecraft.level.getEntity(entityId);
                         if (entity instanceof LivingEntity living) {
@@ -202,34 +211,37 @@ public class NpcDialogueScreen extends Screen {
                         }
                     }
                 }).bounds(rightColumnX, thirdRowY, 68, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§e[Tarjeta Oficial de Aventurero]\n§7Inspecciona el nivel, estadísticas y rango de este aventurero.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.btn.card.tooltip_short")))
                 .build());
 
-                this.addRenderableWidget(Button.builder(Component.literal("§6✏ Nombrar"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.btn.rename"), b -> {
                     if (this.minecraft != null) {
                         this.minecraft.setScreen(new CompanionNamingScreen(entityId, npcName, this));
                     }
                 }).bounds(rightColumnX + 71, thirdRowY, 68, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§6[Asignar Nombre Propio]\n§7Dale un nombre de familia a tu compañero para acogerlo en tu linaje.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.btn.rename.tooltip")))
                 .build());
 
-                this.addRenderableWidget(Button.builder(Component.literal("§6🎒 Mochila"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.btn.backpack"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_OPEN_COMPANION_INVENTORY);
                 }).bounds(rightColumnX + 142, thirdRowY, 68, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§6[Mochila de Camarada]\n§7Abre el inventario de 18 casillas del aventurero.\n§e- Guarda comida y manzanas doradas para que se cure solo.\n§e- Revisa los minerales y botín recolectado del suelo.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.btn.backpack.tooltip")))
                 .build());
 
             } else if (!isHired) {
                 AdventurerRank rank = AdventurerRank.fromIndex(rankIndex);
                 int hireCost = rank.getHireCost();
-                this.addRenderableWidget(Button.builder(Component.literal("§6⚔ Contratar (" + hireCost + " 🟢)"), b -> {
+                String hireTooltipKey = hireCost == 1
+                        ? "tenseicraft.social.btn.hire_cost.tooltip_one"
+                        : "tenseicraft.social.btn.hire_cost.tooltip_many";
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.btn.hire_cost", hireCost), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_HIRE);
                 }).bounds(rightColumnX, secondRowY, 130, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§6[Contratar Escolta de Aventurero]\n§eCosto: §a" + hireCost + " Esmeralda" + (hireCost > 1 ? "s" : "") + " §epor 1 día Minecraft.\n§7Acompaña al jugador y combate fieramente a su lado.")))
+                .tooltip(Tooltip.create(Component.translatable(hireTooltipKey, hireCost)))
                 .build());
 
                 int thirdRowY = actionY + 48;
-                this.addRenderableWidget(Button.builder(Component.literal("§e🪪 Ver Tarjeta"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.btn.view_card"), b -> {
                     if (this.minecraft != null && this.minecraft.level != null) {
                         Entity entity = this.minecraft.level.getEntity(entityId);
                         if (entity instanceof LivingEntity living) {
@@ -237,7 +249,7 @@ public class NpcDialogueScreen extends Screen {
                         }
                     }
                 }).bounds(rightColumnX, thirdRowY, 110, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§e[Tarjeta Oficial de Aventurero]\n§7Inspecciona la credencial oficial, rango, miniatura 3D y estadísticas de combate de este aventurero.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.btn.card.tooltip_full")))
                 .build());
 
             } else if (isHiredByPlayer) {
@@ -253,18 +265,20 @@ public class NpcDialogueScreen extends Screen {
                 this.addRenderableWidget(Button.builder(stayLabel, b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_TOGGLE_STAY);
                 }).bounds(rightColumnX, secondRowY, 105, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§a[Tiempo Restante: " + timeFormatted + "]\n§7" + (isStaying ? "Haz que el aventurero reanude su guardia siguiéndote." : "Ordena al aventurero que mantenga su posición aquí."))))
+                .tooltip(Tooltip.create(Component.translatable(
+                        isStaying ? "tenseicraft.social.hire.stay_tooltip" : "tenseicraft.social.hire.guard_tooltip",
+                        timeFormatted)))
                 .build());
 
                 // Dismiss contract early
                 this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.dismiss"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_DISMISS);
                 }).bounds(rightColumnX + 110, secondRowY, 90, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§c[Finalizar Contrato]\n§7Tiempo restante: §a" + timeFormatted + "\n§7Termina el contrato de escolta anticipadamente.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.hire.dismiss_tooltip", timeFormatted)))
                 .build());
 
                 int thirdRowY = actionY + 48;
-                this.addRenderableWidget(Button.builder(Component.literal("§e🪪 Tarjeta"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.btn.card"), b -> {
                     if (this.minecraft != null && this.minecraft.level != null) {
                         Entity entity = this.minecraft.level.getEntity(entityId);
                         if (entity instanceof LivingEntity living) {
@@ -272,13 +286,13 @@ public class NpcDialogueScreen extends Screen {
                         }
                     }
                 }).bounds(rightColumnX, thirdRowY, 100, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§e[Tarjeta Oficial de Aventurero]\n§7Inspecciona la credencial oficial, rango, miniatura 3D y estadísticas de combate de este aventurero.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.btn.card.tooltip_full")))
                 .build());
 
-                this.addRenderableWidget(Button.builder(Component.literal("§6🎒 Mochila"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.btn.backpack"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_OPEN_COMPANION_INVENTORY);
                 }).bounds(rightColumnX + 104, thirdRowY, 95, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§6[Mochila de Camarada]\n§7Abre el inventario de 18 casillas del aventurero.\n§e- Guarda comida y manzanas doradas para que se cure solo.\n§e- Revisa los minerales y botín recolectado del suelo.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.btn.backpack.tooltip")))
                 .build());
             }
         }
@@ -296,16 +310,16 @@ public class NpcDialogueScreen extends Screen {
             int secondRowY = actionY + 24;
 
             if (!isRegistered && !isCriminal) {
-                this.addRenderableWidget(Button.builder(Component.literal("§6⚔ Inscribirse al Gremio"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.guild.register"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_REGISTER_GUILD);
                 }).bounds(rightColumnX, secondRowY, 170, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§6[Inscripción en el Gremio de Aventureros]\n§eÚnete formalmente al gremio como §7Aventurero de Rango F§e.\n§7- Recibe tu tag oficial sobre la cabeza.\n§7- Desbloquea el acceso a misiones de aventurero.\n§7- Multiplicador de reputación oficial.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.guild.register.tooltip")))
                 .build());
             } else if (isRegistered) {
-                this.addRenderableWidget(Button.builder(Component.literal("§e📜 Tablón de Misiones"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.guild.quest_board"), b -> {
                     Minecraft.getInstance().setScreen(new RpgQuestsScreen(this));
                 }).bounds(rightColumnX, secondRowY, 110, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§eConsulta el tablón de misiones disponibles para tu rango de aventurero.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.guild.quest_board.tooltip")))
                 .build());
 
                 if (!clientData.getRank().isMaxRank()) {
@@ -313,21 +327,22 @@ public class NpcDialogueScreen extends Screen {
                     int reqLvl = clientData.getCurrentMilestoneCap();
                     boolean ready = clientData.isAtMilestoneCap();
                     Component btnLabel = ready
-                            ? Component.literal("§d⚡ Hito Alcanzado")
-                            : Component.literal("§b⚡ Hito Nivel " + reqLvl);
+                            ? Component.translatable("tenseicraft.social.guild.milestone_reached")
+                            : Component.translatable("tenseicraft.social.guild.milestone_level", reqLvl);
                     this.addRenderableWidget(Button.builder(btnLabel, b -> {
                         ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_GUILD_ASCEND);
                     }).bounds(rightColumnX + 114, secondRowY, 100, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§d[Ascensión Divina en el Plano Astral]\n§eHito requerido para " + nextRank.getBadge().getString() + "§e: §fNivel " + reqLvl + " §7(Actual: " + clientData.getRpgLevel() + ")\n§7Al alcanzar el Hito y dormir en una cama, tu Dios te otorgará la Ascensión en el Espacio Astral.")))
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.guild.ascend.tooltip",
+                            nextRank.getBadge(), reqLvl, clientData.getRpgLevel())))
                     .build());
                 }
 
                 if (companionReadyToAscend) {
                     int thirdRowY = actionY + 48;
-                    this.addRenderableWidget(Button.builder(Component.literal("§6⚡ Ascender Camarada"), b -> {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.guild.ascend_companion"), b -> {
                         ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_GUILD_ASCEND_COMPANION);
                     }).bounds(rightColumnX, thirdRowY, 150, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§6[Ascensión de Rango para tu Camarada]\n§eRequisitos de experiencia cumplidos.\n§7Asciende formalmente a tu aventurero aliado a su siguiente rango en el gremio.")))
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.guild.ascend_companion.tooltip")))
                     .build());
                 }
             }
@@ -345,21 +360,21 @@ public class NpcDialogueScreen extends Screen {
             int secondRowY = actionY + 24;
 
             if (!questActive && !questCompleted) {
-                this.addRenderableWidget(Button.builder(Component.literal("§d⚔ Aceptar Encargo"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.accept_quest"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_START_QUEST);
                 }).bounds(rightColumnX, secondRowY, 150, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§d[Misión: Purificación de Rango D]\n§eDerrota a 5 monstruos de Rango D (Brujas, Hoglins o Drowneds con tridente).\n§7- Recompensa: Espada Espiritual virgen y Técnica de Canalizar Magia.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.accept_quest.tooltip")))
                 .build());
             } else if (questActive && !questCompleted) {
-                this.addRenderableWidget(Button.builder(Component.literal("§e📜 Progreso: " + kills + "/5 Rango D"), b -> {})
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.quest_progress", kills), b -> {})
                 .bounds(rightColumnX, secondRowY, 160, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§eElimina 5 monstruos de Rango D para demostrar tu temple espiritual a los Segadores.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.quest_progress.tooltip")))
                 .build());
             } else if (questCompleted && !receivedSword) {
-                this.addRenderableWidget(Button.builder(Component.literal("§6⚡ Reclamar Espada"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.claim_sword"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_CLAIM_REWARD);
                 }).bounds(rightColumnX, secondRowY, 170, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§6[Forja Espiritual Completada]\n§eReclama tu Espada Espiritual virgen y despierta tu alma para aprender técnicas.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.claim_sword.tooltip")))
                 .build());
             } else if (receivedSword) {
                 boolean hasSwordInInventory = false;
@@ -378,10 +393,10 @@ public class NpcDialogueScreen extends Screen {
                 }
 
                 if (hasSwordInInventory) {
-                    this.addRenderableWidget(Button.builder(Component.literal("§b✨ Tienda"), b -> {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.shop"), b -> {
                         Minecraft.getInstance().setScreen(new AliceTechniquesShopScreen(this));
                     }).bounds(rightColumnX, secondRowY, 95, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§b[Tienda de Técnicas Espirituales]\n§eAprende cánticos espirituales de nivel Principiante e Intermedio a cambio de 5 Esmeraldas cada uno.")))
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.shop.tooltip")))
                     .build());
 
                     boolean shadowbladeUnlocked = isDevoted || affinity >= 50;
@@ -391,29 +406,29 @@ public class NpcDialogueScreen extends Screen {
                             long minutes = totalSeconds / 60L;
                             long seconds = totalSeconds % 60L;
                             String timeFormatted = String.format("%02d:%02d", minutes, seconds);
-                            this.addRenderableWidget(Button.builder(Component.literal("§a✔ Apoyo (" + timeFormatted + ")"), b -> {})
+                            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.support_active_time", timeFormatted), b -> {})
                                     .bounds(rightColumnX + 99, secondRowY, 110, btnHeight)
-                                    .tooltip(Tooltip.create(Component.literal("§a[Asistencia Espiritual de Alice Activa]\n§7Alice combate a tu lado y te asiste con Fortificar Aliado y Sanación.\n§eTiempo restante: " + timeFormatted)))
+                                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.support_active.tooltip", timeFormatted)))
                                     .build());
                         } else {
-                            this.addRenderableWidget(Button.builder(Component.literal("§5✨ Apoyo (20m)"), b -> {
+                            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.support_hire_time"), b -> {
                                 ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_HIRE_SUPPORT);
                             }).bounds(rightColumnX + 99, secondRowY, 110, btnHeight)
-                            .tooltip(Tooltip.create(Component.literal("§5[Pedir Asistencia a Alice]\n§eAlice te acompañará durante 20 minutos en combate.\n§7- Lanza 'Técnica Espiritual N° 17: Fortificar Aliado' (Fuerza II y Resistencia II).\n§7- Te cura cuando estás malherido.\n§7- Desata cortes mágicos contra monstruos.")))
+                            .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.support_hire.tooltip")))
                             .build());
                         }
                     } else {
-                        this.addRenderableWidget(Button.builder(Component.literal("§8🔒 Apoyo"), b -> {})
+                        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.support_locked"), b -> {})
                                 .bounds(rightColumnX + 99, secondRowY, 110, btnHeight)
-                                .tooltip(Tooltip.create(Component.literal("§8[Asistencia Espiritual Bloqueada]\n§7Para ganar la lealtad y el apoyo en combate de Alice, debes purificar y entregarle como ofrenda la §dShadowblade del Cultista§7.")))
+                                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.support_locked.tooltip")))
                                 .build());
                     }
                 } else {
                     // When player lost their sword: show Tienda (60), Apoyo (65), and Reemplazar (82)
-                    this.addRenderableWidget(Button.builder(Component.literal("§b✨ Tienda"), b -> {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.shop"), b -> {
                         Minecraft.getInstance().setScreen(new AliceTechniquesShopScreen(this));
                     }).bounds(rightColumnX, secondRowY, 60, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§b[Tienda de Técnicas Espirituales]\n§eAprende cánticos espirituales a cambio de 5 Esmeraldas cada uno.")))
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.shop.tooltip_short")))
                     .build());
 
                     boolean shadowbladeUnlocked = isDevoted || affinity >= 50;
@@ -423,28 +438,28 @@ public class NpcDialogueScreen extends Screen {
                             long minutes = totalSeconds / 60L;
                             long seconds = totalSeconds % 60L;
                             String timeFormatted = String.format("%02d:%02d", minutes, seconds);
-                            this.addRenderableWidget(Button.builder(Component.literal("§a✔ Apoyo"), b -> {})
+                            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.support_active"), b -> {})
                                     .bounds(rightColumnX + 64, secondRowY, 65, btnHeight)
-                                    .tooltip(Tooltip.create(Component.literal("§a[Asistencia de Alice Activa]\n§7Alice combate a tu lado.\n§eTiempo restante: " + timeFormatted)))
+                                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.support_active.tooltip_short", timeFormatted)))
                                     .build());
                         } else {
-                            this.addRenderableWidget(Button.builder(Component.literal("§5✨ Apoyo"), b -> {
+                            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.support_hire"), b -> {
                                 ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_HIRE_SUPPORT);
                             }).bounds(rightColumnX + 64, secondRowY, 65, btnHeight)
-                            .tooltip(Tooltip.create(Component.literal("§5[Pedir Asistencia a Alice (20m)]\n§eAlice te acompañará en combate con técnicas de sanación y fortificación.")))
+                            .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.support_hire.tooltip_short")))
                             .build());
                         }
                     } else {
-                        this.addRenderableWidget(Button.builder(Component.literal("§8🔒 Apoyo"), b -> {})
+                        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.support_locked"), b -> {})
                                 .bounds(rightColumnX + 64, secondRowY, 65, btnHeight)
-                                .tooltip(Tooltip.create(Component.literal("§8[Asistencia Bloqueada]\n§7Ofrece la §dShadowblade del Cultista§7 para desbloquear.")))
+                                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.support_locked.tooltip_short")))
                                 .build());
                     }
 
-                    this.addRenderableWidget(Button.builder(Component.literal("§6⚔ Espada (20🟢)"), b -> {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.replace_sword"), b -> {
                         ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_BUY_REPLACEMENT_SWORD);
                     }).bounds(rightColumnX + 133, secondRowY, 82, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§6[Reemplazar Espada Perdida]\n§e¿Extraviaste tu espada espiritual? Alice forjará una nueva hoja virgen por 20 esmeraldas.\n§7Deberás nombrarla en un yunque y canalizar maná [X] para forjar un nuevo vínculo.")))
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.replace_sword.tooltip")))
                     .build());
                 }
             }
@@ -460,38 +475,57 @@ public class NpcDialogueScreen extends Screen {
                 int thirdRowY = actionY + 48;
 
                 if (!isCultistActive && !isCultistClaimed && !isCultistKilled) {
-                    this.addRenderableWidget(Button.builder(Component.literal("§5📜 Misión: Cultista"), b -> {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.cultist"), b -> {
                         ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_START_CULTIST_QUEST);
-                    }).bounds(rightColumnX, thirdRowY, 110, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§5[Misión Rango A: El Segador Corrupto]\n§eAlice te encomendará la caza del Cultista que busca resucitar a los Demonios en el Abismo.")))
+                    }).bounds(rightColumnX, thirdRowY, 84, btnHeight)
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.cultist.tooltip")))
                     .build());
                 } else if (isCultistKilled && !isCultistClaimed) {
-                    this.addRenderableWidget(Button.builder(Component.literal("§6🏆 Entregar"), b -> {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.cultist_turnin"), b -> {
                         ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_CLAIM_CULTIST_REWARD);
-                    }).bounds(rightColumnX, thirdRowY, 110, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§6¡Has derrotado al Cultista!\n§eHabla con Alice para entregar la misión, recibir tus recompensas y concluir el contenido de la Alpha.")))
+                    }).bounds(rightColumnX, thirdRowY, 84, btnHeight)
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.cultist_turnin.tooltip")))
                     .build());
                 } else {
-                    this.addRenderableWidget(Button.builder(Component.literal("§5🌀 Viajar (Abismo)"), b -> {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.abyss_tp"), b -> {
                         ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_TELEPORT_ABYSS);
                         this.onClose();
-                    }).bounds(rightColumnX, thirdRowY, 110, btnHeight)
-                    .tooltip(Tooltip.create(Component.literal("§5[Expedición al Abismo]\n§eAlice abrirá una brecha dimensional para ti y tus aliados hacia el Abismo (e imbuirá a todos con su manto protector).")))
+                    }).bounds(rightColumnX, thirdRowY, 84, btnHeight)
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.abyss_tp.tooltip")))
                     .build());
                 }
 
                 // Botón para recibir o renovar la técnica protectora de 20 minutos
-                this.addRenderableWidget(Button.builder(Component.literal("§b🛡️ Manto (20m)"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.ward"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_REQUEST_WARD);
-                }).bounds(rightColumnX + 114, thirdRowY, 96, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§b[Protección del Abismo (20 min)]\n§eAlice imbuye tu alma con un manto protector.\n§7- Evita que el Vacío del Abismo te rechace y expulse.\n§7- El efecto dura exactamente 20 minutos.\n§7- Deja de ser necesario si tu Maná Máximo alcanza los 500 MP.")))
+                }).bounds(rightColumnX + 87, thirdRowY, 58, btnHeight)
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.ward.tooltip")))
                 .build());
 
+                // Misiones de Facción de Alice (Rango A+ Voidborns del Abismo)
+                boolean isRankAForAlice = checkData != null && checkData.getRank().getIndex() >= AdventurerRank.A.getIndex();
+                if (isRankAForAlice) {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.abyss_contracts"), b -> {
+                        if (this.minecraft != null) {
+                            this.minecraft.setScreen(new RpgQuestsScreen(this));
+                        }
+                    }).bounds(rightColumnX + 148, thirdRowY, 66, btnHeight)
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.abyss_contracts.tooltip")))
+                    .build());
+                } else {
+                    Button lockedAbyssBtn = Button.builder(Component.translatable("tenseicraft.social.alice.abyss_contracts_locked"), b -> {})
+                            .bounds(rightColumnX + 148, thirdRowY, 66, btnHeight)
+                            .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.abyss_contracts_locked.tooltip")))
+                            .build();
+                    lockedAbyssBtn.active = false;
+                    this.addRenderableWidget(lockedAbyssBtn);
+                }
+
                 // Botón para Reroll Completo de la Espada Espiritual (25 esmeraldas)
-                this.addRenderableWidget(Button.builder(Component.literal("§d🎲 Reroll Espada (25❇)"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.reroll"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ALICE_REROLL_SOUL_BLADE);
                 }).bounds(rightColumnX, topPos + GUI_HEIGHT - 24, 132, 18)
-                .tooltip(Tooltip.create(Component.literal("§d[Reroll Espiritual de Hoja (25 Esmeraldas)]\n§eAlice rearmonizará tu alma con el cosmos para forjar un nuevo destino para tu espada:\n§7- Reroll completo: Estilo, Elemento, 1ª Liberación, Resonancia y Skin.\n§a- ¡Conservas el despertar! Al presionar [Z] mutará a su nueva forma sin repetir la prueba.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.reroll.tooltip")))
                 .build());
             }
         }
@@ -504,22 +538,22 @@ public class NpcDialogueScreen extends Screen {
             int reforgeCount = Math.max(workerStatus, clientData != null ? clientData.getMeguReforgeCount() : 0);
             int secondRowY = actionY + 24;
 
-            this.addRenderableWidget(Button.builder(Component.literal("§6🔨 Reforjar Armas"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.megu.reforge"), b -> {
                 ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_MEGU_REFORGE);
             }).bounds(rightColumnX, secondRowY, 106, btnHeight)
-            .tooltip(Tooltip.create(Component.literal("§6[Mesa de Reforja de Megu]\n§7Abre la ruleta de reforja con Cristales de Alma para subir de rango tu equipo (hasta Rango B).")))
+            .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.megu.reforge.tooltip")))
             .build());
 
             if (anvilUnlocked) {
-                this.addRenderableWidget(Button.builder(Component.literal("§d⚒ Yunque (30🟢)"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.megu.buy_anvil"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_MEGU_BUY_MAGIC_ANVIL);
                 }).bounds(rightColumnX + 110, secondRowY, 100, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§d[Comprar Yunque Mágico Propio]\n§eCosto: §a30 Esmeraldas\n§7Megu ha reconocido que tu equipo supera su habilidad de herrera y te permite adquirir tu propio Yunque Mágico.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.megu.buy_anvil.tooltip")))
                 .build());
             } else {
-                Button lockedBtn = Button.builder(Component.literal("§8🔒 Yunque Mágico"), b -> {})
+                Button lockedBtn = Button.builder(Component.translatable("tenseicraft.social.megu.anvil_locked"), b -> {})
                         .bounds(rightColumnX + 110, secondRowY, 100, btnHeight)
-                        .tooltip(Tooltip.create(Component.literal("§8[Yunque Mágico Bloqueado]\n§7Pídele a Megu que examine/reforje tu equipo (" + Math.min(3, reforgeCount) + "/3) o acude con equipo de alto nivel hasta que reconozca que has superado su habilidad.")))
+                        .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.megu.anvil_locked.tooltip", Math.min(3, reforgeCount))))
                         .build();
                 lockedBtn.active = false;
                 this.addRenderableWidget(lockedBtn);
@@ -529,11 +563,11 @@ public class NpcDialogueScreen extends Screen {
         // 8. Reimu specific: Rematch Challenge
         if ("reimu".equals(npcType)) {
             int secondRowY = actionY + 24;
-            this.addRenderableWidget(Button.builder(Component.literal("§c⛩ Volver a Desafiar"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.reimu.rematch"), b -> {
                 ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_REIMU_CHALLENGE);
                 this.onClose();
             }).bounds(rightColumnX, secondRowY, 150, btnHeight)
-            .tooltip(Tooltip.create(Component.literal("§c[Desafío del Santuario Hakurei]\n§eReimu volverá a desplegar sus reglas de Spell Cards para combatir contra ti.\n§7- Rango Calamidad (5000 HP)\n§7- Proyectiles mortales al instante\n§7- Aturdida 5s por golpe antes de empujarte")))
+            .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.reimu.rematch.tooltip")))
             .build());
         }
 
@@ -541,18 +575,66 @@ public class NpcDialogueScreen extends Screen {
         if ("redfox".equals(npcType) && checkData != null && checkData.isAliceSentToRedfox()) {
             int secondRowY = actionY + 24;
             if (!checkData.isPrimordialFuryTrained()) {
-                this.addRenderableWidget(Button.builder(Component.literal("§f✦ Entrenar Furia Primordial"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.redfox.train"), b -> {
                     ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_REDFOX_TRAIN_PRIMORDIAL_FURY);
                 }).bounds(rightColumnX, secondRowY, 175, btnHeight)
-                .tooltip(Tooltip.create(Component.literal("§f§l[Entrenamiento de Redfox]\n§eAprende a combatir con tu Espada Espiritual sellada.\n§7- Despierta el modo temporal §fFuria Primordial §7(Manto Celestial).\n§7- Desbloquea la barra de carga en el HUD y los 3 combos destructivos.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.redfox.train.tooltip")))
                 .build());
             } else {
-                Button masteredBtn = Button.builder(Component.literal("§a✔ Furia Primordial Dominada"), b -> {})
+                Button masteredBtn = Button.builder(Component.translatable("tenseicraft.social.redfox.mastered"), b -> {})
                         .bounds(rightColumnX, secondRowY, 175, btnHeight)
-                        .tooltip(Tooltip.create(Component.literal("§aYa completaste el entrenamiento de Redfox.\n§7Revisa la solapa §eFuria §7en tu menú para consultar los controles y combos.")))
+                        .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.redfox.mastered.tooltip")))
                         .build();
                 masteredBtn.active = false;
                 this.addRenderableWidget(masteredBtn);
+            }
+        }
+
+        // 10. Elder Wizard specific: Receive Personal Grimoire at Rank D+
+        if ("elder_wizard".equals(npcType)) {
+            int secondRowY = actionY + 24;
+            boolean alreadyHasGrimoire = isDevoted || (checkData != null && checkData.hasCourtGrimoire());
+            boolean meetsRankD = rankIndex >= AdventurerRank.D.getIndex()
+                    || (checkData != null && checkData.getRank().getIndex() >= AdventurerRank.D.getIndex());
+            if (alreadyHasGrimoire) {
+                Button doneBtn = Button.builder(Component.translatable("tenseicraft.social.elder_wizard.grimoire_done"), b -> {})
+                        .bounds(rightColumnX, secondRowY, 180, btnHeight)
+                        .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.grimoire_done.tooltip")))
+                        .build();
+                doneBtn.active = false;
+                this.addRenderableWidget(doneBtn);
+            } else if (meetsRankD) {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.elder_wizard.receive_grimoire"), b -> {
+                    ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE);
+                }).bounds(rightColumnX, secondRowY, 165, btnHeight)
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.receive_grimoire.tooltip")))
+                .build());
+            } else {
+                Button lockedBtn = Button.builder(Component.translatable("tenseicraft.social.elder_wizard.grimoire_locked"), b -> {})
+                        .bounds(rightColumnX, secondRowY, 195, btnHeight)
+                        .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.grimoire_locked.tooltip")))
+                        .build();
+                lockedBtn.active = false;
+                this.addRenderableWidget(lockedBtn);
+            }
+
+            // Encargos de Facción: Magos Fugitivos (Iron's Spells Rango A)
+            int thirdRowY = actionY + 48;
+            if (meetsRankD) {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.elder_wizard.fugitives"), b -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen(new RpgQuestsScreen(this));
+                    }
+                }).bounds(rightColumnX, thirdRowY, 210, btnHeight)
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.fugitives.tooltip")))
+                .build());
+            } else {
+                Button fugitiveLocked = Button.builder(Component.translatable("tenseicraft.social.elder_wizard.fugitives_locked"), b -> {})
+                        .bounds(rightColumnX, thirdRowY, 210, btnHeight)
+                        .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.fugitives_locked.tooltip")))
+                        .build();
+                fugitiveLocked.active = false;
+                this.addRenderableWidget(fugitiveLocked);
             }
         }
 
@@ -635,38 +717,37 @@ public class NpcDialogueScreen extends Screen {
         int textX = leftPos + 120;
         int textY = topPos + 14;
 
-        // Clean redundant titles from name if present (e.g. "Gareth - Maestro del Gremio" -> "Gareth")
-        String cleanName = npcName != null ? npcName : "NPC";
-        if (cleanName.contains(" - ")) {
-            cleanName = cleanName.substring(0, cleanName.indexOf(" - "));
-        }
-
+        String cleanName = resolveNpcName(npcName, npcType);
         guiGraphics.drawString(this.font, Component.literal("§6§l" + cleanName), textX, textY, 0xFFFFFFFF, true);
 
         if ("adventurer".equals(npcType)) {
             AdventurerRank rank = AdventurerRank.fromIndex(rankIndex);
             guiGraphics.drawString(this.font, Component.literal("§7").append(Component.translatable("tenseicraft.social.npc_type_adventurer")).append(" | ").append(rank.getBadge()), textX, textY + 11, 0xFFAAAAAA, false);
         } else if ("guild_master".equals(npcType)) {
-            guiGraphics.drawString(this.font, Component.literal("§6★ Maestro del Gremio ★"), textX, textY + 11, 0xFFFFAA00, false);
+            guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.guild_master"), textX, textY + 11, 0xFFFFAA00, false);
         } else if ("alice".equals(npcType)) {
-            guiGraphics.drawString(this.font, Component.literal("§5✦ Ingeniera de Segadores ✦"), textX, textY + 11, 0xFFDA70D6, false);
+            guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.alice"), textX, textY + 11, 0xFFDA70D6, false);
         } else if ("megu".equals(npcType)) {
-            guiGraphics.drawString(this.font, Component.literal("§6⚒ Artesana y Herrera de Reforjas ⚒"), textX, textY + 11, 0xFFFFAA00, false);
+            guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.megu"), textX, textY + 11, 0xFFFFAA00, false);
         } else if ("reimu".equals(npcType)) {
-            guiGraphics.drawString(this.font, Component.literal("§c⛩ Miko del Santuario Hakurei (Gensokyo) ⛩"), textX, textY + 11, 0xFFFF5555, false);
+            guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.reimu"), textX, textY + 11, 0xFFFF5555, false);
+        } else if ("redfox".equals(npcType)) {
+            guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.redfox"), textX, textY + 11, 0xFFE0E0E0, false);
+        } else if ("elder_wizard".equals(npcType)) {
+            guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.elder_wizard"), textX, textY + 11, 0xFFCC66FF, false);
         } else if ("villager".equals(npcType)) {
             guiGraphics.drawString(this.font, Component.literal("§e").append(Component.translatable("tenseicraft.social.npc_type_villager")), textX, textY + 11, 0xFFAAAAAA, false);
         } else {
             if (isDevoted) {
-                String rankStr = switch (vassalRank) {
-                    case 4 -> "§6★ Vasalla Suprema (Rango S) ★";
-                    case 3 -> "§d★ Guardiana Élite (Rango A) ★";
-                    case 2 -> "§b★ Vasalla Fiel (Rango B) ★";
-                    default -> "§a★ Subordinada (Rango C) ★";
+                String rankKey = switch (vassalRank) {
+                    case 4 -> "tenseicraft.social.vassal.rank_4";
+                    case 3 -> "tenseicraft.social.vassal.rank_3";
+                    case 2 -> "tenseicraft.social.vassal.rank_2";
+                    default -> "tenseicraft.social.vassal.rank_1";
                 };
-                guiGraphics.drawString(this.font, Component.literal(rankStr), textX, textY + 11, 0xFFFFAA00, false);
+                guiGraphics.drawString(this.font, Component.translatable(rankKey), textX, textY + 11, 0xFFFFAA00, false);
             } else {
-                guiGraphics.drawString(this.font, Component.literal("§e").append(Component.translatable("tenseicraft.social.npc_type_townswoman")), textX, textY + 11, 0xFFAAAAAA, false);
+                guiGraphics.drawString(this.font, Component.literal("§e").append(Component.translatable("tenseicraft.social.npc_title.townswoman")), textX, textY + 11, 0xFFAAAAAA, false);
             }
         }
     }
@@ -694,7 +775,8 @@ public class NpcDialogueScreen extends Screen {
         }
 
         guiGraphics.drawString(this.font, Component.literal(hearts.toString().trim()), startX, startY, 0xFFFFFFFF, false);
-        guiGraphics.drawString(this.font, Component.literal(tier.getColorCode() + tier.getDisplayName() + " §7(" + affinity + "/100)"), startX, startY + 12, 0xFFAAAAAA, false);
+        Component tierComp = Component.translatable("tenseicraft.social.tier." + tier.name().toLowerCase(Locale.ROOT));
+        guiGraphics.drawString(this.font, Component.literal(tier.getColorCode()).append(tierComp).append(" §7(" + affinity + "/100)"), startX, startY + 12, 0xFFAAAAAA, false);
     }
 
     private void renderDialogueBubble(GuiGraphics guiGraphics) {
@@ -711,7 +793,7 @@ public class NpcDialogueScreen extends Screen {
         guiGraphics.drawString(this.font, Component.literal("§e“"), bubbleX + 6, bubbleY + 6, 0xFFFFAA00, false);
 
         // Wrapped dialogue text (accounting for scrollbar width)
-        List<FormattedCharSequence> lines = this.font.split(Component.literal(dialogueText), bubbleW - 32);
+        List<FormattedCharSequence> lines = this.font.split(Component.literal(getResolvedDialogueText()), bubbleW - 32);
         int maxScroll = Math.max(0, lines.size() - MAX_VISIBLE_LINES);
         dialogueScrollOffset = Math.max(0, Math.min(dialogueScrollOffset, maxScroll));
 
@@ -756,7 +838,7 @@ public class NpcDialogueScreen extends Screen {
         int bubbleH = 82;
 
         if (mouseX >= bubbleX && mouseX <= bubbleX + bubbleW && mouseY >= bubbleY && mouseY <= bubbleY + bubbleH) {
-            List<FormattedCharSequence> lines = this.font.split(Component.literal(dialogueText), bubbleW - 32);
+            List<FormattedCharSequence> lines = this.font.split(Component.literal(getResolvedDialogueText()), bubbleW - 32);
             int maxScroll = Math.max(0, lines.size() - MAX_VISIBLE_LINES);
             if (maxScroll > 0) {
                 if (scrollY > 0) {
@@ -778,7 +860,7 @@ public class NpcDialogueScreen extends Screen {
         int bubbleH = 82;
 
         if (button == 0 && mouseX >= bubbleX + bubbleW - 16 && mouseX <= bubbleX + bubbleW) {
-            List<FormattedCharSequence> lines = this.font.split(Component.literal(dialogueText), bubbleW - 32);
+            List<FormattedCharSequence> lines = this.font.split(Component.literal(getResolvedDialogueText()), bubbleW - 32);
             int maxScroll = Math.max(0, lines.size() - MAX_VISIBLE_LINES);
             if (maxScroll > 0) {
                 if (mouseY >= bubbleY && mouseY <= bubbleY + 20) {
@@ -807,6 +889,36 @@ public class NpcDialogueScreen extends Screen {
             }
         }
         return null;
+    }
+
+    private static String resolveNpcName(String rawName, String type) {
+        String clean = rawName != null ? rawName : "NPC";
+        if (clean.contains(" - ")) {
+            clean = clean.substring(0, clean.indexOf(" - "));
+        }
+        if (clean.startsWith("tenseicraft.") || clean.startsWith("entity.tenseicraft.")) {
+            return I18n.get(clean);
+        }
+        if ("redfox".equals(type) && ("Viajero de Tierras Lejanas".equals(clean) || "Traveler from Far Lands".equals(clean))) {
+            return I18n.get("tenseicraft.social.npc_name.redfox");
+        }
+        if ("elder_wizard".equals(type) && ("Hechicero Anciano".equals(clean) || "Elder Wizard".equals(clean))) {
+            return I18n.get("entity.tenseicraft.elder_wizard");
+        }
+        if ("townswoman".equals(type) && ("Aldeano Joven".equals(clean) || "Young Villager".equals(clean))) {
+            return I18n.get("tenseicraft.social.npc_name.townswoman");
+        }
+        return clean;
+    }
+
+    private String getResolvedDialogueText() {
+        if (dialogueText == null) {
+            return "";
+        }
+        if (dialogueText.startsWith("tenseicraft.") || I18n.exists(dialogueText)) {
+            return I18n.get(dialogueText);
+        }
+        return dialogueText;
     }
 
     @Override

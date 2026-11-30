@@ -32,18 +32,18 @@ public enum MobRankJadeProvider implements IEntityComponentProvider {
                 || com.pablo.tenseicraft.mobs.BossScalingHandler.isBoss(living)) {
             ThreatLevel threat = ThreatLevel.determineThreatLevel(living);
             if (com.pablo.tenseicraft.mobs.IrregularMobHandler.isIrregular(living)) {
-                tooltip.add(Component.literal("§7Nivel de Amenaza: ").append(threat.getBadge()).append(Component.literal(" §c(Irregular)")));
+                tooltip.add(Component.translatable("tenseicraft.jade.threat_level_irregular", threat.getBadge()));
             } else {
-                tooltip.add(Component.literal("§7Nivel de Amenaza: ").append(threat.getBadge()));
+                tooltip.add(Component.translatable("tenseicraft.jade.threat_level", threat.getBadge()));
             }
         } else if (living instanceof com.pablo.tenseicraft.entities.AdventurerNpcEntity adventurer) {
-            tooltip.add(Component.literal("§7Gremio: ").append(adventurer.getRank().getBadge()));
+            tooltip.add(Component.translatable("tenseicraft.jade.guild_rank", adventurer.getRank().getBadge()));
         } else if (living instanceof com.pablo.tenseicraft.entities.GuildMasterNpcEntity) {
-            tooltip.add(Component.literal("§6★ Maestro del Gremio de Aventureros"));
+            tooltip.add(Component.translatable("tenseicraft.jade.guild_master"));
         } else if (living instanceof com.pablo.tenseicraft.entities.MeguNpcEntity) {
-            tooltip.add(Component.literal("§6⚒ Artesana y Herrera de Reforjas"));
+            tooltip.add(Component.translatable("tenseicraft.jade.megu_role"));
         } else if (living instanceof com.pablo.tenseicraft.entities.ReimuNpcEntity) {
-            tooltip.add(Component.literal("§c⛩ Miko del Santuario Hakurei (Gensokyo)"));
+            tooltip.add(Component.translatable("tenseicraft.jade.reimu_role"));
         }
     }
 

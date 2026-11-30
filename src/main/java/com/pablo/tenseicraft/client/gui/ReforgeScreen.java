@@ -67,7 +67,7 @@ public class ReforgeScreen extends Screen {
     private long resultBannerUntilMs = 0L;
 
     public ReforgeScreen(boolean isMagicAnvil, int meguEntityId, BlockPos anvilPos) {
-        super(Component.literal(isMagicAnvil ? "Yunque Mágico" : "Forja de Megu"));
+        super(Component.translatable(isMagicAnvil ? "tenseicraft.gui.reforge.title_anvil" : "tenseicraft.gui.reforge.title_megu"));
         this.isMagicAnvil = isMagicAnvil;
         this.meguEntityId = meguEntityId;
         this.anvilPos = (anvilPos != null) ? anvilPos : BlockPos.ZERO;
@@ -87,7 +87,7 @@ public class ReforgeScreen extends Screen {
         // Botón cerrar (top right)
         this.addRenderableWidget(Button.builder(Component.literal("§c✕"), b -> this.onClose())
                 .bounds(leftPos + GUI_WIDTH - 22, topPos + 6, 16, 16)
-                .tooltip(Tooltip.create(Component.literal("§cCerrar §7[ESC]")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.close_esc_tooltip")))
                 .build());
 
         // Selectores de equipamiento en inventario
@@ -130,24 +130,27 @@ public class ReforgeScreen extends Screen {
         float chance = computeLiveChance(nextRank);
         int totalSelected = selLesser + selResonant + selRadiant + selPrimordial;
 
-        String btnLabel = isSpinning
-                ? "§e✦ GIRANDO... ✦"
-                : (meguBlocked ? "§c🔒 Límite de Megu" : "§a§l🎲 ¡REFORJAR!");
+        Component btnLabel = isSpinning
+                ? Component.translatable("tenseicraft.gui.reforge.btn_spinning")
+                : (meguBlocked
+                        ? Component.translatable("tenseicraft.gui.reforge.btn_megu_limit")
+                        : Component.translatable("tenseicraft.gui.reforge.btn_reforge"));
         Tooltip rollTip;
         if (current.isEmpty()) {
-            rollTip = Tooltip.create(Component.literal("§7Lleva un arma, herramienta o armadura compatible en tu inventario.\n§cNota: La Espada Espiritual no puede reforjarse aquí."));
+            rollTip = Tooltip.create(Component.translatable("tenseicraft.gui.reforge.tip_empty"));
         } else if (nextRank == null) {
-            rollTip = Tooltip.create(Component.literal("§e¡Este ítem ya alcanzó el rango supremo [Génesis]!"));
+            rollTip = Tooltip.create(Component.translatable("tenseicraft.gui.reforge.tip_max"));
         } else if (meguBlocked) {
-            rollTip = Tooltip.create(Component.literal("§6[Límite Mortal de Megu]\n§7Megu solo puede reforjar hasta Rango B.\n§eUsa un §dYunque Mágico §epara mejorar a Rango A → Génesis."));
+            rollTip = Tooltip.create(Component.translatable("tenseicraft.gui.reforge.tip_megu_limit"));
         } else {
-            rollTip = Tooltip.create(Component.literal(
-                    "§e[Tirada de Reforja → " + nextRank.getShortBadge().getString() + "§e]\n"
-                            + "§a• Éxito (" + String.format(Locale.ROOT, "%.1f%%", chance) + "): §7Aumenta el rango del ítem y añade atributos/efectos aleatorios.\n"
-                            + "§c• Fallo (" + String.format(Locale.ROOT, "%.1f%%", Math.max(0.0f, 100.0f - chance)) + "): §c§l¡PIERDES EL ARMA!"));
+            rollTip = Tooltip.create(Component.translatable(
+                    "tenseicraft.gui.reforge.tip_roll",
+                    nextRank.getShortBadge(),
+                    String.format(Locale.ROOT, "%.1f", chance),
+                    String.format(Locale.ROOT, "%.1f", Math.max(0.0f, 100.0f - chance))));
         }
 
-        Button reforgeBtn = Button.builder(Component.literal(btnLabel), b -> {
+        Button reforgeBtn = Button.builder(btnLabel, b -> {
             int slot = getCurrentSlot();
             if (slot >= 0 && !isSpinning && !isWaitingServer) {
                 isWaitingServer = true;
@@ -171,7 +174,7 @@ public class ReforgeScreen extends Screen {
             int step = Screen.hasShiftDown() ? 5 : 1;
             adjustCrystal(idx, -step);
         }).bounds(leftPos + 154, rowY + 4, 18, 17)
-        .tooltip(Tooltip.create(Component.literal("§7Restar §e1 §8(Shift: -5)")))
+        .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.reforge.minus_tooltip")))
         .build();
         minusBtn.active = active && selected > 0;
         this.addRenderableWidget(minusBtn);
@@ -180,7 +183,7 @@ public class ReforgeScreen extends Screen {
             int step = Screen.hasShiftDown() ? 5 : 1;
             adjustCrystal(idx, step);
         }).bounds(leftPos + 175, rowY + 4, 18, 17)
-        .tooltip(Tooltip.create(Component.literal("§7Añadir §e1 §8(Shift: +5)")))
+        .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.reforge.plus_tooltip")))
         .build();
         plusBtn.active = active && selected < owned;
         this.addRenderableWidget(plusBtn);
@@ -296,10 +299,10 @@ public class ReforgeScreen extends Screen {
         if (player == null) return;
 
         // Cabecera
-        String title = isMagicAnvil ? "§d§l⚒ Yunque Mágico" : "§6§l⚒ Forja de Megu";
+        Component title = Component.translatable(isMagicAnvil ? "tenseicraft.gui.reforge.header_anvil" : "tenseicraft.gui.reforge.header_megu");
         graphics.drawString(this.font, title, leftPos + 12, topPos + 10, 0xFFFFFFFF, true);
 
-        String capBadge = isMagicAnvil ? "§5Rango F → §eGénesis" : "§eTope de Megu: §dRango B";
+        Component capBadge = Component.translatable(isMagicAnvil ? "tenseicraft.gui.reforge.cap_anvil" : "tenseicraft.gui.reforge.cap_megu");
         graphics.drawString(this.font, capBadge, leftPos + GUI_WIDTH - 28 - this.font.width(capBadge), topPos + 10, 0xFFFFFFFF, false);
 
         // Separador vertical central
@@ -323,9 +326,9 @@ public class ReforgeScreen extends Screen {
         if (selected.isEmpty()) {
             boolean hasSpiritualSword = (player.getMainHandItem().getItem() instanceof com.pablo.tenseicraft.items.SpiritualSwordItem)
                     || (player.getOffhandItem().getItem() instanceof com.pablo.tenseicraft.items.SpiritualSwordItem);
-            graphics.drawCenteredString(this.font, "§7Sin equipamiento elegible", cardX + cardW / 2, cardY + 18, 0xFFAAAAAA);
+            graphics.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.reforge.no_item"), cardX + cardW / 2, cardY + 18, 0xFFAAAAAA);
             graphics.drawCenteredString(this.font,
-                    hasSpiritualSword ? "§c⚠ La Espada Espiritual está excluida" : "§8Lleva armas/armaduras en tu inventario",
+                    Component.translatable(hasSpiritualSword ? "tenseicraft.gui.reforge.spiritual_excluded" : "tenseicraft.gui.reforge.carry_items"),
                     cardX + cardW / 2, cardY + 34, 0xFF996666);
         } else {
             graphics.renderItem(selected, cardX + 28, cardY + 23);
@@ -334,19 +337,19 @@ public class ReforgeScreen extends Screen {
             String itemName = selected.getHoverName().getString();
             graphics.drawString(this.font, RpgUiHelper.clip(this.font, "§f" + itemName, 122), cardX + 50, cardY + 10, 0xFFFFFFFF, true);
 
-            String curStr = (curRank != null) ? curRank.getShortBadge().getString() : "§7[Sin Rango]";
-            String nextStr = (nextRank != null) ? nextRank.getShortBadge().getString() : "§e[MÁXIMO]";
+            String curStr = (curRank != null) ? curRank.getShortBadge().getString() : Component.translatable("tenseicraft.gui.reforge.no_rank").getString();
+            String nextStr = (nextRank != null) ? nextRank.getShortBadge().getString() : Component.translatable("tenseicraft.gui.reforge.max_rank").getString();
             graphics.drawString(this.font, RpgUiHelper.clip(this.font, curStr + " §7→ " + nextStr, 122), cardX + 50, cardY + 24, 0xFFFFFFFF, false);
 
             String statusNote;
             if (nextRank == null) {
-                statusNote = "§e✦ Rango Génesis Supremo alcanzado";
+                statusNote = Component.translatable("tenseicraft.gui.reforge.status_genesis").getString();
             } else if (meguBlocked) {
-                statusNote = "§c⚠ Requiere Yunque Mágico (Rango A+)";
+                statusNote = Component.translatable("tenseicraft.gui.reforge.status_need_anvil").getString();
             } else if (player.getMainHandItem().getItem() instanceof com.pablo.tenseicraft.items.SpiritualSwordItem) {
-                statusNote = "§8(Espada Espiritual protegida / excluida)";
+                statusNote = Component.translatable("tenseicraft.gui.reforge.status_sword_protected").getString();
             } else {
-                statusNote = "§7Pieza " + (selectedIdx + 1) + "/" + eligibleSlots.size() + " §8| Pasa cursor para ver stats";
+                statusNote = Component.translatable("tenseicraft.gui.reforge.status_piece", selectedIdx + 1, eligibleSlots.size()).getString();
             }
             graphics.drawString(this.font, RpgUiHelper.clip(this.font, statusNote, cardW - 10), cardX + 6, cardY + 56, 0xFFBBBBBB, false);
         }
@@ -355,20 +358,20 @@ public class ReforgeScreen extends Screen {
         int crystalY = topPos + 111;
         int rowStep = 28;
         drawCrystalRow(graphics, cardX, crystalY, ModItems.LESSER_SOUL_FRAGMENT.get(),
-                "§bAlma Menor §8(x1)", selLesser, countCrystal(player, ModItems.LESSER_SOUL_FRAGMENT.get()), 0xFF3388AA);
+                Component.translatable("tenseicraft.gui.reforge.crystal.lesser").getString(), selLesser, countCrystal(player, ModItems.LESSER_SOUL_FRAGMENT.get()), 0xFF3388AA);
         drawCrystalRow(graphics, cardX, crystalY + rowStep, ModItems.RESONANT_SOUL_CRYSTAL.get(),
-                "§dResonante §8(x5)", selResonant, countCrystal(player, ModItems.RESONANT_SOUL_CRYSTAL.get()), 0xFF8844AA);
+                Component.translatable("tenseicraft.gui.reforge.crystal.resonant").getString(), selResonant, countCrystal(player, ModItems.RESONANT_SOUL_CRYSTAL.get()), 0xFF8844AA);
         drawCrystalRow(graphics, cardX, crystalY + rowStep * 2, ModItems.RADIANT_SOUL_GEM.get(),
-                "§6Radiante §8(x25)", selRadiant, countCrystal(player, ModItems.RADIANT_SOUL_GEM.get()), 0xFFBB8822);
+                Component.translatable("tenseicraft.gui.reforge.crystal.radiant").getString(), selRadiant, countCrystal(player, ModItems.RADIANT_SOUL_GEM.get()), 0xFFBB8822);
         drawCrystalRow(graphics, cardX, crystalY + rowStep * 3, ModItems.PRIMORDIAL_SOUL_CORE.get(),
-                "§cPrimordial §8(x125)", selPrimordial, countCrystal(player, ModItems.PRIMORDIAL_SOUL_CORE.get()), 0xFFAA3344);
+                Component.translatable("tenseicraft.gui.reforge.crystal.primordial").getString(), selPrimordial, countCrystal(player, ModItems.PRIMORDIAL_SOUL_CORE.get()), 0xFFAA3344);
 
         // Poder anímico total en pie izquierdo
         int totalPower = ReforgeManager.computeSoulPower(selLesser, selResonant, selRadiant, selPrimordial);
         int reqPower = (nextRank != null) ? ReforgeManager.getRequiredSoulPowerForMax(nextRank) : 0;
         String powerSummary = (nextRank != null)
-                ? "§7Poder Anímico: §d" + totalPower + " §8/ §f" + reqPower + " §8(Shift ±5)"
-                : "§7Poder Anímico: §eMÁXIMO";
+                ? Component.translatable("tenseicraft.gui.reforge.power_summary", totalPower, reqPower).getString()
+                : Component.translatable("tenseicraft.gui.reforge.power_max").getString();
         graphics.drawString(this.font, RpgUiHelper.clip(this.font, powerSummary, cardW), cardX, topPos + 227, 0xFFCCCCCC, false);
 
         // === COLUMNA DERECHA: RULETA CIRCULAR ===
@@ -414,15 +417,15 @@ public class ReforgeScreen extends Screen {
                 ly += 10;
             }
         } else {
-            String warn = (meguBlocked)
-                    ? "§eUsa un Yunque Mágico para continuar"
-                    : "§c⚠ Si la tirada falla, pierdes el ítem";
+            Component warn = Component.translatable(meguBlocked
+                    ? "tenseicraft.gui.reforge.warn_anvil"
+                    : "tenseicraft.gui.reforge.warn_destroy");
             graphics.drawCenteredString(this.font, warn, leftPos + 289, topPos + 168, 0xFFCC7777);
         }
 
         // Pie derecho
         graphics.drawCenteredString(this.font,
-                "§8Prob. Máx Base: 95% §7(+Suerte)",
+                Component.translatable("tenseicraft.gui.reforge.base_cap_hint"),
                 leftPos + 289, topPos + 216, 0xFF888888);
 
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -442,7 +445,7 @@ public class ReforgeScreen extends Screen {
 
         graphics.renderItem(new ItemStack(crystalItem), x + 4, y + 4);
         graphics.drawString(this.font, RpgUiHelper.clip(this.font, title, 120), x + 24, y + 4, 0xFFFFFFFF, false);
-        String countStr = "§7Usar: " + (selected > 0 ? "§a" : "§e") + selected + " §8/ §7" + owned;
+        Component countStr = Component.translatable("tenseicraft.gui.reforge.crystal_count", selected > 0 ? "§a" : "§e", selected, owned);
         graphics.drawString(this.font, countStr, x + 24, y + 14, 0xFFAAAAAA, false);
     }
 
@@ -508,12 +511,12 @@ public class ReforgeScreen extends Screen {
         graphics.drawCenteredString(this.font, pctStr, 0, 0, pctColor);
         graphics.pose().popPose();
 
-        String label;
-        if (winChancePct <= 0.0f) label = "Sin Cristales";
-        else if (winChancePct >= 75.0f) label = "Muy Alta";
-        else if (winChancePct >= 50.0f) label = "High chance";
-        else if (winChancePct >= 25.0f) label = "Media";
-        else label = "Arriesgada";
+        Component label;
+        if (winChancePct <= 0.0f) label = Component.translatable("tenseicraft.gui.reforge.chance.none");
+        else if (winChancePct >= 75.0f) label = Component.translatable("tenseicraft.gui.reforge.chance.very_high");
+        else if (winChancePct >= 50.0f) label = Component.translatable("tenseicraft.gui.reforge.chance.high");
+        else if (winChancePct >= 25.0f) label = Component.translatable("tenseicraft.gui.reforge.chance.medium");
+        else label = Component.translatable("tenseicraft.gui.reforge.chance.risky");
         graphics.drawCenteredString(this.font, label, cx, cy + 10, 0xFFCCCCCC);
     }
 

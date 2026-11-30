@@ -220,4 +220,18 @@ public class ModEntities {
                     .eyeHeight(0.72f)
                     .clientTrackingRange(10)
                     .build("cinnamoroll"));
+
+    public static final Supplier<EntityType<ElderWizardNpcEntity>> ELDER_WIZARD =
+            ENTITIES.register("elder_wizard", () -> EntityType.Builder.of(ElderWizardNpcEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(10)
+                    .build("elder_wizard"));
+
+    public static final Supplier<EntityType<GrimoireEntity>> GRIMOIRE =
+            ENTITIES.register("grimoire", () -> EntityType.Builder.<GrimoireEntity>of(GrimoireEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 0.7f)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .build("grimoire"));
 }

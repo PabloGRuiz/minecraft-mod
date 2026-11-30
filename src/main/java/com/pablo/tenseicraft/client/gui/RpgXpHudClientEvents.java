@@ -5,6 +5,7 @@ import com.pablo.tenseicraft.party.ClientPartyData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -119,7 +120,9 @@ public class RpgXpHudClientEvents {
         guiGraphics.renderOutline(startX, startY, frameWidth, frameHeight, withAlpha(borderColor, alpha));
 
         // 1. Header Row: Level + XP gained pop
-        String levelTitle = isAtCap ? "§d⚡ Nivel " + currentLevel + " [HITO]" : "§6✦ Nivel " + currentLevel;
+        String levelTitle = isAtCap
+                ? I18n.get("tenseicraft.hud.xp.level_cap", currentLevel)
+                : I18n.get("tenseicraft.hud.xp.level", currentLevel);
         guiGraphics.drawString(font, Component.literal(levelTitle), startX + 4, startY + 2, withAlpha(0xFFFFAA00, alpha), false);
 
         String gainText = "§a+" + gainedXp + " XP";
@@ -146,7 +149,7 @@ public class RpgXpHudClientEvents {
 
         // 3. Bottom Row: Numerical Progression or Milestone Ascension prompt
         String bottomText = isAtCap
-                ? "§d⚡ Duerme para Ascender"
+                ? I18n.get("tenseicraft.hud.xp.sleep_to_ascend")
                 : String.format("§7%d / %d XP §8(§e%d%%§8)", currentXp, maxXp, (int) (clampedProgress * 100));
         int bottomW = font.width(bottomText);
         int bottomX = startX + (frameWidth - bottomW) / 2;

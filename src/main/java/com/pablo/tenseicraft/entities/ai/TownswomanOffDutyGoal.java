@@ -177,11 +177,10 @@ public class TownswomanOffDutyGoal extends Goal {
             }
 
             // Chat message
-            String name = worker.getName().getString();
             if (worker.isDevoted()) {
-                owner.sendSystemMessage(Component.literal("§6[" + name + "] §e\"¡Mi señor! Se ve lastimado y sin fuerzas... Por favor, coma esto de inmediato. ¡No soportaría verle caer!\"").withStyle(ChatFormatting.GOLD));
+                owner.sendSystemMessage(Component.translatable("tenseicraft.worker.aid_devoted", worker.getName()).withStyle(ChatFormatting.GOLD));
             } else {
-                owner.sendSystemMessage(Component.literal("§a[" + name + "] §f\"¡Jefe, te ves en muy mal estado! Come algo de esto antes de que te desplomes del cansancio.\"").withStyle(ChatFormatting.GREEN));
+                owner.sendSystemMessage(Component.translatable("tenseicraft.worker.aid_regular", worker.getName()).withStyle(ChatFormatting.GREEN));
             }
 
             aidCooldown = 600; // 30 seconds cooldown
@@ -296,11 +295,10 @@ public class TownswomanOffDutyGoal extends Goal {
                 serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, worker.getX(), worker.getY() + 1.8, worker.getZ(), 3, 0.2, 0.2, 0.2, 0.0);
             }
 
-            String name = worker.getName().getString();
             if (worker.isDevoted()) {
-                owner.sendSystemMessage(Component.literal("§6[" + name + "] §e\"¿Forjando nuevo equipo para nuestra fortaleza, mi señor? Si precisa que le acerque materiales, hágamelo saber.\"").withStyle(ChatFormatting.GOLD));
+                owner.sendSystemMessage(Component.translatable("tenseicraft.worker.crafting_devoted", worker.getName()).withStyle(ChatFormatting.GOLD));
             } else {
-                owner.sendSystemMessage(Component.literal("§a[" + name + "] §f\"¿Mucho trabajo en la mesa de crafteo, jefe? Se ve fascinante lo que estás creando.\"").withStyle(ChatFormatting.GREEN));
+                owner.sendSystemMessage(Component.translatable("tenseicraft.worker.crafting_regular", worker.getName()).withStyle(ChatFormatting.GREEN));
             }
 
             craftingCooldown = 1200; // 60s cooldown

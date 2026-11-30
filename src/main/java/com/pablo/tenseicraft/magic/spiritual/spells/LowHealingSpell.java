@@ -98,8 +98,8 @@ public class LowHealingSpell extends AbstractSpell {
         float amount = (float) (4.0 + (spellLevel * 1.5) * getEntityPowerMultiplier(caster));
         return List.of(
                 Component.translatable("ui.tenseicraft.technique_chant", "«Corpus Vitae Proiectio!»"),
-                Component.translatable("ui.tenseicraft.tier_info", "Principiante - Ingeniero"),
-                Component.literal("§aSanación: +" + String.format(java.util.Locale.ROOT, "%.1f", amount) + " HP")
+                Component.translatable("ui.tenseicraft.tier_info", Component.translatable("ui.tenseicraft.tier.beginner_engineer")),
+                Component.translatable("ui.tenseicraft.spell_info.healing_amount", String.format(java.util.Locale.ROOT, "%.1f", amount))
         );
     }
 }

@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:forge_soul_bond",
     "display":  {
                     "description":  {
-                                        "text":  "Alcanza 100 de afinidad con tu espada y activa tu Primera Liberación presionando la tecla [Z]."
+                                        "translate":  "advancement.tenseicraft.first_release.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "¡Despertar del Alma!"
+                                  "translate":  "advancement.tenseicraft.first_release.title"
                               },
                     "frame":  "challenge"
                 },

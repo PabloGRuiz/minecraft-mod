@@ -120,17 +120,11 @@ public class VoidbornEntity extends Monster {
     public void updateNameAndThreatTitle() {
         MutableComponent name;
         if (isExecutor()) {
-            name = Component.empty()
-                    .append(ThreatLevel.HAZARD.getBadge())
-                    .append(" §6§lVoidborn Executor");
+            name = Component.translatable("tenseicraft.entity.voidborn.name.executor", ThreatLevel.HAZARD.getBadge());
         } else if (isRankA()) {
-            name = Component.empty()
-                    .append(ThreatLevel.A.getBadge())
-                    .append(" §d§lNacido del Vacío Mayor");
+            name = Component.translatable("tenseicraft.entity.voidborn.name.greater", ThreatLevel.A.getBadge());
         } else {
-            name = Component.empty()
-                    .append(ThreatLevel.B.getBadge())
-                    .append(" §5Nacido del Vacío");
+            name = Component.translatable("tenseicraft.entity.voidborn.name.normal", ThreatLevel.B.getBadge());
         }
         this.setCustomName(name);
         this.setCustomNameVisible(true);

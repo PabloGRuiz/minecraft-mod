@@ -5,6 +5,7 @@ import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.entities.AdventurerNpcEntity;
 import com.pablo.tenseicraft.entities.ModEntities;
 import com.pablo.tenseicraft.entities.TownswomanNpcEntity;
+import com.pablo.tenseicraft.items.ModArmorMaterials;
 import com.pablo.tenseicraft.items.ModCreativeTabs;
 import com.pablo.tenseicraft.items.ModItems;
 import net.minecraft.world.entity.Mob;
@@ -42,11 +43,16 @@ public class TenseiCraftMod {
         com.pablo.tenseicraft.init.ModBlocks.BLOCKS.register(modEventBus);
         com.pablo.tenseicraft.init.ModMobEffects.MOB_EFFECTS.register(modEventBus);
         com.pablo.tenseicraft.init.ModSounds.SOUND_EVENTS.register(modEventBus);
+        com.pablo.tenseicraft.init.ModParticles.PARTICLE_TYPES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModArmorMaterials.ARMOR_MATERIALS.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 
         // Register Entities
         ModEntities.ENTITIES.register(modEventBus);
+
+        // Register Custom Worldgen Structures (Super Ciudades)
+        com.pablo.tenseicraft.world.city.ModStructures.register(modEventBus);
 
         // Register Attachment Types
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
@@ -135,6 +141,7 @@ public class TenseiCraftMod {
         event.put(ModEntities.CHUBBY.get(), com.pablo.tenseicraft.entities.ChubbyEntity.createAttributes().build());
         event.put(ModEntities.REDFOX.get(), com.pablo.tenseicraft.entities.RedfoxEntity.createAttributes().build());
         event.put(ModEntities.MEGU.get(), com.pablo.tenseicraft.entities.MeguNpcEntity.createAttributes().build());
+        event.put(ModEntities.ELDER_WIZARD.get(), com.pablo.tenseicraft.entities.ElderWizardNpcEntity.createAttributes().build());
         event.put(ModEntities.REIMU_BOSS.get(), com.pablo.tenseicraft.entities.ReimuBossEntity.createAttributes().build());
         event.put(ModEntities.REIMU_NPC.get(), com.pablo.tenseicraft.entities.ReimuNpcEntity.createAttributes().build());
         event.put(ModEntities.CINNAMOROLL.get(), com.pablo.tenseicraft.entities.CinnamorollEntity.createAttributes().build());
@@ -157,6 +164,11 @@ public class TenseiCraftMod {
                 TownswomanNpcEntity::checkTownswomanSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.MEGU.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                TownswomanNpcEntity::checkTownswomanSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.ELDER_WIZARD.get(),
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 TownswomanNpcEntity::checkTownswomanSpawnRules,

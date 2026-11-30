@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:find_guild",
     "display":  {
                     "description":  {
-                                        "text":  "Contrata a tu primer aventurero escolta para que luche y explore a tu lado."
+                                        "translate":  "advancement.tenseicraft.hire_adventurer.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Compañero de Armas"
+                                  "translate":  "advancement.tenseicraft.hire_adventurer.title"
                               },
                     "frame":  "task"
                 },

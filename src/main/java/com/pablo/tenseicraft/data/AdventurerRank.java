@@ -101,7 +101,7 @@ public enum AdventurerRank {
     }
 
     public MutableComponent getBadge() {
-        MutableComponent comp = Component.literal("[Aventurero Rango " + name + "]").withStyle(color);
+        MutableComponent comp = Component.translatable("tenseicraft.rank.badge", name).withStyle(color);
         if (bold) {
             comp = comp.withStyle(ChatFormatting.BOLD);
         }

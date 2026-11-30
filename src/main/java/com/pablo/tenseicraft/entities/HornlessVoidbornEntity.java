@@ -125,9 +125,7 @@ public class HornlessVoidbornEntity extends Monster implements RangedAttackMob {
         ThreatLevel threat = ThreatLevel.B;
         this.setData(ModAttachments.MOB_RANK, threat.getRankIndex());
 
-        MutableComponent name = Component.empty()
-                .append(threat.getBadge())
-                .append(" §5Hornless Voidborn");
+        MutableComponent name = Component.translatable("tenseicraft.entity.hornless_voidborn.name", threat.getBadge());
         this.setCustomName(name);
         this.setCustomNameVisible(true);
     }

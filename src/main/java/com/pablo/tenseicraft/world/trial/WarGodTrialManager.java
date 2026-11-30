@@ -138,11 +138,9 @@ public class WarGodTrialManager {
             com.pablo.tenseicraft.events.QuestEvents.syncMainQuests(player, true);
 
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§5✦ §d§l[MIRADA DEL OLIMPO] §5✦"));
-            player.sendSystemMessage(Component.literal(
-                    "§d§oAl abatir a tu primer enemigo, sientes la mirada de una deidad ancestral posarse sobre tu alma desde el Plano Astral..."));
-            player.sendSystemMessage(
-                    Component.literal("§eVe a dormir en una cama para acudir a su llamado y despertar tu potencial."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.header"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.desc"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.hint"));
             player.sendSystemMessage(Component.empty());
 
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -186,8 +184,7 @@ public class WarGodTrialManager {
                 // Save bed position as spawn/return point and transport to Astral Dream
                 PENDING_ENCOUNTERS.put(player.getUUID(), 15);
                 player.displayClientMessage(
-                        Component.literal(
-                                "§d✦ Cierras los ojos y tu consciencia es arrastrada hacia el Espacio Astral..."),
+                        Component.translatable("tenseicraft.trial.astral_drag"),
                         true);
             }
         }
@@ -299,7 +296,7 @@ public class WarGodTrialManager {
             level.setBlockAndUpdate(new BlockPos(centerX - 2, 66, centerZ + 3),
                     ModBlocks.STARRY_STATUE.get().defaultBlockState().setValue(StatueBlock.FACING, Direction.NORTH));
             spawnStatueLabel(level, centerX - 2 + 0.5, 67.15, centerZ + 3 + 0.5,
-                    "§d✦ Starry ✦", player.getUUID());
+                    Component.translatable("tenseicraft.trial.statue.starry"), player.getUUID());
 
             // Pedestal Central: Chubby (bloque 3D real orientado hacia el jugador)
             level.setBlockAndUpdate(new BlockPos(centerX, 64, centerZ + 3),
@@ -308,7 +305,7 @@ public class WarGodTrialManager {
             level.setBlockAndUpdate(new BlockPos(centerX, 66, centerZ + 3),
                     ModBlocks.CHUBBY_STATUE.get().defaultBlockState().setValue(StatueBlock.FACING, Direction.NORTH));
             spawnStatueLabel(level, centerX + 0.5, 67.15, centerZ + 3 + 0.5,
-                    "§b✦ Chubby ✦", player.getUUID());
+                    Component.translatable("tenseicraft.trial.statue.chubby"), player.getUUID());
 
             // Pedestal Derecho: Brambi (bloque 3D real orientado hacia el jugador)
             level.setBlockAndUpdate(new BlockPos(centerX + 2, 64, centerZ + 3),
@@ -318,17 +315,17 @@ public class WarGodTrialManager {
             level.setBlockAndUpdate(new BlockPos(centerX + 2, 66, centerZ + 3),
                     ModBlocks.BRAMBI_STATUE.get().defaultBlockState().setValue(StatueBlock.FACING, Direction.NORTH));
             spawnStatueLabel(level, centerX + 2 + 0.5, 67.15, centerZ + 3 + 0.5,
-                    "§6✦ Brambi ✦", player.getUUID());
+                    Component.translatable("tenseicraft.trial.statue.brambi"), player.getUUID());
         }
     }
 
-    private static void spawnStatueLabel(ServerLevel level, double x, double y, double z, String label, UUID playerUuid) {
+    private static void spawnStatueLabel(ServerLevel level, double x, double y, double z, Component label, UUID playerUuid) {
         ArmorStand stand = new ArmorStand(level, x, y, z);
         stand.setInvisible(true);
         stand.setNoGravity(true);
         stand.setInvulnerable(true);
         stand.setSilent(true);
-        stand.setCustomName(Component.literal(label));
+        stand.setCustomName(label);
         stand.setCustomNameVisible(true);
         stand.addTag("AstralStatueLabel");
         stand.addTag("Session_" + playerUuid);
@@ -392,16 +389,16 @@ public class WarGodTrialManager {
         }
 
         String guardianType = "";
-        String guardianName = "";
+        Component guardianName = Component.empty();
         if (checkState.is(ModBlocks.STARRY_STATUE.get())) {
             guardianType = "starry";
-            guardianName = "Starry (Espíritu Celestial)";
+            guardianName = Component.translatable("tenseicraft.trial.guardian.starry");
         } else if (checkState.is(ModBlocks.CHUBBY_STATUE.get())) {
             guardianType = "chubby";
-            guardianName = "Chubby (Nubecita del Trueno)";
+            guardianName = Component.translatable("tenseicraft.trial.guardian.chubby");
         } else if (checkState.is(ModBlocks.BRAMBI_STATUE.get())) {
             guardianType = "brambi";
-            guardianName = "Brambi (Venado de Brasa y Bosque)";
+            guardianName = Component.translatable("tenseicraft.trial.guardian.brambi");
         }
 
         if (!guardianType.isEmpty()) {
@@ -419,7 +416,7 @@ public class WarGodTrialManager {
     }
 
     private static void selectGuardian(ServerPlayer player, AstralSession session, String guardianType,
-            String guardianName, double x, double y, double z) {
+            Component guardianName, double x, double y, double z) {
         PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
         if (data == null)
             return;
@@ -436,16 +433,13 @@ public class WarGodTrialManager {
 
         player.sendSystemMessage(Component.empty());
         player.sendSystemMessage(session.god.getChatPrefix()
-                .append(Component.literal("«¡Elección bendecida! Has forjado un pacto de sangre y espíritu con ")
-                        .withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(guardianName).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
-                .append(Component.literal(
-                        ". Podrás convocarlo a la batalla en cualquier momento pulsando la tecla [C] con un coste de 50 MP.»")
+                .append(Component.translatable("tenseicraft.trial.guardian.pact",
+                        guardianName.copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
                         .withStyle(ChatFormatting.GOLD)));
         player.sendSystemMessage(Component.empty());
 
         player.displayClientMessage(
-                Component.literal("§a✦ ¡Has vinculado a " + guardianName + " como tu Guardián! Pulsa [C] en combate."),
+                Component.translatable("tenseicraft.trial.guardian.bound", guardianName),
                 false);
     }
 
@@ -500,27 +494,24 @@ public class WarGodTrialManager {
 
                 player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
                 player.connection
-                        .send(new ClientboundSetTitleTextPacket(Component.literal("§5✦ §d§lESPACIO ASTRAL §5✦")));
+                        .send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.trial.astral_space.title")));
                 player.connection.send(new ClientboundSetSubtitleTextPacket(
-                        Component.literal("§7Presencia Divina: ").append(session.god.getBadge())));
+                        Component.translatable("tenseicraft.trial.astral_space.subtitle", session.god.getBadge())));
 
                 player.sendSystemMessage(Component.empty());
                 if (session.type == EncounterType.FIRST_BLESSING) {
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal("«" + session.god.getIntroLine1() + "»")
+                            .append(Component.translatable("tenseicraft.trial.quote", session.god.getIntroLine1Component())
                                     .withStyle(ChatFormatting.WHITE)));
                 } else if (session.isAscendingToB) {
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal(
-                                    "«Bienvenido nuevamente a mi templo astral, mi más valiente elegido. Tu alma ha alcanzado la cúspide del Rango C y estás preparado para cruzar el umbral del Rango B.»")
+                            .append(Component.translatable("tenseicraft.trial.rank_b.welcome")
                                     .withStyle(ChatFormatting.WHITE)));
                 } else {
                     PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
                     int lvl = (data != null) ? data.getRpgLevel() : 20;
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal(
-                                    "«Compareces de nuevo ante mí en el Espacio Astral, mi elegido, tras alcanzar el Hito de Nivel "
-                                            + lvl + ".»")
+                            .append(Component.translatable("tenseicraft.trial.ascension.welcome", lvl)
                                     .withStyle(ChatFormatting.WHITE)));
                 }
 
@@ -536,16 +527,15 @@ public class WarGodTrialManager {
 
                 if (session.type == EncounterType.FIRST_BLESSING) {
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal("«" + session.god.getIntroLine2() + "»")
+                            .append(Component.translatable("tenseicraft.trial.quote", session.god.getIntroLine2Component())
                                     .withStyle(ChatFormatting.YELLOW)));
                 } else if (session.isAscendingToB) {
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal(
-                                    "«Para hacer frente a las calamidades que acechan a los Héroes, he condensado la esencia cósmica de este plano para forjar un don sagrado: un Guardián Espiritual inmortal que combatirá a tu lado.»")
+                            .append(Component.translatable("tenseicraft.trial.rank_b.guardian_offer")
                                     .withStyle(ChatFormatting.YELLOW)));
                 } else {
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal("«" + session.god.getAscensionCongratulation() + "»")
+                            .append(Component.translatable("tenseicraft.trial.quote", session.god.getAscensionCongratulationComponent())
                                     .withStyle(ChatFormatting.YELLOW)));
                 }
 
@@ -559,26 +549,21 @@ public class WarGodTrialManager {
 
                 if (session.type == EncounterType.FIRST_BLESSING) {
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal("«" + session.god.getIntroLine3() + "»")
+                            .append(Component.translatable("tenseicraft.trial.quote", session.god.getIntroLine3Component())
                                     .withStyle(ChatFormatting.GOLD)));
                 } else if (session.isAscendingToB) {
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal(
-                                    "«He erigido ante ti las estatuas sagradas de las tres criaturas: §dStarry§6, §bChubby §6y §eBrambi§6. Acércate e interactúa (clic derecho) con tu estatua predilecta para elegir a tu Guardián. Podrás invocarlo tocando la tecla §f[C] §6consumiendo §b50 MP§6, y su poder ascenderá junto a tu propio Nivel RPG.»")
+                            .append(Component.translatable("tenseicraft.trial.rank_b.statues_prompt")
                                     .withStyle(ChatFormatting.GOLD)));
                     player.displayClientMessage(
-                            Component.literal(
-                                    "§e✦ Toca la estatua de Starry, Chubby o Brambi para forjar tu vínculo eterno."),
+                            Component.translatable("tenseicraft.trial.rank_b.touch_statue"),
                             false);
                 } else {
                     PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
                     AdventurerRank nextRank = (data != null) ? data.getRank().getNextRank() : AdventurerRank.E;
                     player.sendSystemMessage(session.god.getChatPrefix()
-                            .append(Component.literal(
-                                    "«¡Rompe las cadenas de tu límite mortal! En mi nombre, te otorgo la §d§lAscensión a ")
-                                    .withStyle(ChatFormatting.GOLD))
-                            .append(nextRank.getBadge())
-                            .append(Component.literal("§6! ¡Ve y logra hazañas aún más grandiosas!»")));
+                            .append(Component.translatable("tenseicraft.trial.ascension.grant_quote", nextRank.getBadge())
+                                    .withStyle(ChatFormatting.GOLD)));
                 }
                 player.sendSystemMessage(Component.empty());
 
@@ -592,8 +577,7 @@ public class WarGodTrialManager {
                     // Si es ascensión a B, esperamos a que el jugador elija a su guardián
                     if (!session.guardianChosen) {
                         if (session.tickCounter % 160 == 0) {
-                            player.displayClientMessage(Component.literal(
-                                    "§e✦ Elige a tu Guardián haciendo clic derecho sobre una de las 3 estatuas."),
+                            player.displayClientMessage(Component.translatable("tenseicraft.trial.rank_b.choose_hint"),
                                     true);
                         }
                         continue;
@@ -641,24 +625,21 @@ public class WarGodTrialManager {
 
             player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
             player.connection
-                    .send(new ClientboundSetTitleTextPacket(Component.literal("§6§l¡PROGRESIÓN DESBLOQUEADA!")));
+                    .send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.trial.progression_unlocked.title")));
             player.connection.send(new ClientboundSetSubtitleTextPacket(
-                    Component.literal("§eBendición de ").append(god.getBadge())
-                            .append(Component.literal(" §erecibida"))));
+                    Component.translatable("tenseicraft.trial.progression_unlocked.subtitle", god.getBadge())));
 
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§6⚡ « BENDICIÓN DIVINA GRABADA EN TU ALMA » ⚡")
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.blessing_engraved.header")
                     .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal("§eHas recibido la bendición de ").append(god.getBadge())
-                    .append(Component.literal(" §7(" + god.getTitle() + ")§e.")));
-            player.sendSystemMessage(Component.literal("§6✦ Don Único — §l" + god.getBlessingName()
-                    + "§f: §7" + god.getBlessingShortSummary()));
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.blessing_engraved.received",
+                    god.getBadge(), god.getTitleComponent()));
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.blessing_engraved.gift",
+                    god.getBlessingNameComponent(), god.getBlessingShortSummaryComponent()));
             player.sendSystemMessage(
-                    Component.literal("§a✔ ¡Has desbloqueado la progresión de Nivel RPG y mejora de estadísticas!"));
-            player.sendSystemMessage(Component.literal(
-                    "§7• Sube de nivel abatiendo criaturas, abriendo cofres de botín, minando y cumpliendo misiones del Gremio."));
-            player.sendSystemMessage(Component.literal(
-                    "§7• Al alcanzar el §eHito de Nivel §7de tu rango actual, duerme para volver al Plano Astral y recibir tu Ascensión."));
+                    Component.translatable("tenseicraft.trial.blessing_engraved.rpg_unlocked"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.blessing_engraved.tip1"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.trial.blessing_engraved.tip2"));
             player.sendSystemMessage(Component.empty());
 
             player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -677,21 +658,19 @@ public class WarGodTrialManager {
 
                 Component rankBadge = data.getRank().getBadge();
                 player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
-                player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§6§l¡ASCENSIÓN DIVINA!")));
+                player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.trial.ascension_complete.title")));
                 player.connection.send(new ClientboundSetSubtitleTextPacket(
-                        Component.literal("§eNuevo Rango: ").append(rankBadge)));
+                        Component.translatable("tenseicraft.trial.ascension_complete.subtitle", rankBadge)));
 
                 player.sendSystemMessage(Component.empty());
                 player.sendSystemMessage(
-                        Component.literal("§6⚡ « ASCENSIÓN OTORGADA POR " + god.getDisplayName().toUpperCase() + " » ⚡")
+                        Component.translatable("tenseicraft.trial.ascension_complete.header", god.getDisplayNameComponent())
                                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-                player.sendSystemMessage(Component.literal("§a¡Tu existencia ha ascendido a ").append(rankBadge)
-                        .append(Component.literal("§a!")));
+                player.sendSystemMessage(Component.translatable("tenseicraft.trial.ascension_complete.rank", rankBadge));
                 player.sendSystemMessage(
-                        Component.literal("§e• Se ha desbloqueado el nuevo techo de progresión hasta el §fNivel "
-                                + data.getCurrentMilestoneCap() + "§e."));
+                        Component.translatable("tenseicraft.trial.ascension_complete.cap", data.getCurrentMilestoneCap()));
                 player.sendSystemMessage(Component
-                        .literal("§b• Tu Dios te ha concedido §a+2 Puntos de Atributo §badicionales (Pulsa §f[K]§b)."));
+                        .translatable("tenseicraft.trial.ascension_complete.points"));
                 player.sendSystemMessage(Component.empty());
 
                 player.playNotifySound(SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0f, 1.0f);

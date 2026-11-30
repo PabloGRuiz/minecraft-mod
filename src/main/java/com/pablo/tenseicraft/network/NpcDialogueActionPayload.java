@@ -65,6 +65,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
     public static final int ACTION_MEGU_BUY_MAGIC_ANVIL = 31;
     public static final int ACTION_REIMU_CHALLENGE = 32;
     public static final int ACTION_REDFOX_TRAIN_PRIMORDIAL_FURY = 33;
+    public static final int ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE = 34;
 
     public static final Type<NpcDialogueActionPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "npc_dialogue_action"));
@@ -108,12 +109,14 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 handleMeguAction(player, megu, payload.actionType());
             } else if (entity instanceof com.pablo.tenseicraft.entities.ReimuNpcEntity reimu) {
                 handleReimuAction(player, reimu, payload.actionType());
+            } else if (entity instanceof com.pablo.tenseicraft.entities.ElderWizardNpcEntity wizard) {
+                handleElderWizardAction(player, wizard, payload.actionType());
             }
         });
     }
 
     private static void handleAdventurerAction(ServerPlayer player, AdventurerNpcEntity adventurer, int action) {
-        String npcName = adventurer.hasCustomName() ? adventurer.getCustomName().getString() : "Aventurero";
+        String npcName = adventurer.hasCustomName() ? adventurer.getCustomName().getString() : "entity.tenseicraft.adventurer_npc";
         String playerName = player.getName().getString();
         int currentAffinity = adventurer.getAffinity(player);
         AdventurerRank rank = adventurer.getRank();
@@ -133,8 +136,8 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                         sl.sendParticles(ParticleTypes.HEART, adventurer.getX(), adventurer.getY() + 1.5, adventurer.getZ(), 15, 0.4, 0.4, 0.4, 0.1);
                         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, adventurer.getX(), adventurer.getY() + 1.0, adventurer.getZ(), 25, 0.4, 0.5, 0.4, 0.1);
                     }
-                    responseDialogue = "§6\"Hemos compartido tantas batallas, peligros y victorias que ya no te veo como un empleador... Te has convertido en mi mejor amigo, en mi verdadera familia. A partir de hoy, jamás volveré a cobrarte una sola esmeralda. Marcharé contigo hasta el fin del mundo. Además, en estas tierras los plebeyos no portamos nombre... ¿Me concederías el honor de darme uno y acogerme formalmente en tu linaje?\"";
-                    player.sendSystemMessage(Component.literal("§6§l[HERMANDAD ETERNA] §e¡Has sellado un vínculo sagrado con tu camarada! Ahora te seguirá gratis para siempre y puedes asignarle un nombre propio."));
+                    responseDialogue = "tenseicraft.dialogue.adventurer.eternal_comrade";
+                    player.sendSystemMessage(Component.translatable("tenseicraft.social.eternal_comrade_unlocked"));
                 } else {
                     boolean canChat = adventurer.canChat(player);
                     if (canChat) {
@@ -165,16 +168,20 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_HIRE -> {
                 com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
                 if (rpgData != null && rpgData.getReputationTier() == com.pablo.tenseicraft.data.ReputationTier.PUBLIC_ENEMY) {
-                    responseDialogue = "§4\"¡No acepto contratos de criminales ni forajidos! Aléjate de mí antes de que desenvaine mi espada.\"";
+                    responseDialogue = "tenseicraft.dialogue.adventurer.hire_public_enemy";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else if (adventurer.isHired() && !adventurer.isHiredBy(player)) {
-                    responseDialogue = "§c\"Lo siento, ya tengo un contrato activo con otro aventurero. ¡Búscame cuando quede libre!\"";
+                    responseDialogue = "tenseicraft.dialogue.adventurer.hire_already_hired";
                 } else {
                     int hireCost = adventurer.getRank().getHireCost();
                     int emeraldCount = countEmeralds(player);
                     if (emeraldCount < hireCost && !player.isCreative()) {
-                        responseDialogue = "§c\"Necesitas al menos " + hireCost + " Esmeralda" + (hireCost > 1 ? "s" : "") + " para formalizar mi contrato de escolta de " + adventurer.getRank().getShortBadge().getString() + " §cpor hoy.\"";
+                        responseDialogue = OpenNpcDialoguePayload.encodeText(
+                                hireCost == 1 ? "tenseicraft.dialogue.adventurer.hire_no_emeralds_one" : "tenseicraft.dialogue.adventurer.hire_no_emeralds_many",
+                                hireCost,
+                                adventurer.getRank().getName()
+                        );
                         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                                 SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                     } else {
@@ -192,12 +199,12 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
 
                         // Hero bonus dialogue vs standard
                         if (rpgData != null && rpgData.getReputationTier() == com.pablo.tenseicraft.data.ReputationTier.HERO_LEGENDARY) {
-                            responseDialogue = "§6\"¡Es un inmenso honor marchar junto al Héroe de nuestras tierras! Daré mi vida por tu causa.\"";
+                            responseDialogue = "tenseicraft.dialogue.adventurer.hire_hero";
                         } else {
-                            responseDialogue = "§a\"¡Trato hecho, camarada! Cubriré tu retaguardia durante todo el día. Marca el paso y te seguiré.\"";
+                            responseDialogue = "tenseicraft.dialogue.adventurer.hire_standard";
                         }
 
-                        player.sendSystemMessage(Component.translatable("tenseicraft.social.hired_broadcast", npcName).withStyle(ChatFormatting.BOLD));
+                        player.sendSystemMessage(Component.translatable("tenseicraft.social.hired_broadcast", adventurer.getDisplayName()).withStyle(ChatFormatting.BOLD));
                     }
                 }
             }
@@ -205,9 +212,9 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 if (adventurer.isHiredBy(player)) {
                     boolean nowStaying = adventurer.toggleStaying();
                     if (nowStaying) {
-                        responseDialogue = "§e\"Comprendido. Me quedaré en esta posición montando guardia hasta que me ordenes avanzar.\"";
+                        responseDialogue = "tenseicraft.dialogue.adventurer.stay_guard";
                     } else {
-                        responseDialogue = "§a\"¡De vuelta a la marcha! Te sigo de cerca.\"";
+                        responseDialogue = "tenseicraft.dialogue.adventurer.stay_follow";
                     }
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.2F);
@@ -216,7 +223,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_DISMISS -> {
                 if (adventurer.isHiredBy(player)) {
                     adventurer.dismissContract();
-                    responseDialogue = "§f\"Entendido, disolvemos el contrato por ahora. ¡Fue un honor luchar a tu lado! Nos vemos en el camino.\"";
+                    responseDialogue = "tenseicraft.dialogue.adventurer.dismiss";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 }
@@ -224,7 +231,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_STANCE_FOLLOW -> {
                 if (adventurer.isHiredBy(player)) {
                     adventurer.setStance(com.pablo.tenseicraft.entities.CompanionStance.FOLLOW);
-                    responseDialogue = "§a\"¡A tus órdenes! Te sigo de cerca a donde vayas.\"";
+                    responseDialogue = "tenseicraft.dialogue.adventurer.stance_follow";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.2F);
                 }
@@ -233,7 +240,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 if (adventurer.isHiredBy(player)) {
                     adventurer.setHomeBasePos(adventurer.blockPosition());
                     adventurer.setStance(com.pablo.tenseicraft.entities.CompanionStance.WANDER_BASE);
-                    responseDialogue = "§b\"Comprendido. Me quedaré aquí en casa patrullando y descansando mientras estés fuera.\"";
+                    responseDialogue = "tenseicraft.dialogue.adventurer.stance_base";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.2F);
                 }
@@ -241,7 +248,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_STANCE_GUARD -> {
                 if (adventurer.isHiredBy(player)) {
                     adventurer.setStance(com.pablo.tenseicraft.entities.CompanionStance.STAY_GUARD);
-                    responseDialogue = "§e\"¡Entendido! Montaré guardia en este punto exacto sin moverme.\"";
+                    responseDialogue = "tenseicraft.dialogue.adventurer.stance_guard";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.2F);
                 }
@@ -278,7 +285,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
     }
 
     private static void handleTownswomanAction(ServerPlayer player, TownswomanNpcEntity townswoman, int action) {
-        String npcName = townswoman.hasCustomName() ? townswoman.getCustomName().getString() : "Aldeana";
+        String npcName = townswoman.hasCustomName() ? townswoman.getCustomName().getString() : "entity.tenseicraft.townswoman_npc";
         String playerName = player.getName().getString();
         int currentAffinity = townswoman.getAffinity(player);
         String responseDialogue = "";
@@ -311,7 +318,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 responseDialogue = result.responseDialogue();
             }
             case ACTION_HIRE_WORKER -> {
-                responseDialogue = "§e\"Por el momento estoy dedicada a las labores comunales de la aldea. ¡Quizá en una próxima temporada pueda trabajar en tu base!\"";
+                responseDialogue = "tenseicraft.dialogue.townswoman.hire_worker_unavailable";
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
             }
@@ -323,7 +330,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                         player.drop(cane, false);
                     }
                     com.pablo.tenseicraft.items.OverseerCaneItem.sendSetupGuide(player);
-                    responseDialogue = "§a\"¡Excelente lugar para nuestra base! Toma este Bastón del Patrón. Delimita la zona de tala y asigna los cofres y mi cama para ponerme manos a la obra.\"";
+                    responseDialogue = "tenseicraft.dialogue.townswoman.arrive_base";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.9F, 1.2F);
                 }
@@ -334,16 +341,16 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     if (!player.getInventory().add(cane)) {
                         player.drop(cane, false);
                     }
-                    responseDialogue = "§b\"Aquí tienes el Bastón del Patrón nuevamente. Ajusta el área o los cofres como consideres necesario.\"";
-                    player.sendSystemMessage(Component.literal("§b[Bastón del Patrón] Recibido para reconfigurar a " + npcName + ".").withStyle(ChatFormatting.AQUA));
+                    responseDialogue = "tenseicraft.dialogue.townswoman.edit_work";
+                    player.sendSystemMessage(Component.translatable("tenseicraft.worker.edit_cane_received", townswoman.getDisplayName()).withStyle(ChatFormatting.AQUA));
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, 1.2F);
                 }
             }
             case ACTION_DISMISS_WORKER -> {
                 if (townswoman.isHiredBy(player)) {
-                    townswoman.dismissWorkerContract(player, "despido voluntario");
-                    responseDialogue = "§7\"Entendido, quedo liberada de mis labores. ¡Gracias por la oportunidad!\"";
+                    townswoman.dismissWorkerContract(player, "tenseicraft.worker.dismiss_reason.voluntary");
+                    responseDialogue = "tenseicraft.dialogue.townswoman.dismiss";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 }
@@ -370,18 +377,18 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                             sl.sendParticles(ParticleTypes.HEART, townswoman.getX(), townswoman.getY() + 1.5, townswoman.getZ(), 10, 0.4, 0.4, 0.4, 0.0);
                         }
 
-                        player.sendSystemMessage(Component.literal("§6§l[PACTO DE DEVOCIÓN] §e¡Has sellado un juramento eterno con §6" + npcName + "§e! Ya no requerirá contratos ni esmeraldas y te servirá con lealtad absoluta.").withStyle(ChatFormatting.GOLD));
+                        player.sendSystemMessage(Component.translatable("tenseicraft.worker.devotion_pact_broadcast", townswoman.getDisplayName()).withStyle(ChatFormatting.GOLD));
 
-                        responseDialogue = "§6\"¡Mi amo! Desde este instante, mi vida, mi fuerza y mi devoción le pertenecen por completo. Jamás flaquearé en vuestro servicio.\"";
+                        responseDialogue = "tenseicraft.dialogue.townswoman.devotion_accepted";
                     } else {
-                        responseDialogue = "§c\"Aún debemos fortalecer nuestro vínculo antes de poder consagrar un juramento de devoción eterna (Requiere 100 Afinidad).\"";
+                        responseDialogue = "tenseicraft.dialogue.townswoman.devotion_low_affinity";
                     }
                 }
             }
             case ACTION_MANA_BAPTISM -> {
                 if (townswoman.isHiredBy(player) && townswoman.isDevoted()) {
                     if (townswoman.getVassalRank() >= 4) {
-                        responseDialogue = "§6\"¡Amo, ya he alcanzado la cumbre de mi evolución espiritual (Rango S)! Todo mi ser vibra en armonía con vuestra grandeza.\"";
+                        responseDialogue = "tenseicraft.dialogue.townswoman.baptism_max";
                     } else {
                         com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
                         float requiredMana = 50.0F;
@@ -400,11 +407,15 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                                 sl.sendParticles(ParticleTypes.SOUL, townswoman.getX(), townswoman.getY() + 1.0, townswoman.getZ(), 15, 0.3, 0.5, 0.3, 0.05);
                             }
 
-                            player.sendSystemMessage(Component.literal("§b§l[BAUTISMO DE MANÁ] §e¡Has imbuido 50 de Maná en §6" + npcName + "§e! Ha evolucionado a: §b" + townswoman.getVassalRankName()).withStyle(ChatFormatting.AQUA));
+                            player.sendSystemMessage(Component.translatable(
+                                    "tenseicraft.worker.mana_baptism_broadcast",
+                                    townswoman.getDisplayName(),
+                                    Component.translatable("tenseicraft.vassal.rank." + townswoman.getVassalRank())
+                            ).withStyle(ChatFormatting.AQUA));
 
-                            responseDialogue = "§b\"¡Increíble! Siento cómo vuestro inmenso maná fluye por mi ser, transformando mi fuerza y espíritu. ¡Dedicaré esta nueva bendición a vuestra gloria!\"";
+                            responseDialogue = "tenseicraft.dialogue.townswoman.baptism_success";
                         } else {
-                            responseDialogue = "§c\"Amo, su reserva de maná espiritual es insuficiente para realizar la bendición evolutiva (Requiere 50 Maná).\"";
+                            responseDialogue = "tenseicraft.dialogue.townswoman.baptism_no_mana";
                             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                                     SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                         }
@@ -458,7 +469,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
     }
 
     private static void handleVillagerAction(ServerPlayer player, Villager villager, int action) {
-        String villagerName = villager.hasCustomName() ? villager.getCustomName().getString() : "Aldeano";
+        String villagerName = villager.hasCustomName() ? villager.getCustomName().getString() : "entity.minecraft.villager";
         String playerName = player.getName().getString();
         String affKey = "RpgAffinity_" + player.getUUID();
         int currentAffinity = villager.getPersistentData().getInt(affKey);
@@ -518,7 +529,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
     }
 
     private static void handleGuildMasterAction(ServerPlayer player, com.pablo.tenseicraft.entities.GuildMasterNpcEntity guildMaster, int action) {
-        String masterName = guildMaster.getName().getString();
+        String masterName = guildMaster.hasCustomName() ? guildMaster.getCustomName().getString() : "entity.tenseicraft.guild_master";
         String playerName = player.getName().getString();
         com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
         if (rpgData == null) return;
@@ -528,11 +539,11 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
         switch (action) {
             case ACTION_CHAT -> {
                 com.pablo.tenseicraft.data.GreekGod god = rpgData.getPatronGod();
-                String godName = (god != null) ? god.getDisplayName() : "un Dios Olímpico";
+                String godKey = (god != null) ? ("tenseicraft.god." + god.getId() + ".name") : "tenseicraft.dialogue.guild.olympian_god";
                 if (rpgData.getReputationScore() < 0) {
-                    responseDialogue = "§c\"No tengo nada de qué hablar contigo, forajido. Las autoridades del gremio no olvidan tus crímenes, incluso si portas la bendición de " + godName + ".\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.chat_criminal", godKey);
                 } else if (!rpgData.isGuildRegistered()) {
-                    responseDialogue = "§e\"El Gremio registra a todos los aventureros bendecidos por los Dioses. Para progresar en los rangos deberás alcanzar los Hitos de Nivel para que el Dios cuya bendición posees te otorgue la Ascensión al dormir en el Plano Astral.\"";
+                    responseDialogue = "tenseicraft.dialogue.guild.chat_unregistered";
                 } else if (!rpgData.hasReceivedAdventurerCard()) {
                     rpgData.setReceivedAdventurerCard(true);
                     ModNetworking.syncToPlayer(player);
@@ -547,22 +558,26 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     player.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,
                             guildMaster.getX(), guildMaster.getY() + 1.2, guildMaster.getZ(), 15, 0.4, 0.4, 0.4, 0.05);
 
-                    responseDialogue = "§6\"¡Ah, " + playerName + "! Veo que eres un aventurero formalmente registrado pero aún no tenías tu credencial. ¡Aquí tienes tu Tarjeta Oficial de Aventurero! Llévala contigo para identificarte y consultar tu estado.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.chat_card_given", playerName);
                 } else if (!rpgData.hasDivineBlessingUnlocked()) {
-                    responseDialogue = "§e\"Escucha bien, " + playerName + ": ningún mortal puede subir de nivel por su propia cuenta. Cuando abatas a tu primer enemigo, llamarás la atención de un Dios; ve a dormir y en el Espacio Astral te otorgará su Bendición para desbloquear tu progresión.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.chat_no_blessing", playerName);
                 } else if (rpgData.isAtMilestoneCap()) {
-                    responseDialogue = "§d\"¡Has alcanzado el Hito de Nivel " + rpgData.getCurrentMilestoneCap() + ", " + playerName + "! El Gremio no otorga las Ascensiones; ese poder pertenece únicamente a los Dioses. Ve a dormir a una cama para que " + godName + " te convoque al Espacio Astral y te ascienda al siguiente rango.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.chat_milestone_cap",
+                            rpgData.getCurrentMilestoneCap(), playerName, godKey);
                 } else {
-                    responseDialogue = "§a\"¡Sigue fortaleciendo tu existencia en nombre de " + godName + ", " + playerName + "! Para ascender a " + rpgData.getRank().getNextRank().getBadge().getString() + " §adebes alcanzar el Hito de Nivel " + rpgData.getCurrentMilestoneCap() + " (Nivel actual: " + rpgData.getRpgLevel() + ") y luego dormir para recibir la Ascensión en el Plano Astral.\"";
+                    String nextRankSub = OpenNpcDialoguePayload.encodeSub("tenseicraft.rank.badge", rpgData.getRank().getNextRank().getName());
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.chat_progress",
+                            godKey, playerName, nextRankSub, rpgData.getCurrentMilestoneCap(), rpgData.getRpgLevel());
                 }
             }
             case ACTION_REGISTER_GUILD -> {
                 if (rpgData.getReputationScore() < 0) {
-                    responseDialogue = "§4\"¡Rechazado! El Gremio de Aventureros jamás admitirá a un criminal forajido en sus filas.\"";
+                    responseDialogue = "tenseicraft.dialogue.guild.register_rejected";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else if (rpgData.isGuildRegistered()) {
-                    responseDialogue = "§a\"Ya estás registrado formalmente en el gremio con " + rpgData.getRank().getBadge().getString() + ".\"";
+                    String rankSub = OpenNpcDialoguePayload.encodeSub("tenseicraft.rank.badge", rpgData.getRank().getName());
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.already_registered", rankSub);
                 } else {
                     com.pablo.tenseicraft.data.AdventurerRank currentRank = rpgData.getRank();
                     rpgData.setGuildRegistered(true);
@@ -598,36 +613,40 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                             player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.3, 0.4, 0.3, 0.1);
 
                     player.sendSystemMessage(Component.empty());
-                    player.sendSystemMessage(Component.literal("§6§l[GREMIO DE AVENTUREROS] §f¡Bienvenido a la orden!"));
-                    player.sendSystemMessage(Component.literal("§eHas sido registrado oficialmente como: ").append(currentRank.getBadge()));
-                    player.sendSystemMessage(Component.literal("§a- ¡Has recibido tu Tarjeta Oficial de Aventurero personalizada!"));
-                    player.sendSystemMessage(Component.literal("§7- Tu rango ahora se muestra sobre tu cabeza y en tu ficha de estadísticas."));
-                    player.sendSystemMessage(Component.literal("§7- Ahora puedes aceptar misiones y contratos diarios del Gremio."));
-                    player.sendSystemMessage(Component.literal("§7- Alcanza los Hitos de Nivel y duerme para que tu Dios te otorgue la Ascensión en el Plano Astral."));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.guild.register.welcome"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.guild.register.rank", currentRank.getBadge()));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.guild.register.card"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.guild.register.overhead"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.guild.register.quests"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.guild.register.ascend"));
                     player.sendSystemMessage(Component.empty());
 
                     if (currentRank.getIndex() > com.pablo.tenseicraft.data.AdventurerRank.F.getIndex()) {
-                        responseDialogue = "§6\"¡Impresionante, " + playerName + "! ¡Veo que ya portabas el poder de un " + currentRank.getBadge().getString() + " §6antes de acercarte al Gremio! Te registro oficialmente conservando tu merecido rango y te entrego tu Tarjeta Oficial de Aventurero.\"";
+                        String rankSub = OpenNpcDialoguePayload.encodeSub("tenseicraft.rank.badge", currentRank.getName());
+                        responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.register_high_rank", playerName, rankSub);
                     } else {
-                        responseDialogue = "§6\"¡Felicidades, " + playerName + "! Has sido registrado oficialmente como Aventurero de Rango F y te he entregado tu Tarjeta de Aventurero. Recuerda que para ascender en los rangos deberás alcanzar cada Hito de Nivel para que tu Dios te otorgue la Ascensión al dormir.\"";
+                        responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.register_rank_f", playerName);
                     }
                 }
             }
             case ACTION_GUILD_ASCEND -> {
                 com.pablo.tenseicraft.data.GreekGod god = rpgData.getPatronGod();
-                String godName = (god != null) ? god.getDisplayName() : "tu Dios";
+                String godKey = (god != null) ? ("tenseicraft.god." + god.getId() + ".name") : "tenseicraft.dialogue.guild.your_god";
                 if (!rpgData.isGuildRegistered()) {
-                    responseDialogue = "§c\"Primero debes estar inscrito en el Gremio de Aventureros.\"";
+                    responseDialogue = "tenseicraft.dialogue.guild.ascend_not_registered";
                 } else if (rpgData.getRank().isMaxRank()) {
-                    responseDialogue = "§6\"¡Ya has alcanzado el rango máximo de aventurero! Eres una leyenda viviente bendecida por " + godName + ".\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.ascend_max_rank", godKey);
                 } else {
                     int reqLevel = rpgData.getCurrentMilestoneCap();
                     if (rpgData.getRpgLevel() < reqLevel) {
-                        responseDialogue = "§e\"Para ascender de rango necesitas llegar al Hito de Nivel " + reqLevel + " (actual: Nivel " + rpgData.getRpgLevel() + "). Solo entonces " + godName + " te convocará al dormir al Espacio Astral para otorgarte la Ascensión.\"";
+                        responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.ascend_level_low",
+                                reqLevel, rpgData.getRpgLevel(), godKey);
                         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                                 SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                     } else {
-                        responseDialogue = "§d\"¡Has alcanzado el Hito de Nivel " + reqLevel + "! Ve a dormir en cualquier cama: " + godName + " te espera en el Espacio Astral para felicitarte por tus hazañas y otorgarte la Ascensión a " + rpgData.getRank().getNextRank().getBadge().getString() + "§d.\"";
+                        String nextRankSub = OpenNpcDialoguePayload.encodeSub("tenseicraft.rank.badge", rpgData.getRank().getNextRank().getName());
+                        responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.ascend_ready",
+                                reqLevel, godKey, nextRankSub);
                         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                                 SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.1F);
                     }
@@ -641,7 +660,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 );
                 if (!readyComps.isEmpty()) {
                     AdventurerNpcEntity comp = readyComps.get(0);
-                    String compName = comp.hasCustomName() ? comp.getCustomName().getString() : "tu camarada";
+                    String compKey = comp.hasCustomName() ? comp.getCustomName().getString() : "tenseicraft.dialogue.guild.your_comrade";
                     comp.ascendRank();
                     AdventurerRank newRank = comp.getRank();
 
@@ -650,10 +669,12 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     player.serverLevel().playSound(null, comp.getX(), comp.getY(), comp.getZ(),
                             SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.2F);
 
-                    responseDialogue = "§6\"¡Extraordinario trabajo, " + playerName + "! He evaluado los registros y hazañas de " + compName + ". Cumple con todos los estándares y méritos exigidos por la orden. ¡Por decreto del Gremio, queda formalmente ascendido a " + newRank.getBadge().getString() + "! Que continúen cosechando gloria juntos.\"";
-                    player.sendSystemMessage(Component.literal("§6§l[GREMIO DE AVENTUREROS] §a¡Tu camarada §e" + compName + " §aha sido ascendido oficialmente a " + newRank.getBadge().getString() + "!"));
+                    String newRankSub = OpenNpcDialoguePayload.encodeSub("tenseicraft.rank.badge", newRank.getName());
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.guild.companion_ascended",
+                            playerName, compKey, newRankSub);
+                    player.sendSystemMessage(Component.translatable("tenseicraft.guild.companion_ascended", comp.getDisplayName(), newRank.getBadge()));
                 } else {
-                    responseDialogue = "§c\"No veo a ningún camarada tuyo cerca que cumpla con los méritos de nivel para ascender de rango. Tráelo a la sede cuando esté listo.\"";
+                    responseDialogue = "tenseicraft.dialogue.guild.companion_not_ready";
                 }
             }
         }
@@ -699,17 +720,17 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_CHAT -> {
                 ItemStack sword = findSpiritualSword(player);
                 if (rpgData.isPrimordialFuryTrained()) {
-                    responseDialogue = "§d\"¡Increíble, " + playerName + "! Puedo sentir el eco de la §fFuria Primordial §ddormido en tu cuerpo. Redfox hizo un trabajo excepcional contigo... Mantén tu espada sellada y deja que el Manto Celestial hable en la batalla.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.chat_primordial_trained", playerName);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.2F);
                 } else if (rpgData.isAliceSentToRedfox()) {
-                    responseDialogue = "§d\"Busca a §6Redfox§d, el aventurero Kitsune errante que recorre las aldeas. Él pasó por lo mismo que tú y es el único que puede enseñarte a luchar sin liberar tu espada.\"";
+                    responseDialogue = "tenseicraft.dialogue.alice.chat_sent_redfox";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.1F);
                 } else if (rpgData.isSwordRejectionTriggered()) {
                     rpgData.setAliceSentToRedfox(true);
                     ModNetworking.syncToPlayer(player);
-                    responseDialogue = "§d\"¿Qué dices, " + playerName + "...? ¿La Espada Espiritual rechazó por completo abrirse ante ti?!\n\n...No puede ser. Has nacido con un §f§lDestino Primordial§d. Tu energía espiritual es demasiado indomable para quedar encerrada dentro de una hoja; por eso el acero se niega a obedecerte.\n\nYo no puedo entrenarte en ese camino, pero conozco a un solo guerrero al que le ocurrió lo mismo y logró dominar el combate con su espada sellada: §6Redfox§d, el aventurero Kitsune que viaja por las aldeas. ¡Ve a hablar con él!\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.chat_sword_rejected", playerName);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.05F);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -717,26 +738,26 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     player.serverLevel().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(), 35, 0.5, 0.7, 0.5, 0.05);
                     player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1, player.getZ(), 25, 0.4, 0.6, 0.4, 0.08);
                 } else if (sword != null && com.pablo.tenseicraft.items.SpiritualSwordItem.isFirstReleaseUnlocked(sword)) {
-                    responseDialogue = "§d\"¡Excelente trabajo al dominar la Primera Liberación de tu espada espiritual, " + playerName + "! Siente su filo... Aún queda mucho poder dormido por extraer de su esencia. Cuando estés listo y alcances una mayor maestría, podrás buscar dominar y conseguir tu Segunda Liberación.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.chat_release_unlocked", playerName);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.2F);
                 } else if (sword != null && com.pablo.tenseicraft.items.SpiritualSwordItem.getAffinity(sword) >= 100) {
                     com.pablo.tenseicraft.items.SpiritualSwordItem.setTrialReady(sword, true);
-                    responseDialogue = "§d\"¡Magnífico, " + playerName + "! Siento la inmensa resonancia que emana de tu espada... ¡Has alcanzado el 100% de afinidad con ella! Has forjado un lazo indestructible, y el Espíritu de tu Espada está listo para manifestarse.\n\nEscúchame bien: para obtener tu §6Primera Liberación§d, deberás enfrentarte al mismísimo §cEspíritu de tu Espada§d en un duelo a muerte. Tendrá exactamente tus mismas estadísticas, tus mismas habilidades físicas y empuñará el arma liberada. Prepárate con tu mejor armadura, busca una zona despejada y tranquila, y cuando estés listo presiona §e[Z]§d para iniciar la prueba.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.chat_trial_ready", playerName);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.1F);
                     player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.0, player.getZ(), 40, 0.4, 0.6, 0.4, 0.2);
                 } else if (sword != null && com.pablo.tenseicraft.items.SpiritualSwordItem.isSoulBound(sword)) {
                     int affinity = com.pablo.tenseicraft.items.SpiritualSwordItem.getAffinity(sword);
-                    responseDialogue = "§d\"Tu espada espiritual está vinculada a tu alma, pero su afinidad actual es de " + affinity + "/100. Continúa usándola en combate contra monstruos para templarla. Al llegar a 100, sus efectos elementales despertarán por completo y te prepararé para su liberación.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.chat_affinity_progress", affinity);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else if (sword != null) {
-                    responseDialogue = "§d\"Tienes una espada espiritual virgen en tus manos. Asóciale un nombre en un yunque y luego canaliza tu magia teniendo al menos 200 de Maná para forjar su Vínculo Maestro-Arma.\"";
+                    responseDialogue = "tenseicraft.dialogue.alice.chat_unbound_sword";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else {
-                    responseDialogue = "§d\"Hola, " + playerName + ". Si estás buscando la senda de los Segadores Espirituales, cumple mi encargo y te otorgaré tu propia espada espiritual y nuestras técnicas ancestrales.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.chat_greeting", playerName);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.1F);
                 }
@@ -750,11 +771,11 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 com.pablo.tenseicraft.quests.PlayerQuestData questData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
                 if (questData != null) {
                     questData.acceptQuest("alice_spiritual_trial");
-                    ModNetworking.sendQuestToast(player, "Prueba de los Segadores", "0/5", false);
+                    ModNetworking.sendQuestToast(player, "tenseicraft.quest.alice_trial.title", "0/5", false);
                     ModNetworking.syncQuestsToPlayer(player);
                 }
 
-                responseDialogue = "§d\"¡Excelente decisión, " + playerName + "! La misión ha comenzado. Elimina a 5 monstruos de Rango D (Brujas, Hoglins o Ahogados con tridente) y regresa conmigo.\"";
+                responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.quest_started", playerName);
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.2F);
             }
@@ -771,16 +792,14 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                         ModNetworking.syncQuestsToPlayer(player);
                     }
 
-                    // Entregar Espada Espiritual solo si no vino ya de la recompensa de la misión, más el Grimorio Espiritual
+                    // Entregar Espada Espiritual solo si no vino ya de la recompensa de la misión
                     if (!claimedFromQuest) {
+                        rpgData.addFactionStanding(com.pablo.tenseicraft.data.FactionType.SPIRITUAL_REAPERS, 25);
+                        ModNetworking.syncToPlayer(player);
                         ItemStack sword = new ItemStack(com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SWORD.get());
                         if (!player.addItem(sword)) {
                             player.drop(sword, false);
                         }
-                    }
-                    ItemStack spellbook = new ItemStack(com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SPELLBOOK.get());
-                    if (!player.addItem(spellbook)) {
-                        player.drop(spellbook, false);
                     }
 
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -797,9 +816,9 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
 
                     sendAliceTeachingsMessage(player);
 
-                    responseDialogue = "§d\"¡Felicidades, " + playerName + "! La espada base de los Segadores y el Grimorio Espiritual ahora son tuyos. Equípalo en tu cinturón de Curios y afila tu hoja; ahora podrás aprender pergaminos de Técnicas Espirituales en mi tienda.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.quest_claimed", playerName);
                 } else {
-                    responseDialogue = "§d\"Aún debes cumplir con la tarea para recibir tu espada espiritual.\"";
+                    responseDialogue = "tenseicraft.dialogue.alice.quest_incomplete";
                 }
             }
             case ACTION_ALICE_TECHNIQUES_GUIDE -> {
@@ -808,21 +827,21 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
 
                 sendAliceTeachingsMessage(player);
 
-                responseDialogue = "§d\"Aquí tienes el compendio de las Técnicas Espirituales. Recuerda que mantienes [ALT IZQ] y entonas los sellos numéricos en tu teclado. Puedes aprender nuevas técnicas en mi tienda por 5 esmeraldas.\"";
+                responseDialogue = "tenseicraft.dialogue.alice.techniques_guide";
             }
             case ACTION_ALICE_START_CULTIST_QUEST -> {
                 if (!rpgData.hasReceivedSpiritualSword()) {
-                    responseDialogue = "§c\"Aún no has completado tu iniciación como Segador Espiritual. Debes recibir tu primera espada espiritual y despertar tu vínculo primero.\"";
+                    responseDialogue = "tenseicraft.dialogue.alice.cultist_not_initiated";
                 } else {
                     com.pablo.tenseicraft.quests.PlayerQuestData questData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
                     if (questData != null) {
                         questData.acceptQuest("alice_cultist_hunt");
-                        ModNetworking.sendQuestToast(player, "Misión de los Segadores: El Segador Corrupto", "0/1", false);
+                        ModNetworking.sendQuestToast(player, "tenseicraft.quest.cultist_hunt.title", "0/1", false);
                         ModNetworking.syncQuestsToPlayer(player);
                     }
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.2F);
-                    responseDialogue = "§d\"¡" + playerName + "! Ha ocurrido algo terrible en nuestra orden. Uno de nuestros Segadores Espirituales se ha corrompido en las sombras y ha fundado un culto oscuro en el Abismo para traer de regreso a la raza extinta de los Demonios. Debes detenerlo antes de que abra el portal demoníaco. Pídeme que te teletransporte al Abismo junto a tu grupo, encuéntralo y ¡elimínalo!\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.cultist_started", playerName);
                 }
             }
             case ACTION_ALICE_CLAIM_CULTIST_REWARD -> {
@@ -837,19 +856,19 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.2F);
 
-                    responseDialogue = "§d\"¡Increíble labor, " + playerName + "! Sentí la liberación de su alma desde aquí. Has derrotado al Cultista y salvado nuestro mundo de la resurrección de los Demonios. ¡Has completado exitosamente todo el contenido de la Alpha del mod! Muchísimas gracias por probar esta gran aventura.\"";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.alice.cultist_claimed", playerName);
                 } else {
-                    responseDialogue = "§d\"El Cultista aún acecha en las profundidades del Abismo. Debes derrotarlo para cumplir el encargo.\"";
+                    responseDialogue = "tenseicraft.dialogue.alice.cultist_incomplete";
                 }
             }
             case ACTION_ALICE_TELEPORT_ABYSS -> {
                 if (!rpgData.hasReceivedSpiritualSword()) {
-                    responseDialogue = "§c\"Aún no has completado tu iniciación como Segador Espiritual para cruzar al Abismo.\"";
+                    responseDialogue = "tenseicraft.dialogue.alice.abyss_not_initiated";
                 } else {
                     com.pablo.tenseicraft.quests.PlayerQuestData questData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
                     if (questData != null && !questData.isQuestActive("alice_cultist_hunt") && !questData.isQuestClaimed("alice_cultist_hunt")) {
                         questData.acceptQuest("alice_cultist_hunt");
-                        ModNetworking.sendQuestToast(player, "Misión Rango A: El Segador Corrupto", "0/1", false);
+                        ModNetworking.sendQuestToast(player, "tenseicraft.quest.cultist_hunt.title", "0/1", false);
                         ModNetworking.syncQuestsToPlayer(player);
                     }
 
@@ -873,7 +892,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                                 com.pablo.tenseicraft.init.ModMobEffects.ABYSSAL_WARD, 24000, 0, false, false, true
                         ));
                         com.pablo.tenseicraft.world.dimension.AbyssTeleportHelper.enterAbyssRift(traveler);
-                        traveler.sendSystemMessage(Component.literal("§5[✦] §dAlice ha abierto una brecha y protegido tu alma con su manto abisal (20m)."));
+                        traveler.sendSystemMessage(Component.translatable("tenseicraft.alice.abyss_ward_applied"));
                     }
 
                     return;
@@ -893,7 +912,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                         player.getX(), player.getY() + 1.2, player.getZ(), 25, 0.3, 0.5, 0.3, 0.08);
 
-                responseDialogue = "§5«He encantado tu alma con mi Manto de Inmunidad Abisal. El Vacío ejerce una fuerza de repulsión destructiva contra cualquier ser vivo, pero durante los próximos 20 minutos serás totalmente inmune a su rechazo. ¡Ve con cuidado y regresa antes de que se disipe!»";
+                responseDialogue = "tenseicraft.dialogue.alice.ward_granted";
             }
             case ACTION_GIFT -> {
                 ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND);
@@ -922,14 +941,14 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_ALICE_HIRE_SUPPORT -> {
                 boolean alreadyDelivered = player.getPersistentData().getBoolean("AliceShadowbladeGifted") || alice.getAffinity(player) >= 50;
                 if (!alreadyDelivered) {
-                    responseDialogue = "§d«Aún no hemos sellado un lazo de confianza suficiente. Purifica la espada Shadowblade del Cultista y tráemela para forjar nuestra alianza.»";
+                    responseDialogue = "tenseicraft.dialogue.alice.support_no_trust";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else if (alice.isEscorting()) {
                     if (alice.isEscorting(player)) {
-                        responseDialogue = "§d«¡Ya me encuentro a tu lado! Lidera el camino y desataremos el poder espiritual contra nuestros enemigos.»";
+                        responseDialogue = "tenseicraft.dialogue.alice.support_already_with_player";
                     } else {
-                        responseDialogue = "§c«Me encuentro asistiendo a otro hermano de la orden en este momento. Vuelve a buscarme en cuanto concluya mi labor.»";
+                        responseDialogue = "tenseicraft.dialogue.alice.support_busy";
                     }
                 } else {
                     alice.startEscort(player, 24000L); // 20 minutos (24,000 ticks)
@@ -937,18 +956,18 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                             SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.PLAYERS, 1.0F, 1.2F);
                     player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, alice.getX(), alice.getY() + 1.2, alice.getZ(), 30, 0.4, 0.6, 0.4, 0.1);
                     player.serverLevel().sendParticles(ParticleTypes.ENCHANTED_HIT, alice.getX(), alice.getY() + 1.2, alice.getZ(), 25, 0.4, 0.6, 0.4, 0.1);
-                    responseDialogue = "§5«¡Que así sea! Empuñaré mis artes de Segadora Espiritual a tu lado durante los próximos 20 minutos. Te asistiré con mis técnicas secretas de fortificación y sanación. ¡En marcha!»";
+                    responseDialogue = "tenseicraft.dialogue.alice.support_started";
                 }
             }
             case ACTION_ALICE_BUY_REPLACEMENT_SWORD -> {
                 if (!rpgData.hasReceivedSpiritualSword()) {
-                    responseDialogue = "§c«Aún no has completado tu iniciación para recibir tu primera espada espiritual.»";
+                    responseDialogue = "tenseicraft.dialogue.alice.replace_not_initiated";
                 } else if (findSpiritualSword(player) != null) {
-                    responseDialogue = "§d«Ya llevas una espada espiritual contigo. No puedo forjarte otra mientras conserves la tuya.»";
+                    responseDialogue = "tenseicraft.dialogue.alice.replace_already_has";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else if (countEmeralds(player) < 20 && !player.isCreative()) {
-                    responseDialogue = "§c«Necesitas 20 esmeraldas para costear los materiales místicos del templo y forjar una nueva hoja.»";
+                    responseDialogue = "tenseicraft.dialogue.alice.replace_no_emeralds";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else {
@@ -965,16 +984,16 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     player.serverLevel().sendParticles(ParticleTypes.ENCHANTED_HIT,
                             player.getX(), player.getY() + 1.0, player.getZ(), 35, 0.4, 0.5, 0.4, 0.15);
 
-                    responseDialogue = "§d«Aquí tienes una nueva hoja espiritual virgen forjada en el templo. Recuerda que deberás forjar tu vínculo nuevamente: renómbrala en un yunque y canaliza tu energía espiritual [X] con al menos 200 de maná.»";
+                    responseDialogue = "tenseicraft.dialogue.alice.replace_success";
                 }
             }
             case ACTION_ALICE_REROLL_SOUL_BLADE -> {
                 if (!rpgData.hasReceivedSpiritualSword()) {
-                    responseDialogue = "§c«Aún no has recibido tu espada espiritual para reconfigurar su alma.»";
+                    responseDialogue = "tenseicraft.dialogue.alice.reroll_not_initiated";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else if (countEmeralds(player) < 25 && !player.isCreative()) {
-                    responseDialogue = "§c«Requiero 25 esmeraldas como ofrenda para rearmonizar los canales espirituales de tu alma.»";
+                    responseDialogue = "tenseicraft.dialogue.alice.reroll_no_emeralds";
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 } else {
@@ -1017,22 +1036,28 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.2, player.getZ(), 45, 0.5, 0.5, 0.5, 0.2);
                     player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 25, 0.4, 0.4, 0.4, 0.08);
 
-                    String styleName = Component.translatable(newStyle.getTranslationKey()).getString();
-                    String elemName = Component.translatable(newElement.getTranslationKey()).getString();
-                    String releaseName = Component.translatable(newRelease.getTranslationKey()).getString();
-                    String resName = Component.translatable(newResonance.getTranslationKey()).getString();
-                    String varName = (newVariant == 1) ? "Variante II (Alternativa)" : "Variante I (Clásica)";
+                    Component styleComp = Component.translatable(newStyle.getTranslationKey());
+                    Component elemComp = Component.translatable(newElement.getTranslationKey());
+                    Component releaseComp = Component.translatable(newRelease.getTranslationKey());
+                    Component resComp = Component.translatable(newResonance.getTranslationKey());
+                    String varKey = (newVariant == 1) ? "tenseicraft.spiritual_sword.variant.alternative" : "tenseicraft.spiritual_sword.variant.classic";
+                    Component varComp = Component.translatable(varKey);
 
-                    player.displayClientMessage(Component.literal("§5✦ ¡ALMA RECONFIGURADA! §e" + styleName + " §7| §b" + elemName + " §7| §d" + releaseName + " §7| §6" + varName), true);
-                    player.sendSystemMessage(Component.literal("§5✦ [Alice] §d¡El alma de tu espada ha mutado exitosamente!"));
-                    player.sendSystemMessage(Component.literal(" §7• Estilo de Combate: §e" + styleName));
-                    player.sendSystemMessage(Component.literal(" §7• Imbuición Elemental: §b" + elemName));
-                    player.sendSystemMessage(Component.literal(" §7• 1ª Liberación: §d" + releaseName));
-                    player.sendSystemMessage(Component.literal(" §7• Resonancia RPG: §a" + resName));
-                    player.sendSystemMessage(Component.literal(" §7• Aspecto de Piel: §6" + varName));
-                    player.sendSystemMessage(Component.literal("§a(No requieres despertar el arma de nuevo. Al presionar [Z] para liberarla adoptará su nueva forma)"));
+                    player.displayClientMessage(Component.translatable("tenseicraft.alice.reroll.actionbar", styleComp, elemComp, releaseComp, varComp), true);
+                    player.sendSystemMessage(Component.translatable("tenseicraft.alice.reroll.title"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.alice.reroll.style", styleComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.alice.reroll.element", elemComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.alice.reroll.release", releaseComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.alice.reroll.resonance", resComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.alice.reroll.variant", varComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.alice.reroll.note"));
 
-                    responseDialogue = "§5«¡Los hilos de tu alma han sido armonizados nuevamente! He reconfigurado la esencia de tu Espada Espiritual: ahora manifiesta el estilo " + styleName + " con afinidad al " + elemName + " (" + varName + "). Al liberarla [Z], mutará a esta forma al instante.»";
+                    responseDialogue = OpenNpcDialoguePayload.encodeText(
+                            "tenseicraft.dialogue.alice.reroll_success",
+                            newStyle.getTranslationKey(),
+                            newElement.getTranslationKey(),
+                            varKey
+                    );
                 }
             }
         }
@@ -1079,16 +1104,16 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
 
     private static void sendAliceTeachingsMessage(ServerPlayer player) {
         player.sendSystemMessage(Component.empty());
-        player.sendSystemMessage(Component.literal("§5§l[SEGADORES ESPIRITUALES] §fCompendio de Técnicas Espirituales"));
-        player.sendSystemMessage(Component.literal("§7Mantén presionado §f[ALT IZQ] §7y pulsa la secuencia de teclas en el teclado:"));
-        player.sendSystemMessage(Component.literal(" §6✦ Nº 1: Physical Boost §e[1 -> 2 -> 3] §7(«Corpus Vigor Eruptio») — §b75 MP §7— Fuerza, Resistencia, Salto y Rapidez."));
-        player.sendSystemMessage(Component.literal(" §a✦ Nº 2: Low Healing §e[1 -> 3 -> 2] §7(«Corpus Vitae Proiectio») — §b25 MP §7— Proyectil que cura al primer ente impactado."));
-        player.sendSystemMessage(Component.literal(" §e✦ Nº 3: Low Paralize §e[2 -> 1 -> 3] §7(«Fulgur Vinculum Stasis») — §b60 MP §7— Inmoviliza y paraliza por 3 segundos."));
-        player.sendSystemMessage(Component.literal(" §b✦ Nº 4: Low Purification §e[3 -> 2 -> 1] §7(«Anima Purgatio Dubia») — §b20 MP §7— Purifica un efecto al azar (puede errar)."));
-        player.sendSystemMessage(Component.literal(" §c✦ Nº 5: Elemental Ball §e[3 -> 1 -> 2] §7(«Elementum Sphaera Iactus») — §b25 MP §7— Esfera elemental adaptativa (Fuego, Hielo, etc)."));
-        player.sendSystemMessage(Component.literal(" §d✦ Nº 6: Afinidad Mágica §e[2 -> 3 -> 1] §7(«Anima Aether Fluctuo») — §b50 MP §7— Maestría de maná y +5 Espíritu por 15s."));
-        player.sendSystemMessage(Component.literal(" §a✦ Nº 10: Fast Healing §e[3 -> 2 -> 1 -> 2] §7(«Anima Vitae Restitutio») — §b80 MP §7— Auto-apunta y cura masivamente al aliado más herido."));
-        player.sendSystemMessage(Component.literal("§7Aprende o desbloquea nuevas técnicas con §dAlice §7en su tienda por §a5 Esmeraldas §7cada una."));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.header"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.intro"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.tech_1"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.tech_2"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.tech_3"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.tech_4"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.tech_5"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.tech_6"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.tech_10"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.alice.teachings.footer"));
         player.sendSystemMessage(Component.empty());
     }
 
@@ -1102,14 +1127,14 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_CHAT -> {
                 redfox.addAffinity(player, 1);
                 if (data != null && data.isAliceSentToRedfox() && !data.isPrimordialFuryTrained()) {
-                    dialogue = "§6\"¡Espera un segundo! Esa presión que emana de tu espada sellada... ¿Alice te envió conmigo porque el acero se negó a abrirse ante ti?\n\n¡Ja! A mí me pasó exactamente lo mismo hace mucho tiempo. Cuando tu espíritu no cabe dentro de una hoja, tienes que aprender a desatarlo desde tu propio cuerpo. Si quieres, puedo entrenarte y mostrarte cómo pelear a mi manera.\"";
+                    dialogue = "tenseicraft.dialogue.redfox.chat_primordial_offer";
                     player.serverLevel().playSound(null, redfox.getX(), redfox.getY(), redfox.getZ(),
                             SoundEvents.FOX_AMBIENT, SoundSource.NEUTRAL, 1.0F, 1.25F);
                     player.serverLevel().sendParticles(ParticleTypes.END_ROD,
                             redfox.getX(), redfox.getY() + 1.2, redfox.getZ(),
                             12, 0.3, 0.4, 0.3, 0.04);
                 } else if (data != null && data.isPrimordialFuryTrained()) {
-                    dialogue = "§6\"¿Cómo se siente desatar la §fFuria Primordial§6? Mantén tu espíritu ardiendo en combate con la espada sellada y deja que el Manto Celestial envuelva tus hombros cuando llegue el momento. ¡Haz temblar el suelo!\"";
+                    dialogue = "tenseicraft.dialogue.redfox.chat_primordial_trained";
                     player.serverLevel().playSound(null, redfox.getX(), redfox.getY(), redfox.getZ(),
                             SoundEvents.FOX_AMBIENT, SoundSource.NEUTRAL, 1.0F, 1.15F);
                 } else {
@@ -1137,30 +1162,30 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
 
                     // Aviso del sistema (fuera del diálogo inmersivo del NPC)
                     player.sendSystemMessage(Component.empty());
-                    player.sendSystemMessage(Component.literal("§6§l[✦] §e¡Has despertado la §f§lFuria Primordial§e!"));
-                    player.sendSystemMessage(Component.literal("§7• Entra a §eRPG §7en tu inventario (o presiona §e[K]§7) y revisa la nueva solapa §f§lFuria §7para ver tus habilidades y cómo activarlas."));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.redfox.primordial_awakened.title"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.redfox.primordial_awakened.hint"));
                     player.sendSystemMessage(Component.empty());
 
-                    dialogue = "§6\"¡Eso es! Siente cómo la §f§lFuria Primordial §6desborda de tu interior y envuelve tus hombros como el §fManto Celestial§6.\n\nDe ahora en más, tu espada sellada no será una limitación, sino el arma con la que harás temblar la tierra. Pelea con fiereza para acumular esa energía, y cuando sientas que está al límite... ¡desátala sin contenerte!\"";
+                    dialogue = "tenseicraft.dialogue.redfox.train_success";
                 } else {
-                    dialogue = "§6\"Ya conoces mis secretos de combate. ¡Sal ahí fuera y demuestra el poder de la Furia Primordial!\"";
+                    dialogue = "tenseicraft.dialogue.redfox.already_trained";
                 }
             }
             case ACTION_GIFT -> {
                 ItemStack held = player.getMainHandItem();
                 if (held.isEmpty()) {
-                    dialogue = "¡Oh! Parece que tienes las manos vacías... Aunque agradezco mucho tu buena intención.";
+                    dialogue = "tenseicraft.dialogue.redfox.gift_empty";
                 } else if (held.is(Items.SWEET_BERRIES) || held.is(Items.GLOW_BERRIES) || held.is(Items.SALMON) || held.is(Items.COOKED_SALMON) || held.is(Items.EMERALD)) {
                     held.shrink(1);
                     redfox.addAffinity(player, 5);
-                    dialogue = "¡Waaa, muchas gracias! ¡Esto me encanta! Me aseguraré de recordarlo.";
+                    dialogue = "tenseicraft.dialogue.redfox.gift_liked";
                     player.serverLevel().playSound(null, redfox.getX(), redfox.getY(), redfox.getZ(),
                             SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.8F, 1.3F);
                     player.serverLevel().sendParticles(ParticleTypes.HEART,
                             redfox.getX(), redfox.getY() + 1.2, redfox.getZ(),
                             6, 0.3, 0.3, 0.3, 0.05);
                 } else {
-                    dialogue = "Gracias por el gesto, pero prefiero guardarlo para tus propias aventuras.";
+                    dialogue = "tenseicraft.dialogue.redfox.gift_other";
                 }
             }
             default -> dialogue = redfox.getRandomGreeting();
@@ -1168,7 +1193,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
 
         PacketDistributor.sendToPlayer(player, new OpenNpcDialoguePayload(
                 redfox.getId(),
-                "Redfox",
+                redfox.hasCustomName() ? redfox.getCustomName().getString() : "tenseicraft.npc.redfox.name",
                 "redfox",
                 0,
                 rankIdx,
@@ -1207,15 +1232,8 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
         switch (action) {
             case ACTION_CHAT -> {
                 megu.addAffinity(player, 2);
-                String[] chats = {
-                        "«Cada arma guarda un eco en su acero. Los Cristales de Alma solo despiertan lo que el portador ya lleva dentro.»",
-                        "«Mi maestro solía decir que un buen herrero no domina el metal: escucha dónde pide ser templado.»",
-                        "«He oído historias de reliquias del Abismo que vibran con energía espiritual propia... Me encantaría ver algún día hasta dónde llegas.»",
-                        "«Si el yunque común te queda corto algún día, recuerda que existen yunques grabados con runas capaces de canalizar tu propia alma.»",
-                        "«Entre golpe y golpe de martillo aprendí a reconocer a un aventurero destinado a superar la forja tradicional.»",
-                        "«No olvides cuidar tus armas después de cada cacería; un filo equilibrado puede salvarte la vida.»"
-                };
-                responseDialogue = chats[player.getRandom().nextInt(chats.length)];
+                int idx = player.getRandom().nextInt(6);
+                responseDialogue = "tenseicraft.dialogue.megu.chat_" + (idx + 1);
                 player.serverLevel().playSound(null, megu.getX(), megu.getY(), megu.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.2F);
                 player.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,
@@ -1252,12 +1270,12 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                             megu.getX(), megu.getY() + 1.3, megu.getZ(),
                             6, 0.3, 0.3, 0.3, 0.04);
                     responseDialogue = highTierMat
-                            ? "§a«¡Increíble pureza! Un material así hace vibrar hasta las pinzas de mi taller. ¡Muchísimas gracias!»"
-                            : "§e«¡Ooh, excelente material de forja! Lo aprovecharé muchísimo en el taller, ¡gracias!»";
+                            ? "tenseicraft.dialogue.megu.gift_high"
+                            : "tenseicraft.dialogue.megu.gift_standard";
                 } else {
                     player.serverLevel().playSound(null, megu.getX(), megu.getY(), megu.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.1F);
-                    responseDialogue = "§7«Agradezco el detalle, pero en mi taller aprecio sobre todo minerales, gemas, Cristales de Alma o Voidsteel.»";
+                    responseDialogue = "tenseicraft.dialogue.megu.gift_other";
                 }
             }
             case ACTION_MEGU_REFORGE -> {
@@ -1279,11 +1297,11 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 if (!rpgData.isMeguAnvilUnlocked()) {
                     player.serverLevel().playSound(null, megu.getX(), megu.getY(), megu.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
-                    responseDialogue = "§7«Todavía puedo trabajar tu equipamiento en mi yunque común. Ven cuando hayas puesto a prueba mi límite como herrera.»";
+                    responseDialogue = "tenseicraft.dialogue.megu.anvil_locked";
                 } else if (countEmeralds(player) < 30 && !player.isCreative()) {
                     player.serverLevel().playSound(null, megu.getX(), megu.getY(), megu.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
-                    responseDialogue = "§c«Necesitas §a30 Esmeraldas§c para adquirir la reliquia de mi maestro, el §dYunque Mágico§c.»";
+                    responseDialogue = "tenseicraft.dialogue.megu.anvil_no_emeralds";
                 } else {
                     if (!player.isCreative()) {
                         consumeEmeralds(player, 30);
@@ -1301,7 +1319,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                             player.getX(), player.getY() + 1.0, player.getZ(),
                             40, 0.4, 0.6, 0.4, 0.18);
 
-                    responseDialogue = "§d«¡Aquí tienes tu propio Yunque Mágico! Colócalo en tu base: sus runas responderán directamente a tu espíritu y a los Cristales de Alma para realizar las reforjas que mis manos ya no pueden alcanzar.»";
+                    responseDialogue = "tenseicraft.dialogue.megu.anvil_bought";
                 }
             }
         }
@@ -1340,20 +1358,8 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
 
         switch (action) {
             case ACTION_CHAT -> {
-                String[] touhouLoreQuotes = new String[] {
-                        "«¿Ves estos cerezos sin fin? Si alguna vez notas que los pétalos se resisten a caer y se acerca una primavera eterna... seguro es culpa de Yuyuko Saigyouji queriendo hacer florecer el Saigyou Ayakashi allá en el Hakugyokurou.»",
-                        "«La última vez que apareció una niebla escarlata tapando el sol, resultó ser Remilia Scarlet haciendo berrinche desde su Mansión Escarlata. Nada que un buen golpe con mi vara de purificación y unas cuantas Spell Cards no resolvieran.»",
-                        "«Si alguna brujita con sombrero negro aparece diciendo 'ze~' y volando por mi techo con un láser gigante... dile a Marisa que devuelva los libros de Patchouli y el té que me robó del santuario.»",
-                        "«Inventé las Reglas de las Spell Cards precisamente para que humanos y youkai puedan pelear con lluvia de Danmaku elegante sin destruirlo todo... bueno, salvo cuando Yukari se queda dormida en una brecha y rompe la barrera.»",
-                        "«Ayer vi a un hada de hielo cerca del lago gritando que era 'la más fuerte'... pobre Cirno, le cuesta contar hasta nueve sin congelarse las ideas.»",
-                        "«No le digas a nadie, pero odio que Aya Shameimaru saque titulares exagerados en el periódico Bunbunmaru diciendo que 'la miko acepta sobornos en el santuario'. ¡Es una caja de donaciones perfectamente legítima!»",
-                        "«Desde que Sanae abrió la sucursal del Santuario Moriya en la montaña, todos los creyentes se van para allá prometiendo milagros de Kanako y Suwako... ¡y mi caja de ofrendas sigue igual de vacía!»",
-                        "«Si de repente ves una oni pequeña llamada Suika organizando un banquete interminable bajo estos cerezos, esconde el sake o no podremos volver a caminar en tres días.»",
-                        "«Esa técnica que te enseñé —Ha-ku-rei— condensa las esferas Yin-Yang en un patrón rebote. Úsala cuando estés rodeado, ¡aunque en el Gensokyo lo normal es esquivar mil proyectiles a la vez!»",
-                        "«Yukari siempre dice que el Gensokyo existe entre la fantasía y la realidad gracias a la Gran Barrera Hakurei... Supongo que tu hechizo de 'Conectar Realidades' resonó justo debajo de los cerezos por la misma razón.»"
-                };
-                int idx = player.getRandom().nextInt(touhouLoreQuotes.length);
-                responseDialogue = touhouLoreQuotes[idx];
+                int idx = player.getRandom().nextInt(10);
+                responseDialogue = "tenseicraft.dialogue.reimu.chat_" + (idx + 1);
                 reimu.addAffinity(player, 3);
                 player.serverLevel().playSound(null, reimu.getX(), reimu.getY(), reimu.getZ(),
                         SoundEvents.CHERRY_WOOD_STEP, SoundSource.NEUTRAL, 0.9F, 1.25F);
@@ -1390,12 +1396,12 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                             reimu.getX(), reimu.getY() + 1.4, reimu.getZ(),
                             6, 0.3, 0.3, 0.3, 0.05);
                     responseDialogue = treasure
-                            ? "§c«¡¿Una ofrenda real para la caja de donaciones?! ¡Por fin podré comprar té de buena calidad esta semana! ¡Gracias!»"
-                            : "§d«Ooh, justo lo que hacía falta en el Santuario Hakurei. Siéntete como en casa bajo los cerezos.»";
+                            ? "tenseicraft.dialogue.reimu.gift_treasure"
+                            : "tenseicraft.dialogue.reimu.gift_shrine";
                 } else {
                     player.serverLevel().playSound(null, reimu.getX(), reimu.getY(), reimu.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.1F);
-                    responseDialogue = "§7«Si quieres ayudar al santuario, acepta esmeraldas, lingotes de oro, dulces para el té o pétalos de cerezo. ¡Y no, el aire no paga impuestos!»";
+                    responseDialogue = "tenseicraft.dialogue.reimu.gift_other";
                 }
             }
         }
@@ -1413,6 +1419,120 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 false,
                 0,
                 false,
+                0,
+                false,
+                0,
+                false,
+                responseDialogue
+        ));
+    }
+
+    private static void handleElderWizardAction(ServerPlayer player, com.pablo.tenseicraft.entities.ElderWizardNpcEntity wizard, int action) {
+        PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+        if (rpgData == null) return;
+
+        String responseDialogue = "";
+
+        switch (action) {
+            case ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE -> {
+                if (rpgData.hasCourtGrimoire()) {
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.already_has_grimoire";
+                } else if (rpgData.getRank().getIndex() < AdventurerRank.D.getIndex()) {
+                    player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
+                            SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.9F, 0.9F);
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.rank_too_low";
+                } else {
+                    com.pablo.tenseicraft.items.SpiritualSwordItem.BladeElement element =
+                            com.pablo.tenseicraft.magic.GrimoireElementHelper.ensurePlayerElement(player, rpgData);
+                    io.redspace.ironsspellbooks.api.spells.AbstractSpell starterSpell =
+                            com.pablo.tenseicraft.magic.GrimoireElementHelper.getStarterSpell(element);
+
+                    rpgData.setHasCourtGrimoire(true);
+                    rpgData.unlockSkill(com.pablo.tenseicraft.events.MagicAdvancementEvents.SKILL_ID);
+                    if (starterSpell != null) {
+                        rpgData.unlockGrimoireSpell(starterSpell.getSpellId(), 1);
+                    }
+                    io.redspace.ironsspellbooks.api.spells.AbstractSpell rankCSpell =
+                            com.pablo.tenseicraft.magic.GrimoireElementHelper.tryGrantRankCSpell(player, rpgData);
+                    ModAttributesHandler.updatePlayerAttributes(player);
+                    ModNetworking.syncToPlayer(player);
+
+                    ServerLevel sl = player.serverLevel();
+                    sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.15F);
+                    sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.1F, 1.3F);
+                    sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                            player.getX(), player.getY() + 1.1, player.getZ(), 35, 0.45, 0.6, 0.45, 0.14);
+                    sl.sendParticles(ParticleTypes.ENCHANT,
+                            player.getX(), player.getY() + 1.2, player.getZ(), 45, 0.5, 0.7, 0.5, 0.12);
+
+                    Component elemComp = Component.translatable(element.getTranslationKey()).withStyle(element.getColor(), ChatFormatting.BOLD);
+                    Component spellComp = (starterSpell != null)
+                            ? Component.translatable(starterSpell.getComponentId()).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+                            : Component.translatable("tenseicraft.elder_wizard.ceremony.starter_spell_fallback");
+
+                    player.sendSystemMessage(Component.empty());
+                    player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.title"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.element", elemComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.spell", spellComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.hint"));
+                    player.sendSystemMessage(Component.empty());
+
+                    responseDialogue = (rankCSpell != null)
+                            ? OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.elder_wizard.grimoire_granted_rank_c", rpgData.getRank().getName())
+                            : "tenseicraft.dialogue.elder_wizard.grimoire_granted";
+                }
+            }
+            case ACTION_CHAT -> {
+                int idx = player.getRandom().nextInt(4);
+                responseDialogue = "tenseicraft.dialogue.elder_wizard.chat_" + (idx + 1);
+                wizard.addAffinity(player, 3);
+                player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
+                        SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, 0.9F, 1.1F);
+                player.serverLevel().sendParticles(ParticleTypes.ENCHANT,
+                        wizard.getX(), wizard.getY() + 1.3, wizard.getZ(), 8, 0.3, 0.3, 0.3, 0.04);
+            }
+            case ACTION_GIFT -> {
+                ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+                boolean liked = !held.isEmpty() && (
+                        held.is(Items.BOOK)
+                        || held.is(Items.ENCHANTED_BOOK)
+                        || held.is(Items.AMETHYST_SHARD)
+                        || held.is(Items.LAPIS_LAZULI)
+                        || held.is(Items.EMERALD)
+                );
+                if (liked) {
+                    if (!player.isCreative()) {
+                        held.shrink(1);
+                    }
+                    wizard.addAffinity(player, 10);
+                    player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
+                            SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 1.0F, 1.2F);
+                    player.serverLevel().sendParticles(ParticleTypes.HEART,
+                            wizard.getX(), wizard.getY() + 1.5, wizard.getZ(), 6, 0.3, 0.3, 0.3, 0.05);
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.gift_liked";
+                } else {
+                    player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
+                            SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.gift_other";
+                }
+            }
+        }
+
+        PacketDistributor.sendToPlayer(player, new OpenNpcDialoguePayload(
+                wizard.getId(),
+                wizard.hasCustomName() ? wizard.getCustomName().getString() : "entity.tenseicraft.elder_wizard",
+                "elder_wizard",
+                0,
+                rpgData.getRank().getIndex(),
+                wizard.getAffinity(player),
+                false,
+                false,
+                0L,
+                false,
+                0,
+                rpgData.hasCourtGrimoire(),
                 0,
                 false,
                 0,

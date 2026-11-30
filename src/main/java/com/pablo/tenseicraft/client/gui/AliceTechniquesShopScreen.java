@@ -1,5 +1,6 @@
 package com.pablo.tenseicraft.client.gui;
 
+import com.pablo.tenseicraft.client.ModKeyMappings;
 import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
 import com.pablo.tenseicraft.magic.SpiritualTechnique;
@@ -24,7 +25,7 @@ public class AliceTechniquesShopScreen extends Screen {
     private int topPos;
 
     public AliceTechniquesShopScreen(Screen parentScreen) {
-        super(Component.literal("Tienda de Técnicas Espirituales"));
+        super(Component.translatable("tenseicraft.gui.alice_shop.title"));
         this.parentScreen = parentScreen;
     }
 
@@ -37,6 +38,8 @@ public class AliceTechniquesShopScreen extends Screen {
         Player player = Minecraft.getInstance().player;
         PlayerRpgData data = (player != null) ? player.getData(ModAttachments.PLAYER_RPG_DATA) : null;
         int emeralds = getPlayerEmeralds(player);
+        String magicKey = ModKeyMappings.MAGIC_MODIFIER_KEY.get().getTranslatedKeyMessage().getString();
+        String swordKey = ModKeyMappings.RELEASE_SWORD_KEY.get().getTranslatedKeyMessage().getString();
 
         SpiritualTechnique[] techniques = SpiritualTechnique.getShopTechniques();
         int startY = topPos + 36;
@@ -50,37 +53,44 @@ public class AliceTechniquesShopScreen extends Screen {
 
             Component btnText;
             if (alreadyLearned) {
-                btnText = Component.literal("§a✔ Dominado");
+                btnText = Component.translatable("tenseicraft.gui.alice_shop.learned_btn");
             } else {
-                btnText = Component.literal(canAfford ? ("§aAprender §e(" + tech.getEmeraldCost() + " ❇)") : ("§7Faltan ❇ §e(" + tech.getEmeraldCost() + ")"));
+                btnText = canAfford
+                        ? Component.translatable("tenseicraft.gui.alice_shop.learn_btn", tech.getEmeraldCost())
+                        : Component.translatable("tenseicraft.gui.alice_shop.need_emeralds_btn", tech.getEmeraldCost());
             }
 
             // Rich Tooltip with full description, sequence, and mana cost
-            String techName = tech == SpiritualTechnique.ELEMENTAL_BALL && player != null
-                    ? SpiritualTechnique.getDynamicElementalBallName(player)
-                    : tech.getDisplayName();
+            Component techName = tech == SpiritualTechnique.ELEMENTAL_BALL && player != null
+                    ? SpiritualTechnique.getDynamicElementalBallNameComponent(player)
+                    : tech.getDisplayNameComponent();
 
-            String tierDisplay = switch (tech.getTier()) {
-                case "Avanzado" -> "§5[Avanzado]";
-                case "Intermedio" -> "§6[Intermedio]";
-                default -> "§b[Principiante]";
+            Component tierDisplay = switch (tech) {
+                case CONNECT_REALITIES, OPPRESSIVE_AURA -> Component.translatable("tenseicraft.gui.tech_tier.advanced");
+                case FAST_HEALING -> Component.translatable("tenseicraft.gui.tech_tier.intermediate");
+                case HAKUREI -> Component.translatable("tenseicraft.gui.tech_tier.unique");
+                default -> Component.translatable("tenseicraft.gui.tech_tier.beginner");
             };
 
-            String tooltipContent = "§6" + techName + "\n" +
-                    "§eRango: " + tierDisplay + "\n" +
-                    "§dCántico: §f" + tech.getChant() + "\n" +
-                    "§bSecuencia Sagrada: §f[ALT IZQ] + §e" + tech.getSequenceDisplay() + "\n" +
-                    "§bCoste de Maná: §d" + (int) tech.getManaCost() + " MP\n" +
-                    "§3Enfriamiento: §f" + String.format(java.util.Locale.ROOT, "%.1f", tech.getCooldownSeconds()) + "s\n" +
-                    "§aPrecio de Aprendizaje: §f" + tech.getEmeraldCost() + " Esmeraldas\n\n" +
-                    "§7" + tech.getDescription();
+            Component tooltipContent = Component.translatable(
+                    "tenseicraft.gui.alice_shop.tech_tooltip",
+                    techName,
+                    tierDisplay,
+                    tech.getChant(),
+                    magicKey,
+                    tech.getSequenceDisplay(),
+                    (int) tech.getManaCost(),
+                    String.format(java.util.Locale.ROOT, "%.1f", tech.getCooldownSeconds()),
+                    tech.getEmeraldCost(),
+                    tech.getDescriptionComponent()
+            );
 
             Button buyBtn = Button.builder(btnText, b -> {
                 ModNetworking.sendBuySpiritualSkill(tech.getId());
                 b.active = false;
             })
             .bounds(leftPos + GUI_WIDTH - 105, currentY + 1, 95, 18)
-            .tooltip(Tooltip.create(Component.literal(tooltipContent)))
+            .tooltip(Tooltip.create(tooltipContent))
             .build();
 
             buyBtn.active = !alreadyLearned && canAfford;
@@ -91,18 +101,18 @@ public class AliceTechniquesShopScreen extends Screen {
         if (data != null && data.hasReceivedSpiritualSword()) {
             int parentEntityId = (this.parentScreen instanceof NpcDialogueScreen npcScreen) ? npcScreen.getEntityId() : -1;
             if (parentEntityId != -1) {
-                this.addRenderableWidget(Button.builder(Component.literal("§d🎲 Reroll Espada §e(25 ❇)"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.alice_shop.reroll_btn"), b -> {
                     ModNetworking.sendNpcDialogueAction(parentEntityId, com.pablo.tenseicraft.network.NpcDialogueActionPayload.ACTION_ALICE_REROLL_SOUL_BLADE);
                     Minecraft.getInstance().tell(this::rebuildWidgets);
                 })
                 .bounds(leftPos + 12, topPos + GUI_HEIGHT - 23, 140, 18)
-                .tooltip(Tooltip.create(Component.literal("§d[Reroll Espiritual de Hoja (25 Esmeraldas)]\n§eAlice rearmonizará tu alma para forjar un nuevo destino para tu espada:\n§7- Reroll completo: Estilo, Elemento, 1ª Liberación, Resonancia y Skin.\n§a- ¡Conservas el despertar! Al presionar [Z] mutará a su nueva forma sin repetir la prueba.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.alice_shop.reroll_tooltip", swordKey)))
                 .build());
             }
         }
 
         // Back / Close Button
-        this.addRenderableWidget(Button.builder(Component.literal("§cVolver"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.back_btn"), b -> {
             if (this.minecraft != null) {
                 this.minecraft.setScreen(this.parentScreen);
             }
@@ -143,13 +153,13 @@ public class AliceTechniquesShopScreen extends Screen {
         guiGraphics.renderOutline(leftPos + 2, topPos + 2, GUI_WIDTH - 4, GUI_HEIGHT - 4, 0x408A55C8);
 
         // Header
-        guiGraphics.drawString(font, "§5✦ ARTES ESPIRITUALES ✦", leftPos + 12, topPos + 10, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, "§7Alice te enseñará las técnicas sagradas a cambio de esmeraldas", leftPos + 12, topPos + 22, 0xFFAAAAAA, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.alice_shop.header"), leftPos + 12, topPos + 10, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.alice_shop.subtitle"), leftPos + 12, topPos + 22, 0xFFAAAAAA, false);
 
         Player player = Minecraft.getInstance().player;
         int emeralds = getPlayerEmeralds(player);
-        String emeraldsStr = "§aEsmeraldas: §e" + emeralds + " §a❇";
-        guiGraphics.drawString(font, emeraldsStr, leftPos + GUI_WIDTH - 14 - font.width(emeraldsStr), topPos + 10, 0xFF55FF55, false);
+        Component emeraldsComp = Component.translatable("tenseicraft.gui.alice_shop.emeralds", emeralds);
+        guiGraphics.drawString(font, emeraldsComp, leftPos + GUI_WIDTH - 14 - font.width(emeraldsComp), topPos + 10, 0xFF55FF55, false);
 
         // Divisor
         guiGraphics.fill(leftPos + 10, topPos + 34, leftPos + GUI_WIDTH - 10, topPos + 35, 0x806A35A8);
@@ -168,24 +178,29 @@ public class AliceTechniquesShopScreen extends Screen {
             guiGraphics.fill(leftPos + 10, currentY, leftPos + GUI_WIDTH - 10, currentY + 20, rowBg);
 
             // Tier badge
-            String tierBadge = switch (tech.getTier()) {
-                case "Avanzado" -> "§5[Avanz.]";
-                case "Intermedio" -> "§6[Interm.]";
-                default -> "§b[Princ.]";
+            Component tierBadge = switch (tech) {
+                case CONNECT_REALITIES, OPPRESSIVE_AURA -> Component.translatable("tenseicraft.gui.tech_tier_short.advanced");
+                case FAST_HEALING -> Component.translatable("tenseicraft.gui.tech_tier_short.intermediate");
+                case HAKUREI -> Component.translatable("tenseicraft.gui.tech_tier_short.unique");
+                default -> Component.translatable("tenseicraft.gui.tech_tier_short.beginner");
             };
             guiGraphics.drawString(font, tierBadge, leftPos + 14, currentY + 3, 0xFFFFFFFF, false);
 
             // Skill display name
             String techName = tech == SpiritualTechnique.ELEMENTAL_BALL && player != null
-                    ? SpiritualTechnique.getDynamicElementalBallName(player)
-                    : tech.getDisplayName();
+                    ? SpiritualTechnique.getDynamicElementalBallNameComponent(player).getString()
+                    : tech.getDisplayNameComponent().getString();
 
             // Truncate if long for label
-            String shortName = techName.replace("Técnica Espiritual Nro. ", "Nº");
+            String shortName = techName
+                    .replace("Técnica Espiritual Nro. ", "Nº")
+                    .replace("Spiritual Technique No. ", "#")
+                    .replace("Spiritual Technique Nº ", "#")
+                    .replace("Spiritual Technique #", "#");
             guiGraphics.drawString(font, "§f" + shortName, leftPos + 60, currentY + 3, 0xFFFFFFFF, false);
 
             // Sequence & Mana subline
-            String subline = "§7Seq: §e" + tech.getSequenceDisplay() + " §7| Coste: §d" + (int) tech.getManaCost() + " MP";
+            Component subline = Component.translatable("tenseicraft.gui.alice_shop.subline", tech.getSequenceDisplay(), (int) tech.getManaCost());
             guiGraphics.drawString(font, subline, leftPos + 60, currentY + 13, 0xFFAAAAAA, false);
         }
 

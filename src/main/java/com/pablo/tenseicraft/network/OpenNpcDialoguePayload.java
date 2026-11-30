@@ -5,6 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record OpenNpcDialoguePayload(
@@ -85,14 +86,107 @@ public record OpenNpcDialoguePayload(
         return TYPE;
     }
 
+    public static final String ENC_SEP = "\u001E";
+    public static final String ENC_SUB = "\u001F";
+
+    public static String encodeText(String key, Object... args) {
+        if (args == null || args.length == 0) {
+            return key;
+        }
+        StringBuilder sb = new StringBuilder(key);
+        for (Object arg : args) {
+            sb.append(ENC_SEP).append(arg == null ? "" : String.valueOf(arg));
+        }
+        return sb.toString();
+    }
+
+    public static String encodeSub(String key, Object... args) {
+        if (args == null || args.length == 0) {
+            return key;
+        }
+        StringBuilder sb = new StringBuilder(key);
+        for (Object arg : args) {
+            sb.append(ENC_SUB).append(arg == null ? "" : String.valueOf(arg));
+        }
+        return sb.toString();
+    }
+
     public static void handle(OpenNpcDialoguePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc.screen instanceof com.pablo.tenseicraft.client.gui.NpcDialogueScreen screen && screen.getEntityId() == payload.entityId()) {
-                screen.updateState(payload);
-            } else {
-                mc.setScreen(new com.pablo.tenseicraft.client.gui.NpcDialogueScreen(payload));
+            if (FMLEnvironment.dist.isClient()) {
+                ClientHandler.handle(payload);
             }
         });
+    }
+
+    public static final class ClientHandler {
+        private ClientHandler() {}
+
+        public static String translateEncoded(String raw) {
+            if (raw == null || raw.isEmpty()) {
+                return raw;
+            }
+            if (!raw.startsWith("tenseicraft.") && !raw.startsWith("entity.")) {
+                return raw;
+            }
+            String[] parts = raw.split(ENC_SEP, -1);
+            if (parts.length == 1) {
+                return translateSub(parts[0]);
+            }
+            Object[] args = new Object[parts.length - 1];
+            for (int i = 1; i < parts.length; i++) {
+                args[i - 1] = translateSub(parts[i]);
+            }
+            return net.minecraft.client.resources.language.I18n.get(parts[0], args);
+        }
+
+        private static String translateSub(String raw) {
+            if (raw == null || raw.isEmpty()) {
+                return "";
+            }
+            if (!raw.startsWith("tenseicraft.") && !raw.startsWith("entity.")) {
+                return raw;
+            }
+            String[] subParts = raw.split(ENC_SUB, -1);
+            if (subParts.length == 1) {
+                return net.minecraft.client.resources.language.I18n.get(subParts[0]);
+            }
+            Object[] subArgs = new Object[subParts.length - 1];
+            for (int i = 1; i < subParts.length; i++) {
+                String p = subParts[i];
+                subArgs[i - 1] = (p.startsWith("tenseicraft.") || p.startsWith("entity."))
+                        ? net.minecraft.client.resources.language.I18n.get(p)
+                        : p;
+            }
+            return net.minecraft.client.resources.language.I18n.get(subParts[0], subArgs);
+        }
+
+        private static void handle(OpenNpcDialoguePayload payload) {
+            OpenNpcDialoguePayload translated = new OpenNpcDialoguePayload(
+                    payload.entityId(),
+                    translateEncoded(payload.npcName()),
+                    payload.npcType(),
+                    payload.skinVariant(),
+                    payload.rankIndex(),
+                    payload.affinity(),
+                    payload.isHired(),
+                    payload.isHiredByPlayer(),
+                    payload.hireRemainingTicks(),
+                    payload.isStaying(),
+                    payload.workerStatus(),
+                    payload.isDevoted(),
+                    payload.vassalRank(),
+                    payload.isEternalComrade(),
+                    payload.stance(),
+                    payload.companionReadyToAscend(),
+                    translateEncoded(payload.dialogueText())
+            );
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.screen instanceof com.pablo.tenseicraft.client.gui.NpcDialogueScreen screen && screen.getEntityId() == translated.entityId()) {
+                screen.updateState(translated);
+            } else {
+                mc.setScreen(new com.pablo.tenseicraft.client.gui.NpcDialogueScreen(translated));
+            }
+        }
     }
 }

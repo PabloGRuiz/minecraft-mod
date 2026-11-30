@@ -4,6 +4,7 @@ import com.pablo.tenseicraft.TenseiCraftMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -87,16 +88,28 @@ public class SkillUnlockedToastClient {
         guiGraphics.drawString(font, headerComp, x + (width - headerWidth) / 2, y + 5, borderAlpha | 0xFFDF00, true);
 
         // Skill Name line: "✦ Habilidad: [Percepción de Rango] ✦"
-        String skillLine = "✦ " + currentSkillCategory + ": " + currentSkillName + " ✦";
+        String resolvedCategory = resolveClientText(currentSkillCategory);
+        String resolvedName = resolveClientText(currentSkillName);
+        String skillLine = "✦ " + resolvedCategory + ": " + resolvedName + " ✦";
         int skillLineWidth = font.width(skillLine);
         guiGraphics.drawString(font, Component.literal(skillLine), x + (width - skillLineWidth) / 2, y + 17, borderAlpha | 0x55FFFF, false);
 
         // Description line
-        String desc = currentDescription;
+        String desc = resolveClientText(currentDescription);
         if (font.width(desc) > width - 12) {
             desc = font.plainSubstrByWidth(desc, width - 16) + "...";
         }
         int descWidth = font.width(desc);
         guiGraphics.drawString(font, Component.literal(desc), x + (width - descWidth) / 2, y + 29, borderAlpha | 0xCCCCCC, false);
+    }
+
+    private static String resolveClientText(String text) {
+        if (text == null) {
+            return "";
+        }
+        if (text.startsWith("tenseicraft.") || I18n.exists(text)) {
+            return I18n.get(text);
+        }
+        return text;
     }
 }

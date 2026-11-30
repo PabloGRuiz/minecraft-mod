@@ -18,21 +18,26 @@ import java.util.function.Consumer;
 public final class RpgUiHelper {
 
     public enum NavTab {
-        PROFILE("Perfil"),
-        QUESTS("Misiones"),
-        SKILLS("Técnicas"),
-        POWER("Poder"),
-        PARTY("Grupo"),
-        FURY("Furia");
+        PROFILE("tenseicraft.gui.nav.profile"),
+        QUESTS("tenseicraft.gui.nav.quests"),
+        SKILLS("tenseicraft.gui.nav.skills"),
+        POWER("tenseicraft.gui.nav.power"),
+        FACTIONS("tenseicraft.gui.nav.factions"),
+        PARTY("tenseicraft.gui.nav.party"),
+        FURY("tenseicraft.gui.nav.fury");
 
-        private final String label;
+        private final String translationKey;
 
-        NavTab(String label) {
-            this.label = label;
+        NavTab(String translationKey) {
+            this.translationKey = translationKey;
+        }
+
+        public Component getLabelComponent() {
+            return Component.translatable(translationKey);
         }
 
         public String getLabel() {
-            return label;
+            return getLabelComponent().getString();
         }
     }
 
@@ -73,11 +78,15 @@ public final class RpgUiHelper {
             NavTab tab = visibleTabs.get(i);
             int bx = startX + i * (btnW + gap);
             boolean isActive = (tab == activeTab);
-            Component label = Component.literal((isActive ? (tab == NavTab.FURY ? "§f§l" : "§6§l") : (tab == NavTab.FURY ? "§e" : "§7")) + tab.getLabel());
+            String prefix = isActive ? (tab == NavTab.FURY ? "§f§l" : "§6§l") : (tab == NavTab.FURY ? "§e" : "§7");
+            String tabText = clip(mc.font, tab.getLabel(), Math.max(24, btnW - 4));
+            Component label = Component.literal(prefix + tabText);
             String keyName = getKeyLabelForTab(tab);
-            Component tooltipText = tab == NavTab.FURY
-                    ? Component.literal("§f§lFuria Primordial §8[Manto Celestial]")
-                    : Component.literal("§e" + tab.getLabel() + " §8[" + keyName + "]");
+            Component tooltipText = switch (tab) {
+                case FURY -> Component.translatable("tenseicraft.gui.nav.tooltip.fury");
+                case FACTIONS -> Component.translatable("tenseicraft.gui.nav.tooltip.factions");
+                default -> Component.translatable("tenseicraft.gui.nav.tooltip.default", tab.getLabelComponent(), keyName);
+            };
 
             Button btn = Button.builder(label, b -> {
                 if (!isActive) {
@@ -94,7 +103,7 @@ public final class RpgUiHelper {
 
         Button closeBtn = Button.builder(Component.literal("§c✕"), b -> screen.onClose())
                 .bounds(leftPos + guiWidth - 22, y, 16, 16)
-                .tooltip(Tooltip.create(Component.literal("§cCerrar §7[ESC]")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.close_esc_tooltip")))
                 .build();
         addWidget.accept(closeBtn);
     }
@@ -105,6 +114,7 @@ public final class RpgUiHelper {
             case QUESTS -> ModKeyMappings.OPEN_QUESTS_KEY.get().getTranslatedKeyMessage().getString();
             case SKILLS -> ModKeyMappings.OPEN_SKILLS_KEY.get().getTranslatedKeyMessage().getString();
             case POWER -> ModKeyMappings.OPEN_POWER_CONTROL_KEY.get().getTranslatedKeyMessage().getString();
+            case FACTIONS -> Component.translatable("tenseicraft.gui.nav.key_menu").getString();
             case PARTY -> ModKeyMappings.PARTY_KEY.get().getTranslatedKeyMessage().getString();
             case FURY -> ModKeyMappings.RELEASE_SWORD_KEY.get().getTranslatedKeyMessage().getString();
         };
@@ -118,6 +128,7 @@ public final class RpgUiHelper {
             case QUESTS -> mc.setScreen(new RpgQuestsScreen(null));
             case SKILLS -> mc.setScreen(new RpgPhysicalSkillsScreen(null));
             case POWER -> mc.setScreen(new PowerControlScreen(null));
+            case FACTIONS -> mc.setScreen(new RpgFactionsScreen(null));
             case PARTY -> mc.setScreen(new PartyScreen());
             case FURY -> mc.setScreen(new PrimordialFuryScreen(null));
         }

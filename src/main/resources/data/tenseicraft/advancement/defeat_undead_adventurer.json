@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:defeat_wind_master",
     "display":  {
                     "description":  {
-                                        "text":  "Encuentra y derrota al Aventurero No Muerto en las criptas para liberar su alma atormentada."
+                                        "translate":  "advancement.tenseicraft.defeat_undead_adventurer.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "El Descanso del Caído"
+                                  "translate":  "advancement.tenseicraft.defeat_undead_adventurer.title"
                               },
                     "frame":  "goal"
                 },

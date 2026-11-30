@@ -56,9 +56,7 @@ public class VoidbornExecutorEntity extends VoidbornEntity {
 
     @Override
     public void updateNameAndThreatTitle() {
-        MutableComponent name = Component.empty()
-                .append(ThreatLevel.HAZARD.getBadge())
-                .append(" §6§lVoidborn Executor");
+        MutableComponent name = Component.translatable("tenseicraft.entity.voidborn.name.executor", ThreatLevel.HAZARD.getBadge());
         this.setCustomName(name);
         this.setCustomNameVisible(true);
     }

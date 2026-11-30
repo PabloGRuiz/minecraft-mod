@@ -1,12 +1,12 @@
 {
-  "name": "Aventurero No Muerto",
+  "name": "Undead Adventurer",
   "category": "tenseicraft:threats_and_bosses",
   "icon": "minecraft:skeleton_skull",
   "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Un antiguo aventurero de rango supremo que pereció en las profundidades y cuya alma fue atrapada por la oscuridad.$(br2)Blande un espadón pesado, es capaz de bloquear y contraatacar en el momento justo, y entra en frenesí cuando su salud decae.$(br2)Derrotarlo liberará su espíritu y otorgará valiosas reliquias."
+      "text": "A former supreme-rank adventurer who perished in the depths and whose soul was trapped by darkness.$(br2)He wields a heavy greatsword, can block and counterattack at the exact right moment, and enters a frenzy as his health drops.$(br2)Defeating him will free his spirit and grant valuable relics."
     }
   ]
 }

@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:rank_b",
     "display":  {
                     "description":  {
-                                        "text":  "Cruza la brecha dimensional de Alice y desciende a la peligrosa dimensión del Abismo."
+                                        "translate":  "advancement.tenseicraft.enter_abyss.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Hacia las Profundidades"
+                                  "translate":  "advancement.tenseicraft.enter_abyss.title"
                               },
                     "frame":  "task"
                 },

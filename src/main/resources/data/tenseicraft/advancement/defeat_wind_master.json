@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:first_ascension",
     "display":  {
                     "description":  {
-                                        "text":  "Derrota a Kaelen, el Maestro del Viento, en combate y resiste sus cortes huracanados."
+                                        "translate":  "advancement.tenseicraft.defeat_wind_master.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "El Vórtice del Vendaval"
+                                  "translate":  "advancement.tenseicraft.defeat_wind_master.title"
                               },
                     "frame":  "goal"
                 },

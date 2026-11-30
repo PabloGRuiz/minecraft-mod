@@ -21,6 +21,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -70,8 +71,8 @@ import java.util.Set;
 
 /**
  * Implementa las Bendiciones Divinas únicas de los 12 Dioses del Olimpo.
- * Cada bendición otorga identidad jugable temprana desde Rango F y escala en Poder (Nivel I, II y III)
- * conforme el aventurero asciende de rango (I: F-E, II: D-C, III: B-A).
+ * Se desbloquean al alcanzar 200 de Afinidad Divina (Heraldo Supremo) junto al Cuerpo Resistente a la Magia (-50%),
+ * y escalan en Poder (Nivel I, II y III) conforme el aventurero asciende de rango (I: F-E, II: D-C, III: B-A).
  */
 @EventBusSubscriber(modid = TenseiCraftMod.MOD_ID)
 public class GodBlessingEvents {
@@ -81,8 +82,27 @@ public class GodBlessingEvents {
     public static GreekGod getActiveGod(Player player) {
         if (player == null) return null;
         PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
-        if (data == null || !data.hasDivineBlessingUnlocked()) return null;
+        if (data == null || !data.hasDivineGodBlessingUnlocked()) return null;
         return data.getPatronGod();
+    }
+
+    public static boolean isMagicDamage(DamageSource source) {
+        if (source == null) return false;
+        if (source.is(DamageTypeTags.WITCH_RESISTANT_TO)
+                || source.is(DamageTypes.MAGIC)
+                || source.is(DamageTypes.INDIRECT_MAGIC)) {
+            return true;
+        }
+        var keyOpt = source.typeHolder().unwrapKey();
+        if (keyOpt.isPresent()) {
+            var loc = keyOpt.get().location();
+            if ("irons_spellbooks".equals(loc.getNamespace())) {
+                return true;
+            }
+            String path = loc.getPath().toLowerCase(java.util.Locale.ROOT);
+            return path.contains("magic") || path.contains("spell") || path.contains("spiritual");
+        }
+        return false;
     }
 
     public static int getTier(Player player) {
@@ -211,17 +231,34 @@ public class GodBlessingEvents {
     }
 
     // -------------------------------------------------------------------------
-    // 2. MITIGACIÓN DEFENSIVA (Zeus / Hefesto / Afrodita)
+    // 2. MITIGACIÓN DEFENSIVA (Resistencia Mágica 50% a 200 Afinidad + Zeus / Hefesto / Afrodita)
     // -------------------------------------------------------------------------
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
         if (victim.level().isClientSide()) return;
 
-        GreekGod god = getActiveGod(victim);
+        PlayerRpgData data = victim.getData(ModAttachments.PLAYER_RPG_DATA);
+        if (data == null || !data.hasDivineGodBlessingUnlocked()) return;
+
+        DamageSource source = event.getSource();
+        if (isMagicDamage(source) && event.getAmount() > 0.0F) {
+            event.setAmount(event.getAmount() * 0.5F);
+            ServerLevel sl = victim.serverLevel();
+            long gameTime = sl.getGameTime();
+            long lastFx = victim.getPersistentData().getLong("GodMagicWardFxTick");
+            if (gameTime - lastFx >= 10L) {
+                victim.getPersistentData().putLong("GodMagicWardFxTick", gameTime);
+                sl.sendParticles(ParticleTypes.END_ROD,
+                        victim.getX(), victim.getY() + 1.0D, victim.getZ(), 5, 0.35D, 0.45D, 0.35D, 0.02D);
+                sl.sendParticles(ParticleTypes.ENCHANT,
+                        victim.getX(), victim.getY() + 1.0D, victim.getZ(), 8, 0.4D, 0.5D, 0.4D, 0.08D);
+            }
+        }
+
+        GreekGod god = data.getPatronGod();
         if (god == null) return;
         int tier = getTier(victim);
-        DamageSource source = event.getSource();
 
         if (god == GreekGod.ZEUS && source.is(DamageTypeTags.IS_LIGHTNING)) {
             if (tier >= 3) {

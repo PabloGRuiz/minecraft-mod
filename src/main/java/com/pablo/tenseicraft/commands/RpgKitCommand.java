@@ -121,8 +121,7 @@ public class RpgKitCommand {
         giveItem(player, new ItemStack(ModItems.ALICE_SPAWN_EGG.get(), 2));
         giveItem(player, new ItemStack(Items.HOGLIN_SPAWN_EGG, 10));
 
-        // 7. Tarjeta de Aventurero (Rango C, Nivel 45) y Grimorio Espiritual
-        giveItem(player, new ItemStack(ModItems.SPIRITUAL_SPELLBOOK.get()));
+        // 7. Tarjeta de Aventurero (Rango C, Nivel 45)
         giveItem(player, AdventurerCardItem.createPlayerCard(player, player.getData(ModAttachments.PLAYER_RPG_DATA)));
 
         // Efectos sonoros y retroalimentación en chat
@@ -133,13 +132,13 @@ public class RpgKitCommand {
 
         int pendingPoints = (data != null) ? data.getPendingPointsCount() : 44;
         player.sendSystemMessage(Component.empty());
-        player.sendSystemMessage(Component.literal("§a§l✦ [TENSEICRAFT KIT DE PRUEBAS ENTREGADO] ✦"));
-        player.sendSystemMessage(Component.literal("§6• Rango de Aventurero: §9[RANGO C] §7(Nivel mínimo requerido: 45)"));
-        player.sendSystemMessage(Component.literal("§e• Puntos sin asignar: §a" + pendingPoints + " puntos libres §7(Usa §f/tc stats §7o pulsa §f[K] §7para distribuirlos a tu gusto)"));
-        player.sendSystemMessage(Component.literal("§b• Armadura: §fSet completo de Hierro + Escudo"));
-        player.sendSystemMessage(Component.literal("§d• Espada Espiritual: §eAfinidad Máxima (200/200) §flista para nombrar en el yunque y despertar"));
-        player.sendSystemMessage(Component.literal("§c• Huevos: §f2 de Alice y 10 Hoglins salvajes"));
-        player.sendSystemMessage(Component.literal("§6• Provisiones: §f64 Ternera cocida y 16 Manzanas doradas"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.title"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.rank", AdventurerRank.C.getBadge()));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.points", pendingPoints));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.armor"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.sword"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.eggs"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.provisions"));
         player.sendSystemMessage(Component.empty());
     }
 

@@ -38,7 +38,7 @@ public class PartyManager {
     public static Party createParty(ServerPlayer leader) {
         UUID leaderUUID = leader.getUUID();
         if (PLAYER_TO_PARTY.containsKey(leaderUUID)) {
-            leader.sendSystemMessage(Component.literal("§c¡Ya formas parte de un grupo! Abandónalo primero antes de crear uno nuevo."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.already_in_party"));
             return null;
         }
 
@@ -47,8 +47,8 @@ public class PartyManager {
         PLAYER_TO_PARTY.put(leaderUUID, party.getPartyId());
 
         leader.sendSystemMessage(Component.empty());
-        leader.sendSystemMessage(Component.literal("§6« ¡GRUPO DE AVENTURA CREADO! »").withStyle(ChatFormatting.BOLD));
-        leader.sendSystemMessage(Component.literal("§eEres el líder de tu grupo. Puedes invitar a otros aventureros con §b/party invite <jugador>§e."));
+        leader.sendSystemMessage(Component.translatable("tenseicraft.party.created.header").withStyle(ChatFormatting.BOLD));
+        leader.sendSystemMessage(Component.translatable("tenseicraft.party.created.hint"));
         leader.sendSystemMessage(Component.empty());
 
         syncPartyToMembers(party, leader.server);
@@ -58,32 +58,32 @@ public class PartyManager {
     public static boolean invitePlayer(ServerPlayer leader, ServerPlayer target) {
         Party party = getParty(leader.getUUID());
         if (party == null || !party.isLeader(leader.getUUID())) {
-            leader.sendSystemMessage(Component.literal("§cSolo el líder del grupo puede enviar invitaciones."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.only_leader_invite"));
             return false;
         }
 
         if (target.getUUID().equals(leader.getUUID())) {
-            leader.sendSystemMessage(Component.literal("§cNo puedes invitarte a ti mismo."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.cannot_invite_self"));
             return false;
         }
 
         if (PLAYER_TO_PARTY.containsKey(target.getUUID())) {
-            leader.sendSystemMessage(Component.literal("§c" + target.getName().getString() + " ya está en un grupo de aventura."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.target_already_in_party", target.getName()));
             return false;
         }
 
         if (party.getMemberCount() >= Party.MAX_MEMBERS) {
-            leader.sendSystemMessage(Component.literal("§cEl grupo ha alcanzado el límite máximo de " + Party.MAX_MEMBERS + " miembros."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.max_members_reached", Party.MAX_MEMBERS));
             return false;
         }
 
         PENDING_INVITES.put(target.getUUID(), leader.getUUID());
 
-        leader.sendSystemMessage(Component.literal("§aInvitación enviada a §b" + target.getName().getString() + "§a."));
+        leader.sendSystemMessage(Component.translatable("tenseicraft.party.invite_sent", target.getName()));
 
         target.sendSystemMessage(Component.empty());
-        target.sendSystemMessage(Component.literal("§6[✦] §b" + leader.getName().getString() + " §ete ha invitado a su Grupo de Aventura."));
-        target.sendSystemMessage(Component.literal("§aEscribe §6/party accept §ao usa la interfaz para unirte al equipo."));
+        target.sendSystemMessage(Component.translatable("tenseicraft.party.invite_received", leader.getName()));
+        target.sendSystemMessage(Component.translatable("tenseicraft.party.invite_accept_hint"));
         target.sendSystemMessage(Component.empty());
 
         return true;
@@ -94,13 +94,13 @@ public class PartyManager {
         UUID leaderUUID = PENDING_INVITES.remove(targetUUID);
 
         if (leaderUUID == null) {
-            target.sendSystemMessage(Component.literal("§cNo tienes invitaciones de grupo pendientes."));
+            target.sendSystemMessage(Component.translatable("tenseicraft.party.no_pending_invites"));
             return false;
         }
 
         Party party = getParty(leaderUUID);
         if (party == null) {
-            target.sendSystemMessage(Component.literal("§cEl grupo de la invitación ya no existe."));
+            target.sendSystemMessage(Component.translatable("tenseicraft.party.invite_party_disbanded"));
             return false;
         }
 
@@ -109,12 +109,12 @@ public class PartyManager {
 
             // Notify all members
             broadcastToParty(party, target.server,
-                    Component.literal("§a✦ §b" + target.getName().getString() + " §ase ha unido al Grupo de Aventura."));
+                    Component.translatable("tenseicraft.party.member_joined", target.getName()));
 
             syncPartyToMembers(party, target.server);
             return true;
         } else {
-            target.sendSystemMessage(Component.literal("§cNo se pudo unir al grupo. Puede que esté lleno."));
+            target.sendSystemMessage(Component.translatable("tenseicraft.party.cannot_join_full"));
             return false;
         }
     }
@@ -123,7 +123,7 @@ public class PartyManager {
         UUID playerUUID = player.getUUID();
         Party party = getParty(playerUUID);
         if (party == null) {
-            player.sendSystemMessage(Component.literal("§cNo perteneces a ningún grupo de aventura."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.party.not_in_party"));
             return false;
         }
 
@@ -136,14 +136,22 @@ public class PartyManager {
                 party.removeMember(playerUUID);
                 PLAYER_TO_PARTY.remove(playerUUID);
                 UUID nextLeader = party.getMemberUUIDs().iterator().next();
-                String nextName = party.getMemberNames().getOrDefault(nextLeader, "Líder");
+                String nextName = party.getMemberNames().getOrDefault(nextLeader,
+                        Component.translatable("tenseicraft.party.leader_fallback").getString());
                 party.setLeader(nextLeader, nextName);
 
-                player.sendSystemMessage(Component.literal("§eHas abandonado el grupo de aventura."));
+                ServerPlayer nextLeaderPlayer = player.server.getPlayerList().getPlayer(nextLeader);
+                Component nextNameComp = (nextLeaderPlayer != null)
+                        ? nextLeaderPlayer.getName()
+                        : (party.getMemberNames().containsKey(nextLeader)
+                        ? Component.literal(party.getMemberNames().get(nextLeader))
+                        : Component.translatable("tenseicraft.party.leader_fallback"));
+
+                player.sendSystemMessage(Component.translatable("tenseicraft.party.left_self"));
                 PacketDistributor.sendToPlayer(player, new SyncPartyPayload(false, false, "", 0, List.of()));
 
                 broadcastToParty(party, player.server,
-                        Component.literal("§c✦ §b" + player.getName().getString() + " §eha dejado el grupo. Nuevo líder: §6" + nextName));
+                        Component.translatable("tenseicraft.party.leader_left_new_leader", player.getName(), nextNameComp));
                 syncPartyToMembers(party, player.server);
                 return true;
             }
@@ -151,11 +159,11 @@ public class PartyManager {
             party.removeMember(playerUUID);
             PLAYER_TO_PARTY.remove(playerUUID);
 
-            player.sendSystemMessage(Component.literal("§eHas abandonado el grupo de aventura."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.party.left_self"));
             PacketDistributor.sendToPlayer(player, new SyncPartyPayload(false, false, "", 0, List.of()));
 
             broadcastToParty(party, player.server,
-                    Component.literal("§c✦ §b" + player.getName().getString() + " §eha dejado el grupo de aventura."));
+                    Component.translatable("tenseicraft.party.member_left", player.getName()));
             syncPartyToMembers(party, player.server);
             return true;
         }
@@ -165,12 +173,12 @@ public class PartyManager {
         UUID leaderUUID = leader.getUUID();
         Party party = getParty(leaderUUID);
         if (party == null || !party.isLeader(leaderUUID)) {
-            leader.sendSystemMessage(Component.literal("§cSolo el líder puede disolver el grupo."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.only_leader_disband"));
             return false;
         }
 
         broadcastToParty(party, leader.server,
-                Component.literal("§c✦ El grupo de aventura ha sido disuelto por el líder."));
+                Component.translatable("tenseicraft.party.disbanded"));
 
         for (UUID memberUUID : party.getMemberUUIDs()) {
             PLAYER_TO_PARTY.remove(memberUUID);
@@ -187,27 +195,31 @@ public class PartyManager {
     public static boolean kickMember(ServerPlayer leader, UUID targetUUID) {
         Party party = getParty(leader.getUUID());
         if (party == null || !party.isLeader(leader.getUUID())) {
-            leader.sendSystemMessage(Component.literal("§cSolo el líder puede expulsar miembros."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.only_leader_kick"));
             return false;
         }
 
         if (leader.getUUID().equals(targetUUID)) {
-            leader.sendSystemMessage(Component.literal("§cNo puedes expulsarte a ti mismo. Usa /party leave para salir."));
+            leader.sendSystemMessage(Component.translatable("tenseicraft.party.cannot_kick_self"));
             return false;
         }
 
-        String targetName = party.getMemberNames().getOrDefault(targetUUID, "Aventurero");
+        ServerPlayer targetPlayer = leader.server.getPlayerList().getPlayer(targetUUID);
+        Component targetNameComp = (targetPlayer != null)
+                ? targetPlayer.getName()
+                : (party.getMemberNames().containsKey(targetUUID)
+                ? Component.literal(party.getMemberNames().get(targetUUID))
+                : Component.translatable("tenseicraft.party.member_fallback"));
         if (party.removeMember(targetUUID)) {
             PLAYER_TO_PARTY.remove(targetUUID);
 
-            ServerPlayer targetPlayer = leader.server.getPlayerList().getPlayer(targetUUID);
             if (targetPlayer != null) {
-                targetPlayer.sendSystemMessage(Component.literal("§cHas sido expulsado del grupo de aventura por el líder."));
+                targetPlayer.sendSystemMessage(Component.translatable("tenseicraft.party.kicked_self"));
                 PacketDistributor.sendToPlayer(targetPlayer, new SyncPartyPayload(false, false, "", 0, List.of()));
             }
 
             broadcastToParty(party, leader.server,
-                    Component.literal("§c✦ §b" + targetName + " §eha sido expulsado del grupo de aventura."));
+                    Component.translatable("tenseicraft.party.member_kicked", targetNameComp));
 
             syncPartyToMembers(party, leader.server);
             return true;
@@ -396,7 +408,9 @@ public class PartyManager {
                     rankStr = data.getRank().getBadge().getString();
                     totalRankPoints += data.getRank().getIndex();
                 } else {
-                    rankStr = party.isLeader(memberUUID) ? "§6★ Líder" : "Miembro";
+                    rankStr = Component.translatable(party.isLeader(memberUUID)
+                            ? "tenseicraft.party.role.leader"
+                            : "tenseicraft.party.role.member").getString();
                     totalRankPoints += com.pablo.tenseicraft.data.AdventurerRank.F.getIndex();
                 }
                 count++;
@@ -428,7 +442,9 @@ public class PartyManager {
                         totalRankPoints += adv.getRank().getIndex();
                         count++;
                     }
-                    String role = (comp instanceof TownswomanNpcEntity) ? "Aldeana Vasalla" : "Aventurero Escolta";
+                    String role = Component.translatable((comp instanceof TownswomanNpcEntity)
+                            ? "tenseicraft.party.role.vassal"
+                            : "tenseicraft.party.role.escort").getString();
                     memberInfos.add(new PartyMemberInfo(
                             comp.getUUID(),
                             comp.getDisplayName().getString(),
@@ -441,15 +457,16 @@ public class PartyManager {
                     ));
                 }
             } else {
+                String offlineLabel = Component.translatable("tenseicraft.party.offline").getString();
                 memberInfos.add(new PartyMemberInfo(
                         memberUUID,
-                        party.getMemberNames().getOrDefault(memberUUID, "Desconectado"),
+                        party.getMemberNames().getOrDefault(memberUUID, offlineLabel),
                         0.0f,
                         20.0f,
                         0.0f,
                         0.0f,
                         false,
-                        "§7Desconectado"
+                        "§7" + offlineLabel
                 ));
             }
         }

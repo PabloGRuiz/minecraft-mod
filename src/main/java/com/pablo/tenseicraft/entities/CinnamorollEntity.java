@@ -165,7 +165,7 @@ public class CinnamorollEntity extends TamableAnimal {
                             SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.9F, 1.6F);
                     sl.sendParticles(ParticleTypes.CLOUD, ownerPlayer.getX(), ownerPlayer.getY() + 0.2, ownerPlayer.getZ(),
                             18, 0.5, 0.2, 0.5, 0.04);
-                    ownerPlayer.displayClientMessage(Component.literal("§b☁ §fCinnamoroll §7te atrapó suavemente con una nube."), true);
+                    ownerPlayer.displayClientMessage(Component.translatable("tenseicraft.entity.cinnamoroll.cloud_rescue"), true);
                 }
 
                 // 2. Aroma de Café Cinnamon: cura suavemente al dueño si está herido
@@ -221,7 +221,7 @@ public class CinnamorollEntity extends TamableAnimal {
                         SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.0F, 1.5F);
                 sl.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 0.9, this.getZ(), 12, 0.45, 0.4, 0.45, 0.05);
                 sl.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.5, this.getZ(), 16, 0.5, 0.3, 0.5, 0.04);
-                player.displayClientMessage(Component.literal("§b☁ §f¡Cinnamoroll §7adoró el dulce y ahora camina feliz a tu lado!"), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.entity.cinnamoroll.tamed"), true);
             } else {
                 this.heal(8.0F);
                 this.triggerHappySpin(36);
@@ -231,7 +231,7 @@ public class CinnamorollEntity extends TamableAnimal {
                         SoundEvents.ALLAY_AMBIENT_WITH_ITEM, SoundSource.NEUTRAL, 0.9F, 1.45F);
                 sl.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 0.9, this.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
                 player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 0, false, false, true));
-                player.displayClientMessage(Component.literal("§b☁ §fCinnamoroll §7bate sus orejitas muy feliz por el dulce."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.entity.cinnamoroll.happy_sweet"), true);
             }
             return InteractionResult.SUCCESS;
         }
@@ -245,9 +245,9 @@ public class CinnamorollEntity extends TamableAnimal {
             sl.playSound(null, this.getX(), this.getY(), this.getZ(),
                     SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, SoundSource.NEUTRAL, 0.8F, nextSit ? 1.05F : 1.45F);
             sl.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.5, this.getZ(), 8, 0.3, 0.2, 0.3, 0.02);
-            player.displayClientMessage(Component.literal(nextSit
-                    ? "§b☁ §fCinnamoroll §7se acurruca a tomar una siesta."
-                    : "§b☁ §fCinnamoroll §7se levanta feliz y vuelve a caminar contigo."), true);
+            player.displayClientMessage(Component.translatable(nextSit
+                    ? "tenseicraft.entity.cinnamoroll.sit"
+                    : "tenseicraft.entity.cinnamoroll.stand"), true);
             return InteractionResult.SUCCESS;
         }
 
@@ -263,7 +263,7 @@ public class CinnamorollEntity extends TamableAnimal {
                 sl.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.4, this.getZ(), 8, 0.35, 0.2, 0.35, 0.02);
                 player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 160, 0, false, false, true));
                 player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0, false, false, true));
-                player.displayClientMessage(Component.literal("§b☁ §7Acariciaste a §fCinnamoroll§7... ¡Se siente tan suave como una nube!"), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.entity.cinnamoroll.pet"), true);
             }
             return InteractionResult.SUCCESS;
         }

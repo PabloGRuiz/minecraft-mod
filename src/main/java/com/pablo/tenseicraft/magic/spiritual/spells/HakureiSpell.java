@@ -115,9 +115,9 @@ public class HakureiSpell extends AbstractSpell {
         float power = (float) getSpellPower(spellLevel, caster);
         return List.of(
                 Component.translatable("ui.tenseicraft.technique_chant", "«Hakurei Musou Sphaera!»"),
-                Component.translatable("ui.tenseicraft.tier_info", "Única (Santuario Hakurei)"),
-                Component.literal("§cDaño Espiritual Base: " + String.format(Locale.ROOT, "%.1f", power)),
-                Component.literal("§dRebotes en Cadena: Hasta 5 objetivos distintos")
+                Component.translatable("ui.tenseicraft.tier_info", Component.translatable("ui.tenseicraft.tier.unique_hakurei")),
+                Component.translatable("ui.tenseicraft.spell_info.base_spiritual_damage", String.format(Locale.ROOT, "%.1f", power)),
+                Component.translatable("ui.tenseicraft.spell_info.chain_bounces", 5)
         );
     }
 }

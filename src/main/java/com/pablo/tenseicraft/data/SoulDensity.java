@@ -48,8 +48,12 @@ public enum SoulDensity {
         return id;
     }
 
+    public net.minecraft.network.chat.MutableComponent getDisplayNameComponent() {
+        return net.minecraft.network.chat.Component.translatable("tenseicraft.soul_density." + id);
+    }
+
     public String getDisplayName() {
-        return displayName;
+        return getDisplayNameComponent().getString();
     }
 
     public int getMinCap() {

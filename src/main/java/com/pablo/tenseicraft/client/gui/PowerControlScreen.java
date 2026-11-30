@@ -36,7 +36,7 @@ public class PowerControlScreen extends Screen {
     private PowerSlider jumpSlider;
 
     public PowerControlScreen(Screen parentScreen) {
-        super(Component.literal("Regulación de Poder"));
+        super(Component.translatable("tenseicraft.gui.power.title"));
         this.parentScreen = parentScreen;
 
         Minecraft mc = Minecraft.getInstance();
@@ -66,36 +66,36 @@ public class PowerControlScreen extends Screen {
         int curY = topPos + 54;
 
         powerSlider = new PowerSlider(startX, curY, sliderW, sliderH,
-                "Poder Total / Aura", currentPower, 0.01F, 1.0F, "%", val -> this.currentPower = val);
+                Component.translatable("tenseicraft.gui.power.slider.total").getString(), currentPower, 0.01F, 1.0F, "%", val -> this.currentPower = val);
         this.addRenderableWidget(powerSlider);
 
         curY += 30;
         speedSlider = new PowerSlider(startX, curY, sliderW, sliderH,
-                "Velocidad de Movimiento", currentSpeed, 0.10F, 1.0F, "%", val -> this.currentSpeed = val);
+                Component.translatable("tenseicraft.gui.power.slider.move_speed").getString(), currentSpeed, 0.10F, 1.0F, "%", val -> this.currentSpeed = val);
         this.addRenderableWidget(speedSlider);
 
         curY += 30;
         attackSlider = new PowerSlider(startX, curY, sliderW, sliderH,
-                "Velocidad de Ataque", currentAttack, 0.10F, 1.0F, "%", val -> this.currentAttack = val);
+                Component.translatable("tenseicraft.gui.power.slider.atk_speed").getString(), currentAttack, 0.10F, 1.0F, "%", val -> this.currentAttack = val);
         this.addRenderableWidget(attackSlider);
 
         curY += 30;
         jumpSlider = new PowerSlider(startX, curY, sliderW, sliderH,
-                "Altura de Salto", currentJump, 0.00F, 1.0F, "%", val -> this.currentJump = val);
+                Component.translatable("tenseicraft.gui.power.slider.jump_height").getString(), currentJump, 0.00F, 1.0F, "%", val -> this.currentJump = val);
         this.addRenderableWidget(jumpSlider);
 
         int presetY = topPos + 178;
-        this.addRenderableWidget(Button.builder(Component.literal("§a⚡ 100% Máximo"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.power.preset_max"), b -> {
             applyPreset(1.0F, 1.0F, 1.0F, 1.0F);
         }).bounds(leftPos + 20, presetY, 150, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("§b🏙 Modo Ciudad / Sigilo"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.power.preset_city"), b -> {
             applyPreset(0.15F, 0.55F, 0.50F, 0.20F);
         }).bounds(leftPos + 180, presetY, 150, 18).build());
 
         int bottomY = topPos + GUI_HEIGHT - 28;
         int saveW = (this.parentScreen != null) ? 200 : 310;
-        this.addRenderableWidget(Button.builder(Component.literal("§a✔ Guardar y Aplicar"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.power.save_apply"), b -> {
             saveAndApply();
             if (this.parentScreen != null && this.minecraft != null) {
                 this.minecraft.setScreen(this.parentScreen);
@@ -105,7 +105,7 @@ public class PowerControlScreen extends Screen {
         }).bounds(leftPos + 20, bottomY, saveW, 18).build());
 
         if (this.parentScreen != null) {
-            this.addRenderableWidget(Button.builder(Component.literal("§cVolver"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.back_btn"), b -> {
                 if (this.minecraft != null) {
                     this.minecraft.setScreen(this.parentScreen);
                 }
@@ -157,8 +157,8 @@ public class PowerControlScreen extends Screen {
         guiGraphics.fill(0, 0, this.width, this.height, 0xB8080A12);
         RpgUiHelper.drawPanelFrame(guiGraphics, leftPos, topPos, GUI_WIDTH, GUI_HEIGHT);
 
-        guiGraphics.drawString(font, "§6⚡ Control y Regulación de Poder", leftPos + 14, topPos + 31, 0xFFFFFFFF, true);
-        guiGraphics.drawString(font, "§7Suprime o libera tu energía física y aura.", leftPos + 14, topPos + 42, 0xFFAAAAAA, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.power.header"), leftPos + 14, topPos + 31, 0xFFFFFFFF, true);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.power.subtitle"), leftPos + 14, topPos + 42, 0xFFAAAAAA, false);
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }

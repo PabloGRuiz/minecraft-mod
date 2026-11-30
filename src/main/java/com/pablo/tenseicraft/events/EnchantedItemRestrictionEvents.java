@@ -71,7 +71,7 @@ public class EnchantedItemRestrictionEvents {
             event.setCanceled(true);
 
             player.displayClientMessage(
-                    Component.literal("§5§k??? §c¡El encantamiento rechaza tu mano sin [Afinidad Mágica]! §5§k???")
+                    Component.translatable("tenseicraft.enchant_restrict.weapon")
                             .withStyle(ChatFormatting.RED),
                     true
             );
@@ -109,7 +109,7 @@ public class EnchantedItemRestrictionEvents {
             event.setCanceled(true);
 
             player.displayClientMessage(
-                    Component.literal("§5§k??? §cNo puedes canalizar una herramienta encantada sin [Afinidad Mágica]. §5§k???")
+                    Component.translatable("tenseicraft.enchant_restrict.tool")
                             .withStyle(ChatFormatting.RED),
                     true
             );
@@ -128,7 +128,7 @@ public class EnchantedItemRestrictionEvents {
             event.setCancellationResult(InteractionResult.FAIL);
 
             player.displayClientMessage(
-                    Component.literal("§5§k??? §cLas runas mágicas están selladas para ti sin [Afinidad Mágica]. §5§k???")
+                    Component.translatable("tenseicraft.enchant_restrict.use")
                             .withStyle(ChatFormatting.RED),
                     true
             );
@@ -166,7 +166,7 @@ public class EnchantedItemRestrictionEvents {
                 }
 
                 player.displayClientMessage(
-                        Component.literal("§5§k??? §c¡Tu cuerpo no puede soportar el flujo arcano de esta armadura sin [Afinidad Mágica]! §5§k???")
+                        Component.translatable("tenseicraft.enchant_restrict.armor")
                                 .withStyle(ChatFormatting.RED),
                         true
                 );

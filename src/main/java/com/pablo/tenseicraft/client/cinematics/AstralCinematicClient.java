@@ -168,13 +168,13 @@ public class AstralCinematicClient {
 
         // Título etéreo en la barra superior
         if (currentTick >= 20 && currentTick <= totalTicks - 5) {
-            String titleText = "✦ ESPACIO ASTRAL: AUDIENCIA DIVINA ✦";
-            String subText = isAscendingToB
-                    ? "« Elige a tu Guardián Espiritual interactuando con su estatua sagrada »"
-                    : "« El tiempo se detiene en presencia de las deidades ancestrales »";
+            Component titleComp = Component.translatable("tenseicraft.cinematic.astral.title");
+            Component subComp = Component.translatable(isAscendingToB
+                    ? "tenseicraft.cinematic.astral.sub_guardian"
+                    : "tenseicraft.cinematic.astral.sub_deities");
 
-            int titleW = font.width(titleText);
-            int subW = font.width(subText);
+            int titleW = font.width(titleComp);
+            int subW = font.width(subComp);
 
             int titleX = (screenW - titleW) / 2;
             int subX = (screenW - subW) / 2;
@@ -182,8 +182,8 @@ public class AstralCinematicClient {
             int titleY = Math.max(6, (iBarH - 24) / 2);
             int subY = titleY + 13;
 
-            g.drawString(font, Component.literal(titleText), titleX, titleY, 0xFFE5C0FF, true);
-            g.drawString(font, Component.literal(subText), subX, subY, 0xFFD0D0D0, true);
+            g.drawString(font, titleComp, titleX, titleY, 0xFFE5C0FF, true);
+            g.drawString(font, subComp, subX, subY, 0xFFD0D0D0, true);
         }
     }
 }

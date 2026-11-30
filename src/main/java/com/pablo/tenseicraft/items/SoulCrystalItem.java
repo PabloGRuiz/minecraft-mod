@@ -71,12 +71,8 @@ public class SoulCrystalItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         // Insignia de Grado
-        Component tierBadge = switch (tier) {
-            case LESSER -> Component.literal("[Grado I: Alma Menor]").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
-            case RESONANT -> Component.literal("[Grado II: Alma Resonante]").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
-            case RADIANT -> Component.literal("[Grado III: Alma Radiante]").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-            case PRIMORDIAL -> Component.literal("[Grado IV: Alma Primordial]").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-        };
+        Component tierBadge = Component.translatable("item.tenseicraft.soul_crystal.tier." + tier.getKey())
+                .withStyle(tier.getColor(), ChatFormatting.BOLD);
         tooltipComponents.add(tierBadge);
 
         // Descripción de Lore
@@ -86,9 +82,9 @@ public class SoulCrystalItem extends Item {
         tooltipComponents.add(Component.empty());
 
         // Propósito / Lore del Gremio
-        tooltipComponents.add(Component.literal("✦ Material de Reforja del Gremio").withStyle(ChatFormatting.DARK_AQUA));
-        tooltipComponents.add(Component.literal("  Permite al ingenio humano forjar equipo").withStyle(ChatFormatting.DARK_GRAY));
-        tooltipComponents.add(Component.literal("  capaz de rivalizar con entidades espirituales.").withStyle(ChatFormatting.DARK_GRAY));
+        tooltipComponents.add(Component.translatable("item.tenseicraft.soul_crystal.purpose_title").withStyle(ChatFormatting.DARK_AQUA));
+        tooltipComponents.add(Component.translatable("item.tenseicraft.soul_crystal.purpose_1").withStyle(ChatFormatting.DARK_GRAY));
+        tooltipComponents.add(Component.translatable("item.tenseicraft.soul_crystal.purpose_2").withStyle(ChatFormatting.DARK_GRAY));
 
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }

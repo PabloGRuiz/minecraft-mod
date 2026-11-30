@@ -51,7 +51,7 @@ public record PartyActionPayload(int actionType, String targetData) implements C
                     if (target != null) {
                         PartyManager.invitePlayer(player, target);
                     } else {
-                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§cJugador '" + payload.targetData() + "' no encontrado o desconectado."));
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("tenseicraft.party.player_not_found", payload.targetData()));
                     }
                 }
                 case ACTION_ACCEPT -> PartyManager.acceptInvite(player);

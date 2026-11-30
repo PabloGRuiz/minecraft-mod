@@ -144,11 +144,11 @@ public class AbyssPortalBlock extends Block {
 
         // Títulos de alerta en pantalla
         player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§c§l✦ ¡EL VACÍO TE RECHAZA! ✦")));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("§7Requiere el efecto de Inmunidad Abisal de Alice.")));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.abyss.void_rejection.title")));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.abyss.void_rejection.subtitle")));
 
-        player.sendSystemMessage(Component.literal("§c[Abismo] §7La fuerza de repulsión del Vacío te ha expulsado violentamente."));
-        player.sendSystemMessage(Component.literal("§7Habla con §dAlice §7en el Gremio para que te otorgue su §bInmunidad al Rechazo Abisal (20 min)§7."));
+        player.sendSystemMessage(Component.translatable("tenseicraft.abyss.void_rejection.chat1"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.abyss.void_rejection.chat2"));
     }
 
     @Override

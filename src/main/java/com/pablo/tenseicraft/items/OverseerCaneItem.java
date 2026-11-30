@@ -67,7 +67,7 @@ public class OverseerCaneItem extends Item {
 
     public static ItemStack createCaneForWorker(TownswomanNpcEntity worker, boolean isEditMode) {
         ItemStack stack = new ItemStack(ModItems.OVERSEER_CANE.get());
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§6Bastón del Patrón (" + worker.getName().getString() + ")"));
+        stack.set(DataComponents.CUSTOM_NAME, Component.translatable("item.tenseicraft.overseer_cane.named", worker.getName()));
 
         CompoundTag tag = new CompoundTag();
         tag.putString(TAG_WORKER_UUID, worker.getUUID().toString());
@@ -183,7 +183,7 @@ public class OverseerCaneItem extends Item {
             tag.putBoolean(TAG_HAS_DEP, true);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-            serverPlayer.sendSystemMessage(Component.literal("§a[Bastón del Patrón] §fCofre de Depósito asignado en §e" + clickedPos.toShortString() + "§a.").withStyle(ChatFormatting.GREEN));
+            serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.deposit_assigned", clickedPos.toShortString()).withStyle(ChatFormatting.GREEN));
             level.playSound(null, clickedPos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.9F, 1.2F);
             checkAndCompleteSetup(serverPlayer, stack, tag);
             return InteractionResult.SUCCESS;
@@ -197,7 +197,7 @@ public class OverseerCaneItem extends Item {
             tag.putBoolean(TAG_HAS_BED, true);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-            serverPlayer.sendSystemMessage(Component.literal("§a[Bastón del Patrón] §fCama de descanso asignada en §e" + clickedPos.toShortString() + "§a.").withStyle(ChatFormatting.GREEN));
+            serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.bed_assigned", clickedPos.toShortString()).withStyle(ChatFormatting.GREEN));
             level.playSound(null, clickedPos, SoundEvents.VILLAGER_WORK_CLERIC, SoundSource.BLOCKS, 0.9F, 1.0F);
             checkAndCompleteSetup(serverPlayer, stack, tag);
             return InteractionResult.SUCCESS;
@@ -215,7 +215,7 @@ public class OverseerCaneItem extends Item {
             tag.putBoolean(TAG_HAS_AREA, true);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-            serverPlayer.sendSystemMessage(Component.literal("§b[Bastón del Patrón] §a¡Nuevo centro fijado en §e" + clickedPos.toShortString() + "§a! §7(Radio: " + currentRadius + "). Clic Der. para expandir, Clic Izq. para reducir.").withStyle(ChatFormatting.AQUA));
+            serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.center_reset", clickedPos.toShortString(), currentRadius).withStyle(ChatFormatting.AQUA));
             spawnPerimeterParticles((ServerLevel) level, clickedPos, currentRadius);
             level.playSound(null, clickedPos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.4F);
             checkAndCompleteSetup(serverPlayer, stack, tag);
@@ -233,7 +233,7 @@ public class OverseerCaneItem extends Item {
             tag.putBoolean(TAG_HAS_AREA, true);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-            serverPlayer.sendSystemMessage(Component.literal("§b[Bastón del Patrón] §fCentro del área de tala fijado en §e" + clickedPos.toShortString() + " §7(Radio: 6). Clic para expandir, Shift+Clic para mover centro.").withStyle(ChatFormatting.AQUA));
+            serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.center_set", clickedPos.toShortString()).withStyle(ChatFormatting.AQUA));
             spawnPerimeterParticles((ServerLevel) level, clickedPos, 6);
             level.playSound(null, clickedPos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.3F);
         } else {
@@ -242,7 +242,7 @@ public class OverseerCaneItem extends Item {
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
             BlockPos center = new BlockPos(tag.getInt(TAG_CENTER_X), tag.getInt(TAG_CENTER_Y), tag.getInt(TAG_CENTER_Z));
-            serverPlayer.sendSystemMessage(Component.literal("§b[Bastón del Patrón] §fÁrea de tala expandida a radio: §e" + newRadius + " bloques§f.").withStyle(ChatFormatting.AQUA));
+            serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.area_expanded", newRadius).withStyle(ChatFormatting.AQUA));
             spawnPerimeterParticles((ServerLevel) level, center, newRadius);
             level.playSound(null, clickedPos, SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.PLAYERS, 0.8F, 1.4F);
         }
@@ -272,7 +272,7 @@ public class OverseerCaneItem extends Item {
             tag.putBoolean(TAG_HAS_FOOD, true);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-            player.sendSystemMessage(Component.literal("§a[Bastón del Patrón] §fCofre de Comida / Suministros asignado en §e" + clickedPos.toShortString() + "§a.").withStyle(ChatFormatting.GREEN));
+            player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.food_assigned", clickedPos.toShortString()).withStyle(ChatFormatting.GREEN));
             level.playSound(null, clickedPos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.9F, 1.2F);
             checkAndCompleteSetup(player, stack, tag);
             return;
@@ -286,7 +286,7 @@ public class OverseerCaneItem extends Item {
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
             BlockPos center = new BlockPos(tag.getInt(TAG_CENTER_X), tag.getInt(TAG_CENTER_Y), tag.getInt(TAG_CENTER_Z));
-            player.sendSystemMessage(Component.literal("§e[Bastón del Patrón] §fÁrea de tala reducida a radio: §6" + newRadius + " bloques§f.").withStyle(ChatFormatting.YELLOW));
+            player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.area_shrunk", newRadius).withStyle(ChatFormatting.YELLOW));
             spawnPerimeterParticles(level, center, newRadius);
             level.playSound(null, clickedPos, SoundEvents.NOTE_BLOCK_SNARE.value(), SoundSource.PLAYERS, 0.8F, 0.8F);
             checkAndCompleteSetup(player, stack, tag);
@@ -364,10 +364,10 @@ public class OverseerCaneItem extends Item {
                         SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
 
                 player.sendSystemMessage(Component.literal("§6§l========================================"));
-                player.sendSystemMessage(Component.literal("§a§l✔ ¡CONFIGURACIÓN DE TRABAJADOR COMPLETADA!"));
-                player.sendSystemMessage(Component.literal("§f" + worker.getName().getString() + " §eha comenzado sus labores como §6Leñadora§e."));
-                player.sendSystemMessage(Component.literal("§7El bastón ha cumplido su función y ha desaparecido."));
-                player.sendSystemMessage(Component.literal("§7(Habla con ella y selecciona 'Editar Trabajo' si deseas reconfigurarla)."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.setup_complete.title"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.setup_complete.worker_started", worker.getName()));
+                player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.setup_complete.consumed"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.setup_complete.reconfigure_hint"));
                 player.sendSystemMessage(Component.literal("§6§l========================================"));
             }
         }
@@ -384,17 +384,17 @@ public class OverseerCaneItem extends Item {
 
     public static void sendSetupGuide(ServerPlayer player) {
         player.sendSystemMessage(Component.literal("§6§l========================================"));
-        player.sendSystemMessage(Component.literal("§6§l    BASTÓN DEL PATRÓN - GUÍA DE INICIO"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.title"));
         player.sendSystemMessage(Component.literal("§6§l========================================"));
-        player.sendSystemMessage(Component.literal("§e¡Tu trabajadora ha llegado a la base! Usa el bastón en mano:"));
-        player.sendSystemMessage(Component.literal("§b1. Clic Derecho en Suelo: §fFija centro o expande el área (+2 radio)."));
-        player.sendSystemMessage(Component.literal("§b2. Shift + Clic Derecho en Suelo: §fCambia el centro del área al bloque seleccionado."));
-        player.sendSystemMessage(Component.literal("§b3. Clic Izquierdo en Suelo: §fReduce el radio del área (-2 radio)."));
-        player.sendSystemMessage(Component.literal("§b4. Shift + Clic Derecho en Cofre: §fAsigna el cofre de depósito (donde guardará la madera)."));
-        player.sendSystemMessage(Component.literal("§b5. Shift + Clic Izquierdo en Cofre: §fAsigna el cofre de comida / suministros."));
-        player.sendSystemMessage(Component.literal("§b6. Clic Derecho en Cama: §fAsigna su cama para descansar por la noche."));
-        player.sendSystemMessage(Component.literal("§a¡Al completar las 4 tareas, el bastón desaparecerá y comenzará a trabajar!"));
-        player.sendSystemMessage(Component.literal("§7(También puedes hacer Clic Derecho sobre la aldeana con el bastón para confirmar)."));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.intro"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.step1"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.step2"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.step3"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.step4"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.step5"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.step6"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.outro"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.overseer_cane.guide.tip"));
         player.sendSystemMessage(Component.literal("§6§l========================================"));
     }
 
@@ -405,12 +405,12 @@ public class OverseerCaneItem extends Item {
 
         String workerName = tag.getString(TAG_WORKER_NAME);
         if (!workerName.isEmpty()) {
-            tooltip.add(Component.literal("§7Vinculado a: §e" + workerName));
+            tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.linked_to", workerName));
         }
 
         boolean isEdit = tag.getBoolean(TAG_IS_EDIT);
         if (isEdit) {
-            tooltip.add(Component.literal("§6[Modo Edición]: §eReasignando tareas..."));
+            tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.edit_mode"));
         }
 
         boolean hasArea = tag.getBoolean(TAG_HAS_AREA);
@@ -418,16 +418,24 @@ public class OverseerCaneItem extends Item {
         boolean hasFood = tag.getBoolean(TAG_HAS_FOOD);
         boolean hasBed = tag.getBoolean(TAG_HAS_BED);
 
-        tooltip.add(Component.literal("§e--- Tareas de Asignación ---"));
-        tooltip.add(Component.literal((hasArea ? "§a[✔] " : "§c[✘] ") + "§fÁrea de Trabajo: " + (hasArea ? "§bRadio " + tag.getInt(TAG_RADIUS) : "§7Sin definir (Shift+Clic Der: mover centro)")));
-        tooltip.add(Component.literal((hasDep ? "§a[✔] " : "§c[✘] ") + "§fCofre de Depósito: " + (hasDep ? "§eAsignado" : "§7Shift+Clic Der en Cofre")));
-        tooltip.add(Component.literal((hasFood ? "§a[✔] " : "§c[✘] ") + "§fCofre de Comida: " + (hasFood ? "§eAsignado" : "§7Shift+Clic Izq en Cofre")));
-        tooltip.add(Component.literal((hasBed ? "§a[✔] " : "§c[✘] ") + "§fCama de Descanso: " + (hasBed ? "§eAsignada" : "§7Clic Der en Cama")));
+        tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.tasks_header"));
+        tooltip.add(hasArea
+                ? Component.translatable("tenseicraft.overseer_cane.tooltip.area_done", tag.getInt(TAG_RADIUS))
+                : Component.translatable("tenseicraft.overseer_cane.tooltip.area_pending"));
+        tooltip.add(Component.translatable(hasDep
+                ? "tenseicraft.overseer_cane.tooltip.deposit_done"
+                : "tenseicraft.overseer_cane.tooltip.deposit_pending"));
+        tooltip.add(Component.translatable(hasFood
+                ? "tenseicraft.overseer_cane.tooltip.food_done"
+                : "tenseicraft.overseer_cane.tooltip.food_pending"));
+        tooltip.add(Component.translatable(hasBed
+                ? "tenseicraft.overseer_cane.tooltip.bed_done"
+                : "tenseicraft.overseer_cane.tooltip.bed_pending"));
 
-        tooltip.add(Component.literal("§e--- Controles ---"));
-        tooltip.add(Component.literal("§f• Shift + Clic Der. en Suelo: §bFijar Nuevo Centro"));
-        tooltip.add(Component.literal("§f• Clic Der. en Suelo: §7Expandir radio (+2)"));
-        tooltip.add(Component.literal("§f• Clic Izq. en Suelo: §7Reducir radio (-2)"));
-        tooltip.add(Component.literal("§f• Clic Der. en Aldeana: §aGuardar / Confirmar"));
+        tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.controls_header"));
+        tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.ctrl_center"));
+        tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.ctrl_expand"));
+        tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.ctrl_shrink"));
+        tooltip.add(Component.translatable("tenseicraft.overseer_cane.tooltip.ctrl_confirm"));
     }
 }

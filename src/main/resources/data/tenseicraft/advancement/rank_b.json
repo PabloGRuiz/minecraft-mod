@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:first_ascension",
     "display":  {
                     "description":  {
-                                        "text":  "Asciende hasta el Rango B, ganándote el respeto del reino y desbloqueando misiones de alto riesgo."
+                                        "translate":  "advancement.tenseicraft.rank_b.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Aventurero Veterano"
+                                  "translate":  "advancement.tenseicraft.rank_b.title"
                               },
                     "frame":  "goal"
                 },

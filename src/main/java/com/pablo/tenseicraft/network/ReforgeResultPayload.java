@@ -36,11 +36,12 @@ public record ReforgeResultPayload(
     public static void handle(ReforgeResultPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist.isClient()) {
+                String summary = OpenNpcDialoguePayload.ClientHandler.translateEncoded(payload.resultSummary());
                 com.pablo.tenseicraft.client.gui.ReforgeClientHandler.onReforgeResult(
                         payload.success(),
                         payload.winChancePct(),
                         payload.finalAngleDeg(),
-                        payload.resultSummary()
+                        summary
                 );
             }
         });

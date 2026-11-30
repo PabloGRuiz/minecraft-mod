@@ -81,11 +81,16 @@ public class TownswomanNpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_SKIN_VARIANT =
             SynchedEntityData.defineId(TownswomanNpcEntity.class, EntityDataSerializers.INT);
 
-    public static final int TOTAL_VARIANTS = 3;
+    public static final int TOTAL_VARIANTS = 7;
 
     private static final String[] FEMALE_NAMES = {
             "Elena", "Rosalía", "Lyra", "Celia", "Evelyn",
             "Maeve", "Beatriz", "Yvaine", "Clara", "Aria", "Silvia", "Gwendolyn"
+    };
+
+    private static final String[] MALE_NAMES = {
+            "Leo", "Lucas", "Mateo", "Hugo", "Alden", "Dante",
+            "Finn", "Noel", "Kael", "Gael", "Ren", "Tomás"
     };
 
     private long lastGiftDay = -1;
@@ -313,14 +318,18 @@ public class TownswomanNpcEntity extends PathfinderMob {
         }
     }
 
-    public String getVassalRankName() {
+    public Component getVassalRankComponent() {
         return switch (this.vassalRank) {
-            case 4 -> "Rango S (Pilar de la Fortaleza)";
-            case 3 -> "Rango A (Guardiana de Élite)";
-            case 2 -> "Rango B (Vasalla Fiel)";
-            case 1 -> "Rango C (Subordinada Consagrada)";
-            default -> "Civil";
+            case 4 -> Component.translatable("tenseicraft.npc.townswoman.vassal_rank.4");
+            case 3 -> Component.translatable("tenseicraft.npc.townswoman.vassal_rank.3");
+            case 2 -> Component.translatable("tenseicraft.npc.townswoman.vassal_rank.2");
+            case 1 -> Component.translatable("tenseicraft.npc.townswoman.vassal_rank.1");
+            default -> Component.translatable("tenseicraft.npc.townswoman.vassal_rank.0");
         };
+    }
+
+    public String getVassalRankName() {
+        return getVassalRankComponent().getString();
     }
 
     public void applyRankAttributes() {
@@ -382,13 +391,13 @@ public class TownswomanNpcEntity extends PathfinderMob {
         if (!isDevoted) {
             this.setCustomName(Component.literal("§e" + this.rawName));
         } else {
-            String title = switch (vassalRank) {
-                case 4 -> "§6★ [Rango S] §e";
-                case 3 -> "§d★ [Rango A] §e";
-                case 2 -> "§b[Rango B] §e";
-                default -> "§a[Rango C] §e";
+            String key = switch (vassalRank) {
+                case 4 -> "tenseicraft.npc.townswoman.name.rank_s";
+                case 3 -> "tenseicraft.npc.townswoman.name.rank_a";
+                case 2 -> "tenseicraft.npc.townswoman.name.rank_b";
+                default -> "tenseicraft.npc.townswoman.name.rank_c";
             };
-            this.setCustomName(Component.literal(title + this.rawName + (vassalRank == 4 ? " §6★" : "")));
+            this.setCustomName(Component.translatable(key, this.rawName));
         }
         this.setCustomNameVisible(true);
     }
@@ -494,6 +503,13 @@ public class TownswomanNpcEntity extends PathfinderMob {
     }
 
     public void dismissWorkerContract(@Nullable Player player, String reason) {
+        Component reasonComp = "despido voluntario".equals(reason)
+                ? Component.translatable("tenseicraft.worker.dismiss_reason.voluntary")
+                : Component.literal(reason);
+        dismissWorkerContract(player, reasonComp);
+    }
+
+    public void dismissWorkerContract(@Nullable Player player, Component reason) {
         this.hiredOwnerUuid = null;
         this.workerStatus = WorkerStatus.CIVILIAN;
         this.workRole = WorkRole.NONE;
@@ -504,7 +520,7 @@ public class TownswomanNpcEntity extends PathfinderMob {
         this.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, ItemStack.EMPTY);
 
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[Trabajadora] El contrato con " + this.getName().getString() + " ha sido cancelado (" + reason + ").").withStyle(ChatFormatting.RED));
+            serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.worker.contract_dismissed", this.getName(), reason).withStyle(ChatFormatting.RED));
         }
     }
 
@@ -584,7 +600,7 @@ public class TownswomanNpcEntity extends PathfinderMob {
                 public ItemStack getItem(int slot) {
                     if (slot < 3) return workerInventory.getItem(slot);
                     ItemStack locked = new ItemStack(Blocks.GRAY_STAINED_GLASS_PANE);
-                    locked.set(DataComponents.CUSTOM_NAME, Component.literal("§8[Ranura Bloqueada]").withStyle(ChatFormatting.GRAY));
+                    locked.set(DataComponents.CUSTOM_NAME, Component.translatable("tenseicraft.worker.slot_locked").withStyle(ChatFormatting.GRAY));
                     return locked;
                 }
 
@@ -632,7 +648,7 @@ public class TownswomanNpcEntity extends PathfinderMob {
                     displayContainer,
                     1
             );
-        }, Component.literal(this.getName().getString() + " §7(Ranura 1: Hacha | 2 y 3: Carga)")));
+        }, Component.translatable("tenseicraft.worker.inventory_title", this.getName())));
     }
 
     @Override
@@ -640,10 +656,13 @@ public class TownswomanNpcEntity extends PathfinderMob {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         RandomSource random = level.getRandom();
 
-        setSkinVariant(random.nextInt(TOTAL_VARIANTS));
+        int variant = random.nextInt(TOTAL_VARIANTS);
+        setSkinVariant(variant);
 
         if (!this.hasCustomName()) {
-            String randomName = FEMALE_NAMES[random.nextInt(FEMALE_NAMES.length)];
+            String randomName = (variant < 3)
+                    ? FEMALE_NAMES[random.nextInt(FEMALE_NAMES.length)]
+                    : MALE_NAMES[random.nextInt(MALE_NAMES.length)];
             this.rawName = randomName;
             updateCustomNameWithRank();
         } else {
@@ -668,18 +687,18 @@ public class TownswomanNpcEntity extends PathfinderMob {
                 return InteractionResult.SUCCESS;
             }
 
-            String villagerName = this.hasCustomName() ? this.getCustomName().getString() : "Aldeana";
+            String villagerName = this.hasCustomName() ? this.getCustomName().getString() : Component.translatable("entity.tenseicraft.townswoman_npc").getString();
             int affinity = getAffinity(player);
 
             String greeting;
             if (this.isDevoted) {
-                greeting = "§6\"¡Mi amo! Es un absoluto honor recibiros. La fortaleza prospera bajo vuestro liderazgo. ¿En qué puedo serviros hoy?\"";
+                greeting = Component.translatable("tenseicraft.npc.townswoman.greeting.devoted").getString();
             } else if (this.workerStatus == WorkerStatus.ESCORTING) {
-                greeting = "§a\"Te sigo el paso. Avísame en cuanto lleguemos a tu base para comenzar a trabajar.\"";
+                greeting = Component.translatable("tenseicraft.npc.townswoman.greeting.escorting").getString();
             } else if (this.workerStatus == WorkerStatus.WAITING_SETUP) {
-                greeting = "§b\"Estoy esperando que asignes el área y los cofres con el Bastón del Patrón para comenzar a trabajar.\"";
+                greeting = Component.translatable("tenseicraft.npc.townswoman.greeting.waiting_setup").getString();
             } else if (this.workerStatus == WorkerStatus.WORKING) {
-                greeting = "§6\"¡Saludos, jefe! Mis labores de leñadora van viento en popa. ¿Necesitas ajustar algo de mi trabajo?\"";
+                greeting = Component.translatable("tenseicraft.npc.townswoman.greeting.working").getString();
             } else {
                 greeting = NpcSocialManager.getGreeting(
                         "townswoman", affinity, AdventurerRank.F, villagerName, player.getName().getString(),

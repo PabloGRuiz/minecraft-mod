@@ -43,7 +43,6 @@ public class ModCreativeTabs {
                         output.accept(ModItems.COLOSSAL_VOIDBORN_SPAWN_EGG.get());
                         output.accept(ModItems.ESCAPE_SCROLL.get());
                         output.accept(ModItems.ADVENTURER_CARD.get());
-                        output.accept(ModItems.SPIRITUAL_SPELLBOOK.get());
                         output.accept(ModItems.HIGH_EXPERIENCE_BOTTLE.get());
                         output.accept(ModItems.LESSER_SOUL_FRAGMENT.get());
                         output.accept(ModItems.RESONANT_SOUL_CRYSTAL.get());
@@ -65,6 +64,8 @@ public class ModCreativeTabs {
                         output.accept(ModItems.PRISMATIC_SWIFTNESS_POTION.get());
                         output.accept(ModItems.PRISMATIC_HEALING_POTION.get());
                         output.accept(ModItems.MEGU_SPAWN_EGG.get());
+                        output.accept(ModItems.ELDER_WIZARD_SPAWN_EGG.get());
+                        output.accept(ModItems.MAGIC_KNIGHT_MANTLE.get());
                         output.accept(com.pablo.tenseicraft.init.ModBlocks.MAGIC_ANVIL.get());
                     })
                     .build());

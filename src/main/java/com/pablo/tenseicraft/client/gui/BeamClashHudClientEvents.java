@@ -8,6 +8,7 @@ import com.pablo.tenseicraft.network.BeamClickSpamPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -100,9 +101,12 @@ public class BeamClashHudClientEvents {
         // 2. Pantalla de Desenlace (Aftermath)
         if (inAftermath && !inClash) {
             boolean won = BeamClashCameraClientEvents.isLocalWinner();
-            String resTitle = won ? "✦ ¡VICTORIA APLASTANTE! ✦" : "✦ ¡DEFENSA QUEBRADA! ✦";
-            String resSub = won ? "« Tu haz de energía ha pulverizado la defensa rival »"
-                    : "« Has sido superado por la energía espiritual enemiga... »";
+            String resTitle = won
+                    ? I18n.get("tenseicraft.hud.beam_clash.victory_title")
+                    : I18n.get("tenseicraft.hud.beam_clash.defeat_title");
+            String resSub = won
+                    ? I18n.get("tenseicraft.hud.beam_clash.victory_sub")
+                    : I18n.get("tenseicraft.hud.beam_clash.defeat_sub");
 
             int titleColor = won ? 0xFFFFD700 : 0xFFFF3333;
             int subColor = won ? 0xFFFFFFA0 : 0xFFB0B0B0;
@@ -137,7 +141,7 @@ public class BeamClashHudClientEvents {
         int barY = Math.max(34, iBarH + 14);
 
         // Título cinematográfico en la parte superior
-        String clashTitle = "✦ CHOQUE DE PODERES ESPIRITUALES ✦";
+        String clashTitle = I18n.get("tenseicraft.hud.beam_clash.title");
         int titleW = font.width(clashTitle);
         g.drawString(font, clashTitle, (screenW - titleW) / 2, barY - 24, 0xFFFFD700, true);
 
@@ -168,12 +172,12 @@ public class BeamClashHudClientEvents {
         g.fill(barX + fillW - 4 + jitterX, barY, barX + fillW + 4 + jitterX, barY + barH, 0xFFFFFF55);
 
         // Nombres y Puntos de Ambos Combatientes
-        String leftLabel = "§b§lTÚ: §f" + (int) myScore + " pts";
+        String leftLabel = I18n.get("tenseicraft.hud.beam_clash.you_score", (int) myScore);
         g.drawString(font, leftLabel, barX, barY - 11, 0xFFFFFFFF, true);
 
         Entity opp = mc.level.getEntity(isA ? state.entityBId : state.entityAId);
-        String oppName = (opp != null) ? opp.getDisplayName().getString() : "Oponente";
-        String rightLabel = "§c§l" + oppName + ": §f" + (int) oppScore + " pts";
+        String oppName = (opp != null) ? opp.getDisplayName().getString() : I18n.get("tenseicraft.hud.beam_clash.opponent_fallback");
+        String rightLabel = I18n.get("tenseicraft.hud.beam_clash.opp_score", oppName, (int) oppScore);
         int rightW = font.width(rightLabel);
         g.drawString(font, rightLabel, barX + barW - rightW, barY - 11, 0xFFFFFFFF, true);
 
@@ -186,8 +190,8 @@ public class BeamClashHudClientEvents {
         // Multiplicador según Reserva de Maná
         float currentMana = Math.max(0.0F, IronsSpellsCompat.getIronsMana(mc.player));
         float multiplier = 1.0F + (currentMana / 100.0F);
-        String manaInfo = String.format(Locale.ROOT, "§7Reserva de Maná: §b%d §7| Multiplicador de Clic: §e§lx%.2f",
-                (int) currentMana, multiplier);
+        String manaInfo = I18n.get("tenseicraft.hud.beam_clash.mana_multiplier",
+                (int) currentMana, String.format(Locale.ROOT, "%.2f", multiplier));
         int manaW = font.width(manaInfo);
         g.drawString(font, manaInfo, (screenW - manaW) / 2, barY + barH + 6, 0xFFFFFFFF, true);
 
@@ -196,13 +200,13 @@ public class BeamClashHudClientEvents {
             float warmupSecs = state.warmupRemainingTicks / 20.0F;
             float pulse = (Mth.sin(gameTime * 0.6F) + 1.0F) * 0.5F;
             int prepColor = (pulse > 0.5F) ? 0xFFFFAA00 : 0xFFFF5555;
-            String prepPrompt = String.format(Locale.ROOT, "⚡ ¡COLISIÓN INMINENTE! PREPÁRATE (%.1fs) ⚡", warmupSecs);
+            String prepPrompt = I18n.get("tenseicraft.hud.beam_clash.prepare", String.format(Locale.ROOT, "%.1f", warmupSecs));
             int prepW = font.width(prepPrompt);
             g.drawString(font, prepPrompt, (screenW - prepW) / 2, barY + barH + 20, prepColor, true);
         } else {
             float pulse = (Mth.sin(gameTime * 0.5F) + 1.0F) * 0.5F;
             int promptColor = (pulse > 0.5F) ? 0xFFFF3333 : 0xFFFFCC00;
-            String prompt = "⚡ ¡SPAMEA CLIC IZQUIERDO! ⚡";
+            String prompt = I18n.get("tenseicraft.hud.beam_clash.spam_click");
             int promptW = font.width(prompt);
             g.drawString(font, prompt, (screenW - promptW) / 2, barY + barH + 20, promptColor, true);
         }

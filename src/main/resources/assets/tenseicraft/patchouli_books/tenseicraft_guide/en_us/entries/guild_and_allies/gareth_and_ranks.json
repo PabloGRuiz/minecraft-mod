@@ -1,16 +1,16 @@
 {
-  "name": "Gareth y Rangos",
+  "name": "Gareth & Ranks",
   "category": "tenseicraft:guild_and_allies",
   "icon": "tenseicraft:adventurer_card",
   "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "En las aldeas encontrarás a $(6)Gareth, el Maestro del Gremio$(0).$(br2)Habla con él para formalizar tu registro oficial. Recibirás tu $(l)Tarjeta de Aventurero$(0) personalizada y el rango inicial $(7)[Rango F]$(0).$(br2)Con la tarjeta en mano, haz clic derecho para consultar tus estadísticas y credencial oficial en cualquier momento."
+      "text": "In villages, you will find $(6)Gareth, the Guild Master$(0).$(br2)Speak with him to complete your official registration. You will receive your personalized $(l)Adventurer's Card$(0) and the starting rank $(7)[Rank F]$(0).$(br2)With the card in hand, right-click to check your stats and official credentials at any time."
     },
     {
       "type": "patchouli:text",
-      "text": "$(6)$(l)Escalafón del Gremio:$(0)$(br)$(7)• Rango F:$(0) Nivel 0 (Novato)$(br)$(a)• Rango E:$(0) Nivel 15$(br)$(e)• Rango D:$(0) Nivel 30$(br)$(b)• Rango C:$(0) Nivel 45$(br)$(d)• Rango B:$(0) Nivel 60$(br)$(5)• Rango A:$(0) Nivel 75$(br)$(6)• Rango S:$(0) Nivel 90 (Leyenda)$(br2)Al cumplir el nivel requerido, acude a Gareth para rendir tu examen y ascender."
+      "text": "$(6)$(l)Guild Rank Ladder:$(0)$(br)$(7)• Rank F:$(0) Level 0 (Novice)$(br)$(a)• Rank E:$(0) Level 15$(br)$(e)• Rank D:$(0) Level 30$(br)$(b)• Rank C:$(0) Level 45$(br)$(d)• Rank B:$(0) Level 60$(br)$(5)• Rank A:$(0) Level 75$(br)$(6)• Rank S:$(0) Level 90 (Legend)$(br2)Once you reach the required level, visit Gareth to take your exam and ascend."
     }
   ]
 }

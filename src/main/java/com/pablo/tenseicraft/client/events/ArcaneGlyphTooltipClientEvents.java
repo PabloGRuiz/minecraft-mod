@@ -73,7 +73,7 @@ public class ArcaneGlyphTooltipClientEvents {
         }
 
         // 3. Add decipher requirement warning in readable text
-        tooltips.add(1, Component.literal("§8[ §5ᔑꖎℸ ̣ §7Runas Arcanas Incomprensibles §5!¡⚍∷ §8]"));
-        tooltips.add(2, Component.literal("§c§oRequiere [Afinidad Mágica] para descifrar y canalizar este artefacto."));
+        tooltips.add(1, Component.translatable("tenseicraft.tooltip.arcane_seal.header"));
+        tooltips.add(2, Component.translatable("tenseicraft.tooltip.arcane_seal.req"));
     }
 }

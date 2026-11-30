@@ -130,9 +130,9 @@ public class ElementalBallSpell extends AbstractSpell {
         float power = (float) getSpellPower(spellLevel, caster);
         return List.of(
                 Component.translatable("ui.tenseicraft.technique_chant", "«Elementum Sphaera Iactus!»"),
-                Component.translatable("ui.tenseicraft.tier_info", "Principiante - Híbrido"),
-                Component.literal("§cDaño de Impacto: " + String.format(java.util.Locale.ROOT, "%.1f", power)),
-                Component.literal("§6Radio de Explosión: 3.5m")
+                Component.translatable("ui.tenseicraft.tier_info", Component.translatable("ui.tenseicraft.tier.beginner_hybrid")),
+                Component.translatable("ui.tenseicraft.spell_info.impact_damage", String.format(java.util.Locale.ROOT, "%.1f", power)),
+                Component.translatable("ui.tenseicraft.spell_info.explosion_radius", "3.5")
         );
     }
 }

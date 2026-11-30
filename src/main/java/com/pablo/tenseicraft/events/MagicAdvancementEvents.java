@@ -58,21 +58,21 @@ public class MagicAdvancementEvents {
         ModNetworking.sendSkillUnlocked(
                 player,
                 SKILL_ID,
-                "Afinidad Mágica",
-                "Habilidad Extra",
-                "Desbloquea los Cánticos Arcanos en Lengua Antigua y canalización de maná"
+                "tenseicraft.magic.skill.name",
+                "tenseicraft.magic.skill.category",
+                "tenseicraft.magic.skill.desc"
         );
 
         // Tensura Chat Announcement
         player.sendSystemMessage(Component.empty());
-        player.sendSystemMessage(Component.literal("§6« ANUNCIO DE LA VOZ DEL MUNDO »").withStyle(ChatFormatting.BOLD));
-        player.sendSystemMessage(Component.literal("§e«Condición cumplida: Primer encantamiento realizado. Se ha otorgado la Habilidad Extra: §d[Afinidad Mágica]§e.»"));
-        player.sendSystemMessage(Component.literal("§7«Efecto: Permite entonar cánticos en Lengua Antigua combinando palabras de poder con la mente y el habla (Alt Izq + 1, 2, 3).»"));
-        player.sendSystemMessage(Component.literal("§b«Cánticos iniciales descubiertos:»"));
-        player.sendSystemMessage(Component.literal("§6 • [Refuerzo Físico]: §fAlt Izq + §e1 -> 2 -> 3 §7(«Corpus Vigor Eruptio!») §8- §7Buffs de fuerza y resistencia."));
-        player.sendSystemMessage(Component.literal("§3 • [Potenciar Agilidad]: §fAlt Izq + §b1 -> 3 -> 1 §7(«Corpus Zephyrus Celeritas!») §8- §7Velocidad, salto y nado ágil."));
-        player.sendSystemMessage(Component.literal("§c • [Bola de Fuego]: §fAlt Izq + §62 -> 1 -> 3 §7(«Ignis Aether Eruptio!») §8- §7Proyectil ígneo destructivo."));
-        player.sendSystemMessage(Component.literal("§d • [Canalizar Magia]: §fAlt Izq + §b3 -> 1 -> 2 §7(«Anima Aether Fluctuo!») §8- §7Surge de espíritu y despertar de armas."));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.header").withStyle(ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.condition"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.effect"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.chants_header"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.chant_physical"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.chant_agility"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.chant_fireball"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.magic.votw.chant_channel"));
         player.sendSystemMessage(Component.empty());
     }
 }

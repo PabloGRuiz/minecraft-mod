@@ -127,7 +127,7 @@ public class BanditAmbushEvents {
                 if (killedYesterday >= 2) {
                     player.sendSystemMessage(Component.empty());
                     player.sendSystemMessage(
-                            Component.literal("§4§l[!] §cLos forajidos claman venganza de sangre por los §e" + killedYesterday + " camaradas §cque eliminaste ayer... Una partida de asalto te está dando caza.")
+                            Component.translatable("tenseicraft.ambush.revenge_warning", killedYesterday)
                                     .withStyle(ChatFormatting.RED)
                     );
                     player.sendSystemMessage(Component.empty());

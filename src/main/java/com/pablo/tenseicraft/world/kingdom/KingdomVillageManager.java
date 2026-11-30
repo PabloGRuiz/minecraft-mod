@@ -40,10 +40,7 @@ public class KingdomVillageManager {
             "Arroyo Dulce", "Cruz de Hierro", "Luz de Luna", "Bosquepuro"
     };
 
-    /**
-     * Obtiene el nombre del Reino basado en una cuadrícula de 1200x1200 bloques y la semilla del mundo.
-     */
-    public static String getKingdomName(Level level, BlockPos pos) {
+    public static Component getKingdomComponent(Level level, BlockPos pos) {
         long worldSeed = (level instanceof ServerLevel sl) ? sl.getSeed() : 42L;
         int regX = Math.floorDiv(pos.getX(), 1200);
         int regZ = Math.floorDiv(pos.getZ(), 1200);
@@ -52,14 +49,29 @@ public class KingdomVillageManager {
         int prefixIdx = (int) (Math.abs(hash) % KINGDOM_PREFIXES.length);
         int nameIdx = (int) (Math.abs(hash >> 8) % KINGDOM_NAMES.length);
 
-        return KINGDOM_PREFIXES[prefixIdx] + " " + KINGDOM_NAMES[nameIdx];
+        return Component.translatable("tenseicraft.kingdom.full_name",
+                Component.translatable("tenseicraft.kingdom.prefix." + prefixIdx),
+                Component.translatable("tenseicraft.kingdom.name." + nameIdx));
     }
 
     /**
-     * Obtiene el nombre de la Aldea si la posición está dentro de un asentamiento civil (aldeanos o gremio).
-     * Si no hay asentamiento, retorna null.
+     * Obtiene el nombre del Reino basado en una cuadrícula de 1200x1200 bloques y la semilla del mundo.
      */
-    public static String getVillageName(Level level, BlockPos pos) {
+    public static String getKingdomName(Level level, BlockPos pos) {
+        return getKingdomComponent(level, pos).getString();
+    }
+
+    public static Component getVillageComponent(Level level, BlockPos pos) {
+        if (level != null && level.dimension().equals(Level.OVERWORLD)) {
+            int dx = pos.getX() - com.pablo.tenseicraft.world.city.CapitalCityManager.CAPITAL_CENTER_X;
+            int dz = pos.getZ() - com.pablo.tenseicraft.world.city.CapitalCityManager.CAPITAL_CENTER_Z;
+            if (Math.abs(dx) <= com.pablo.tenseicraft.world.city.CapitalCityPieces.CITY_HALF_EXTENT
+                    && Math.abs(dz) <= com.pablo.tenseicraft.world.city.CapitalCityPieces.CITY_HALF_EXTENT) {
+                var district = com.pablo.tenseicraft.world.city.CityDistrict.fromWorldOffset(dx, dz);
+                return Component.translatable("tenseicraft.kingdom.capital_district", district.getDisplayNameComponent());
+            }
+        }
+
         BlockPos anchor = findSettlementAnchor(level, pos, 56.0);
         if (anchor == null) {
             return null;
@@ -73,18 +85,28 @@ public class KingdomVillageManager {
         int prefixIdx = (int) (Math.abs(hash) % VILLAGE_PREFIXES.length);
         int nameIdx = (int) (Math.abs(hash >> 8) % VILLAGE_NAMES.length);
 
-        String prefix = VILLAGE_PREFIXES[prefixIdx];
-        String name = VILLAGE_NAMES[nameIdx];
-        if (prefix.equals("Villa") || prefix.equals("Fuerte")) {
-            return prefix + " " + name;
-        }
-        return prefix + " " + name;
+        return Component.translatable("tenseicraft.village.full_name",
+                Component.translatable("tenseicraft.village.prefix." + prefixIdx),
+                Component.translatable("tenseicraft.village.name." + nameIdx));
+    }
+
+    /**
+     * Obtiene el nombre de la Aldea si la posición está dentro de un asentamiento civil (aldeanos o gremio).
+     * Si no hay asentamiento, retorna null.
+     */
+    public static String getVillageName(Level level, BlockPos pos) {
+        Component comp = getVillageComponent(level, pos);
+        return comp != null ? comp.getString() : null;
     }
 
     /**
      * Determina si la posición está cerca de un asentamiento civil (radio dado).
      */
     public static boolean isNearSettlement(Level level, BlockPos pos, double radius) {
+        if (level != null && level.dimension().equals(Level.OVERWORLD)
+                && com.pablo.tenseicraft.world.city.CapitalCityManager.isInsideInitialCapital(pos)) {
+            return true;
+        }
         return findSettlementAnchor(level, pos, radius) != null;
     }
 
@@ -134,12 +156,14 @@ public class KingdomVillageManager {
         BlockPos pos = player.blockPosition();
         Level level = player.level();
 
-        String kingdom = getKingdomName(level, pos);
-        String village = getVillageName(level, pos);
+        Component kingdomComp = getKingdomComponent(level, pos);
+        Component villageComp = getVillageComponent(level, pos);
+        String kingdom = kingdomComp.getString();
+        String village = (villageComp != null) ? villageComp.getString() : null;
 
         String fullLocation = (village != null)
                 ? village + " (" + kingdom + ")"
-                : "Tierras Salvajes (" + kingdom + ")";
+                : Component.translatable("tenseicraft.kingdom.wildlands", kingdom).getString();
 
         com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
         if (rpgData != null) {
@@ -148,8 +172,8 @@ public class KingdomVillageManager {
                 rpgData.setCurrentLocationName(fullLocation);
 
                 // Si entró a una aldea desde fuera u otra aldea, avisar en la Action Bar
-                if (village != null && (prevLoc == null || !prevLoc.startsWith(village))) {
-                    Component announcement = Component.literal("§6🏰 Has entrado en: §e" + village + " §7(" + kingdom + ")");
+                if (villageComp != null && village != null && (prevLoc == null || !prevLoc.startsWith(village))) {
+                    Component announcement = Component.translatable("tenseicraft.kingdom.entered_village", villageComp, kingdomComp);
                     player.displayClientMessage(announcement, true);
                     player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.7f, 1.0f);
                 }

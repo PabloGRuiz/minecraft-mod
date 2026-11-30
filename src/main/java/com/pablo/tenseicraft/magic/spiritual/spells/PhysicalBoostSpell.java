@@ -94,7 +94,7 @@ public class PhysicalBoostSpell extends AbstractSpell {
         int durationSec = 25 + spellLevel * 5;
         return List.of(
                 Component.translatable("ui.tenseicraft.technique_chant", "«Corpus Vigor Eruptio!»"),
-                Component.translatable("ui.tenseicraft.tier_info", "Principiante - Combatiente"),
+                Component.translatable("ui.tenseicraft.tier_info", Component.translatable("ui.tenseicraft.tier.beginner_combatant")),
                 Component.translatable("ui.tenseicraft.duration", durationSec)
         );
     }

@@ -170,8 +170,8 @@ public class ShadowStepSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         return List.of(
                 Component.translatable("tenseicraft.spiritual_sword.release.step"),
-                Component.literal("§7Tipo: §6Habilidad Despertada Innata"),
-                Component.literal("§bAlcance: §f12-14 Bloques (Parpadeo Tras Objetivo)")
+                Component.translatable("ui.tenseicraft.spell_info.innate_awakened_type"),
+                Component.translatable("ui.tenseicraft.spell_info.shadow_step_range")
         );
     }
 }

@@ -74,7 +74,7 @@ public class GuildMasterNpcEntity extends PathfinderMob {
 
         if (!this.hasCustomName()) {
             String name = GUILD_MASTER_NAMES[random.nextInt(GUILD_MASTER_NAMES.length)];
-            this.setCustomName(Component.literal("§6" + name + " §7- §eMaestro del Gremio"));
+            this.setCustomName(Component.translatable("tenseicraft.npc.guild_master.custom_name", name));
             this.setCustomNameVisible(true);
         }
         this.setPersistenceRequired();
@@ -96,11 +96,11 @@ public class GuildMasterNpcEntity extends PathfinderMob {
             int rep = data.getReputationScore();
             String masterName = this.getName().getString();
             GreekGod god = data.getPatronGod();
-            String godName = (god != null) ? god.getDisplayName() : "los Dioses";
+            Component godNameComp = (god != null) ? god.getDisplayNameComponent() : Component.translatable("tenseicraft.npc.guild_master.the_gods");
             String dialogue;
 
             if (rep < 0) {
-                dialogue = "¡Un criminal buscado! Aunque portes la mirada de " + godName + ", el Gremio de Aventureros no tolera forajidos en sus sedes. Márchate antes de que alerte a la guardia.";
+                dialogue = Component.translatable("tenseicraft.npc.guild_master.dialogue.wanted", godNameComp).getString();
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
                 if (this.level() instanceof ServerLevel sl) {
@@ -108,20 +108,20 @@ public class GuildMasterNpcEntity extends PathfinderMob {
                 }
             } else if (!data.isGuildRegistered()) {
                 if (data.hasDivineBlessingUnlocked() && god != null) {
-                    dialogue = "Saludos, viajero. Soy " + masterName + ", Maestro del Gremio. Percibo en tu espíritu la Bendición Divina de " + god.getDisplayName() + ". ¿Deseas inscribirte como Aventurero de Rango F? Recuerda que para progresar en los rangos deberás alcanzar cada Hito de Nivel para que tu Dios te otorgue la Ascensión en el Plano Astral.";
+                    dialogue = Component.translatable("tenseicraft.npc.guild_master.dialogue.unregistered_blessed", this.getName(), god.getDisplayNameComponent()).getString();
                 } else {
-                    dialogue = "Saludos, viajero. Soy " + masterName + ", Maestro del Gremio. En este mundo los Dioses observan desde el Plano Astral: abate a tu primer enemigo y duerme para recibir su Bendición y poder subir de nivel. ¿Deseas inscribirte formalmente como Aventurero de Rango F?";
+                    dialogue = Component.translatable("tenseicraft.npc.guild_master.dialogue.unregistered_unblessed", this.getName()).getString();
                 }
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.1F);
             } else {
                 AdventurerRank rank = data.getRank();
                 if (!data.hasDivineBlessingUnlocked()) {
-                    dialogue = "¡Bienvenido, Aventurero " + player.getName().getString() + " (Rango " + rank.getName() + ")! Aún no posees la Bendición de un Dios. Derrota a tu primer monstruo y ve a dormir para que un Dios te convoque al Espacio Astral y desbloquee tu subida de nivel.";
+                    dialogue = Component.translatable("tenseicraft.npc.guild_master.dialogue.registered_unblessed", player.getName(), rank.getName()).getString();
                 } else if (data.isAtMilestoneCap()) {
-                    dialogue = "¡Asombroso, " + player.getName().getString() + "! Has alcanzado el Hito de Nivel " + data.getCurrentMilestoneCap() + " de Rango " + rank.getName() + ". Como dicta la ley divina, ve a dormir a una cama: " + godName + " te convocará al Espacio Astral para felicitarte y otorgarte la Ascensión al siguiente rango.";
+                    dialogue = Component.translatable("tenseicraft.npc.guild_master.dialogue.registered_milestone", player.getName(), data.getCurrentMilestoneCap(), rank.getName(), godNameComp).getString();
                 } else {
-                    dialogue = "¡Bienvenido, " + player.getName().getString() + " (Rango " + rank.getName() + ", Bendecido por " + godName + ")! Para ascender de rango debes llegar al Hito de Nivel " + data.getCurrentMilestoneCap() + " (actual: Nivel " + data.getRpgLevel() + ") y dormir para que " + godName + " te otorgue la Ascensión en el Plano Astral.";
+                    dialogue = Component.translatable("tenseicraft.npc.guild_master.dialogue.registered_normal", player.getName(), rank.getName(), godNameComp, data.getCurrentMilestoneCap(), data.getRpgLevel(), godNameComp).getString();
                 }
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.2F);

@@ -144,7 +144,7 @@ public class VoidsteelSmeltingEvents {
 
                     if (player != null && level.getGameTime() % 60 == 0) {
                         player.displayClientMessage(
-                                Component.literal("§c⚠️ ¡Temperatura insuficiente! El Voidsteel requiere el calor de un Balde de Lava en un Alto Horno."),
+                                Component.translatable("tenseicraft.voidsteel.insufficient_heat"),
                                 true
                         );
                     }

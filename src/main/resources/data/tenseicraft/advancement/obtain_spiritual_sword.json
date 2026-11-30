@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:meet_alice",
     "display":  {
                     "description":  {
-                                        "text":  "Completa el encargo de purificar 5 monstruos de Rango D y recibe la Espada Espiritual virgen."
+                                        "translate":  "advancement.tenseicraft.obtain_spiritual_sword.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Temple Espiritual"
+                                  "translate":  "advancement.tenseicraft.obtain_spiritual_sword.title"
                               },
                     "frame":  "task"
                 },

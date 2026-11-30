@@ -170,7 +170,7 @@ public class AliceNpcEntity extends PathfinderMob {
             }
 
             if (this.level().getGameTime() >= this.escortExpiryGameTime) {
-                owner.sendSystemMessage(Component.literal("§5[Alice]: §d«Mi tiempo de asistencia espiritual ha concluido por hoy, " + owner.getName().getString() + ". ¡Fue un verdadero honor luchar a tu lado! Nos vemos en el campamento.»"));
+                owner.sendSystemMessage(Component.translatable("tenseicraft.npc.alice.escort_ended", owner.getName()));
                 stopEscort();
                 return;
             }
@@ -208,7 +208,7 @@ public class AliceNpcEntity extends PathfinderMob {
                         sl.sendParticles(ParticleTypes.ENCHANTED_HIT, owner.getX(), owner.getY() + 1.2, owner.getZ(), 30, 0.4, 0.5, 0.4, 0.1);
                         sl.playSound(null, owner.blockPosition(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.PLAYERS, 1.0F, 1.2F);
                     }
-                    owner.sendSystemMessage(Component.literal("§5[Alice]: §d«¡Técnica Espiritual N° 17: Fortificar Aliado!» §aTus músculos y tu alma se llenan de poder arcano."));
+                    owner.sendSystemMessage(Component.translatable("tenseicraft.npc.alice.fortify_ally"));
                 }
             }
 
@@ -226,7 +226,7 @@ public class AliceNpcEntity extends PathfinderMob {
                         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, owner.getX(), owner.getY() + 1.0, owner.getZ(), 20, 0.3, 0.5, 0.3, 0.1);
                         sl.playSound(null, owner.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.3F);
                     }
-                    owner.sendSystemMessage(Component.literal("§5[Alice]: §b«¡Aliento Espiritual! ¡Resiste, " + owner.getName().getString() + "! Recupera tus energías.»"));
+                    owner.sendSystemMessage(Component.translatable("tenseicraft.npc.alice.spiritual_breath", owner.getName()));
                 }
             }
 
@@ -276,7 +276,7 @@ public class AliceNpcEntity extends PathfinderMob {
                         serverLevel.playSound(null, this.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 1.0F, 1.2F);
                         for (Player p : serverLevel.players()) {
                             if (p.distanceToSqr(this) <= 1024.0) {
-                                p.sendSystemMessage(Component.literal("§5[✦] §7Alice ha partido hacia nuevas misiones de los Segadores Espirituales."));
+                                p.sendSystemMessage(Component.translatable("tenseicraft.npc.alice.departed"));
                             }
                         }
                     }
@@ -331,7 +331,7 @@ public class AliceNpcEntity extends PathfinderMob {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-        this.setCustomName(Component.literal("§dAlice §7- §5Ingeniera de los Segadores"));
+        this.setCustomName(Component.translatable("tenseicraft.npc.alice.custom_name"));
         this.setCustomNameVisible(true);
         this.setPersistenceRequired();
         this.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SWORD.get()));
@@ -363,24 +363,24 @@ public class AliceNpcEntity extends PathfinderMob {
 
             String dialogue;
             if (!data.isAliceQuestActive()) {
-                dialogue = "Saludos, aventurero. Soy Alice, ingeniera de la facción de los Segadores Espirituales. Nos encargamos de combatir a los agentes del mal en este mundo. Si deseas recibir nuestra Espada Espiritual oficial, primero debes demostrar tu temple eliminando a 5 monstruos de Rango D (Brujas, Hoglins, Ahogados con tridente...). ¿Aceptas la misión?";
+                dialogue = Component.translatable("tenseicraft.npc.alice.dialogue.start").getString();
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.2F);
             } else if (!data.isAliceQuestCompleted()) {
                 int killed = data.getAliceDMonstersKilled();
-                dialogue = "¿Cómo va tu purga de monstruos? Has eliminado a " + killed + "/5 monstruos de Rango D. Búscalos en ciénagas, el nether o en profundidades oceánicas.";
+                dialogue = Component.translatable("tenseicraft.npc.alice.dialogue.progress", killed).getString();
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.1F);
             } else if (!data.hasReceivedSpiritualSword()) {
-                dialogue = "¡Impresionante desempeño! Has eliminado a los 5 monstruos de Rango D. Cumplo con mi palabra: aquí tienes tu Espada Espiritual base y te enseñaré a Canalizar Magia. Recuerda que para despertar su Vínculo Maestro-Arma, primero debes asignarle un nombre en un yunque y luego canalizar tu magia teniendo al menos 200 de Maná.";
+                dialogue = Component.translatable("tenseicraft.npc.alice.dialogue.completed").getString();
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.NEUTRAL, 1.0F, 1.2F);
             } else if (data.getRank().getIndex() >= AdventurerRank.B.getIndex()) {
-                dialogue = "¡Atención, camarada de Rango B! Un miembro de los Segadores Espirituales se ha corrompido y se ha unido a un culto herético que busca resucitar a la extinta raza de los demonios. El traidor ha escapado hacia la oscura dimensión del Abismo. Si tú y tu grupo están listos, puedo abrir una brecha y transportarlos directamente allí para cazarlo y purificar su alma.";
+                dialogue = Component.translatable("tenseicraft.npc.alice.dialogue.cultist").getString();
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.2F);
             } else {
-                dialogue = "Recuerda, camarada: nombra tu Espada Espiritual en un yunque, acumula 200 unidades de Maná entrenando tu Espíritu, y empuña el arma para canalizar tu magia. Así forjarás el Vínculo Maestro-Arma oficial. ¡Alcanza el Rango B de aventurero para recibir la misión del Segador Corrupto!";
+                dialogue = Component.translatable("tenseicraft.npc.alice.dialogue.reminder").getString();
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.2F);
             }

@@ -44,7 +44,7 @@ public record RenameCompanionPayload(int entityId, String newName) implements Cu
 
                     player.serverLevel().playSound(null, adv.getX(), adv.getY(), adv.getZ(),
                             SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.2F);
-                    player.sendSystemMessage(Component.literal("§6[Hermandad] §fHas bautizado a tu fiel camarada como: §e" + cleanName + "§f. ¡Ahora es formalmente parte de tu linaje y familia!"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.social.rename.success", cleanName));
 
                     com.pablo.tenseicraft.advancements.ModAdvancements.award(player, com.pablo.tenseicraft.advancements.ModAdvancements.RENAME_COMRADE);
 
@@ -65,7 +65,7 @@ public record RenameCompanionPayload(int entityId, String newName) implements Cu
                             adv.isEternalComrade(),
                             adv.getStance().getId(),
                             adv.isReadyToAscend(),
-                            "§a\"¡Es un gran honor llevar el nombre de §6" + cleanName + "§a! Lo portaré con orgullo defendiendo nuestro honor familiar.\""
+                            OpenNpcDialoguePayload.encodeText("tenseicraft.dialogue.adventurer.renamed", cleanName)
                     ));
                 }
             }

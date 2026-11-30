@@ -1,16 +1,16 @@
 {
-  "name": "Atributos del Alma",
+  "name": "Soul Attributes",
   "category": "tenseicraft:getting_started",
   "icon": "minecraft:iron_sword",
   "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Al subir de nivel mediante combate y misiones, obtendrás $(6)Puntos de Atributo$(0) que puedes distribuir pulsando la tecla $(l)[R]$(0).$(br2)Existen 4 atributos fundamentales que definen el estilo y poder de tu personaje en combate."
+      "text": "As you level up through combat and quests, you will earn $(6)Attribute Points$(0) that you can allocate by pressing the $(l)[R]$(0) key.$(br2)There are 4 core attributes that define your character's fighting style and power."
     },
     {
       "type": "patchouli:text",
-      "text": "$(c)$(l)🛡 Fortaleza:$(0)$(br)Aumenta tu salud máxima (+2 HP por punto) y resistencia al daño físico.$(br2)$(b)$(l)🎯 Destreza:$(0)$(br)Incrementa tu velocidad de movimiento (+2%), agilidad y presteza en combate.$(br2)$(5)$(l)✨ Espíritu:$(0)$(br)Incrementa tu reserva máxima de maná y potencia el daño de tus hechizos.$(br2)$(a)$(l)🍀 Suerte:$(0)$(br)Aumenta la probabilidad de impacto crítico (+2%) y el botín al derrotar enemigos."
+      "text": "$(c)$(l)🛡 Fortitude:$(0)$(br)Increases your max health (+2 HP per point) and physical damage resistance.$(br2)$(b)$(l)🎯 Dexterity:$(0)$(br)Increases your movement speed (+2%), agility, and combat readiness.$(br2)$(5)$(l)✨ Spirit:$(0)$(br)Increases your max mana pool and boosts the damage of your spells.$(br2)$(a)$(l)🍀 Luck:$(0)$(br)Increases your critical hit chance (+2%) and loot drops when defeating enemies."
     }
   ]
 }

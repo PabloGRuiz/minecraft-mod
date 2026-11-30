@@ -51,7 +51,7 @@ public record SummonGuardianPayload() implements CustomPacketPayload {
 
             // 1. Verificar si tiene guardián seleccionado
             if (!data.hasChosenGuardian()) {
-                player.displayClientMessage(Component.literal("§cNo tienes ningún Guardián vinculado. Recibirás tu Guardián al alcanzar el Hito de Rango B en el Espacio Astral."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.guardian.none_bound"), true);
                 player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 1.0f);
                 return;
             }
@@ -70,7 +70,7 @@ public record SummonGuardianPayload() implements CustomPacketPayload {
                 }
                 data.setSummonedGuardianUuid(null);
                 level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 1.6f);
-                player.displayClientMessage(Component.literal("§7Has devuelto a tu Guardián a tu mundo espiritual."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.guardian.dismissed"), true);
                 return;
             }
 
@@ -78,7 +78,7 @@ public record SummonGuardianPayload() implements CustomPacketPayload {
             float summonManaCost = 50.0f * data.getSkillManaCostMultiplier();
             float currentMana = data.getCurrentMana(player);
             if (currentMana < summonManaCost) {
-                player.displayClientMessage(Component.literal("§c¡Maná insuficiente! Se requieren al menos §b" + (int) Math.ceil(summonManaCost) + " MP §c(Tienes §e" + Math.round(currentMana) + " MP§c)."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.guardian.no_mana", (int) Math.ceil(summonManaCost), Math.round(currentMana)), true);
                 player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 1.2f);
                 return;
             }
@@ -127,7 +127,7 @@ public record SummonGuardianPayload() implements CustomPacketPayload {
             }
             guardian.setHealth((float) scaledMaxHealth);
 
-            guardian.setCustomName(Component.literal("§d✦ " + defaultName + " §e[Nv. " + playerLevel + "] §d✦"));
+            guardian.setCustomName(Component.translatable("tenseicraft.guardian.entity_name", defaultName, playerLevel));
             guardian.setCustomNameVisible(true);
 
             // Posicionar junto al jugador
@@ -141,10 +141,14 @@ public record SummonGuardianPayload() implements CustomPacketPayload {
             level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 1.2f, 1.2f);
             level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.4f, 1.0f);
 
-            player.displayClientMessage(Component.literal(
-                    "§a✦ ¡Has convocado a " + defaultName + " [Nv. " + playerLevel + "]! §b[-50 MP] §8| §aEnergía Vital: §e"
-                            + data.getGuardianVitalEnergy() + "§7/" + PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY
-                            + " §7([C] para guardar)"), true);
+            player.displayClientMessage(Component.translatable(
+                    "tenseicraft.guardian.summoned",
+                    defaultName,
+                    playerLevel,
+                    (int) Math.ceil(summonManaCost),
+                    data.getGuardianVitalEnergy(),
+                    PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY
+            ), true);
         });
     }
 }

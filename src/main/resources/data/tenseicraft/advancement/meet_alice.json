@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:root",
     "display":  {
                     "description":  {
-                                        "text":  "Encuéntrate con Alice en una aldea y escucha el legado de los antiguos Segadores Espirituales."
+                                        "translate":  "advancement.tenseicraft.meet_alice.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "La Ingeniera de Segadores"
+                                  "translate":  "advancement.tenseicraft.meet_alice.title"
                               },
                     "frame":  "task"
                 },

@@ -103,7 +103,7 @@ public class AbyssDungeonEvents {
             boolean isNetheritePickaxe = tool.is(Items.NETHERITE_PICKAXE);
             if (!isNetheritePickaxe) {
                 event.getPlayer().displayClientMessage(
-                        Component.literal("§c⚠️ ¡El Mineral de Voidsteel es impenetrable! Requiere como mínimo un Pico de Netherite."),
+                        Component.translatable("tenseicraft.abyss.voidsteel_pickaxe_required"),
                         true
                 );
                 event.getPlayer().playNotifySound(SoundEvents.ANVIL_HIT, SoundSource.BLOCKS, 0.6f, 0.7f);
@@ -230,10 +230,7 @@ public class AbyssDungeonEvents {
             Component zoneComp = AbyssTeleportHelper.getZoneComponent(dist);
             Component threatComp = AbyssTeleportHelper.getThreatBadge(dist);
 
-            Component zoneText = Component.literal("§5[Abismo] §d§l")
-                    .append(zoneComp)
-                    .append(" §7| §e" + dist + "m §7| ")
-                    .append(threatComp);
+            Component zoneText = Component.translatable("tenseicraft.abyss.zone_hud", zoneComp, dist, threatComp);
 
             player.displayClientMessage(zoneText, true);
         }
@@ -316,10 +313,10 @@ public class AbyssDungeonEvents {
                     for (ServerPlayer sp : serverLevel.players()) {
                         if (ModDimensions.isAbyssRift(sp.level())) {
                             sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(10, 70, 20));
-                            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal("§5§l¡EL CULTISTA HA APARECIDO!")));
-                            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.literal("§cUn Segador Corrupto acecha entre las sombras del Abismo")));
+                            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.abyss.cultist_spawn.title")));
+                            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.abyss.cultist_spawn.subtitle")));
 
-                            sp.sendSystemMessage(Component.literal("§5[✦] §cUna densa presencia maligna distorsiona el aire del Abismo... ¡El Cultista de los demonios ha emergido!"));
+                            sp.sendSystemMessage(Component.translatable("tenseicraft.abyss.cultist_spawn.chat"));
                             sp.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.2F, 0.8F);
                             sp.playNotifySound(SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.0F, 1.2F);
                         }

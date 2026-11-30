@@ -196,21 +196,23 @@ public class BanditEntity extends Monster implements RangedAttackMob, RpgCombatD
         boolean leader = this.isLeader();
         boolean irregular = IrregularMobHandler.isIrregular(this);
         boolean archer = !leader && this.getMainHandItem().getItem() instanceof BowItem;
-        String roleLabel = leader ? "Bandido Veterano" : (archer ? "Bandido Arquero" : "Bandido Asaltante");
+        Component roleLabel = Component.translatable(
+                leader ? "tenseicraft.entity.bandit.role.leader"
+                        : (archer ? "tenseicraft.entity.bandit.role.archer" : "tenseicraft.entity.bandit.role.raider"));
 
         MutableComponent rankBadge = measured.getBadge();
 
-        MutableComponent name = Component.empty();
+        MutableComponent name;
         if (irregular) {
-            name.append(measured.getShortBadge()).append(" ");
             if (leader) {
-                name.append("§c§l[Líder] ");
+                name = Component.translatable("tenseicraft.entity.bandit.name.irregular_leader", measured.getShortBadge(), roleLabel);
+            } else {
+                name = Component.translatable("tenseicraft.entity.bandit.name.irregular", measured.getShortBadge(), roleLabel);
             }
-            name.append("§c" + roleLabel + " Irregular");
         } else if (leader) {
-            name.append("§c§l[Líder] ").append(rankBadge).append(" §c" + roleLabel);
+            name = Component.translatable("tenseicraft.entity.bandit.name.leader", rankBadge, roleLabel);
         } else {
-            name.append("§c[" + roleLabel + "] ").append(rankBadge);
+            name = Component.translatable("tenseicraft.entity.bandit.name.regular", roleLabel, rankBadge);
         }
 
         this.setCustomName(name);

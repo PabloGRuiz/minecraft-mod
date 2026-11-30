@@ -252,7 +252,7 @@ public class ChubbyEntity extends TamableAnimal {
         }
 
         owner.displayClientMessage(
-                Component.literal("§e[⚡] §f¡Chubby descargó un §6Rayo Devastador §fsobre " + target.getDisplayName().getString() + "!"),
+                Component.translatable("tenseicraft.pet.chubby.thunder", target.getDisplayName()),
                 true
         );
     }
@@ -291,9 +291,9 @@ public class ChubbyEntity extends TamableAnimal {
             serverLevel.playSound(null, burningAlly.getX(), burningAlly.getY(), burningAlly.getZ(),
                     SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.0F, 1.4F);
 
-            String name = (burningAlly == owner) ? "ti" : burningAlly.getDisplayName().getString();
+            Component targetComp = (burningAlly == owner) ? Component.translatable("tenseicraft.pet.target_you") : burningAlly.getDisplayName();
             owner.displayClientMessage(
-                    Component.literal("§b[🌧️] §f¡Chubby vertió lluvia extintora sobre §e" + name + "§f! §b(Resistencia al Fuego)"),
+                    Component.translatable("tenseicraft.pet.chubby.extinguish", targetComp),
                     true
             );
             this.rainCooldownTicks = 200; // 10 segundos
@@ -375,7 +375,7 @@ public class ChubbyEntity extends TamableAnimal {
                         }
                         this.playSound(SoundEvents.PLAYER_LEVELUP, 1.0F, 1.7F);
                         player.displayClientMessage(
-                                Component.literal("§e[⚡] §a¡Chubby se ha sintonizado con tu energía espiritual! Te seguirá como tu nube de tormenta."),
+                                Component.translatable("tenseicraft.pet.chubby.tamed"),
                                 false
                         );
                     } else {
@@ -418,9 +418,9 @@ public class ChubbyEntity extends TamableAnimal {
             this.navigation.stop();
             this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.5F, 2.0F);
             player.displayClientMessage(
-                    Component.literal("§e[Chubby] " + (this.isOrderedToSit() ?
-                            "§7Se queda flotando estáticamente en esta posición." :
-                            "§a¡Comienza a flotar detrás de ti!")),
+                    Component.translatable(this.isOrderedToSit() ?
+                            "tenseicraft.pet.chubby.sit" :
+                            "tenseicraft.pet.chubby.follow"),
                     true
             );
             return InteractionResult.sidedSuccess(this.level().isClientSide());
@@ -454,7 +454,7 @@ public class ChubbyEntity extends TamableAnimal {
                             6, 0.3D, 0.2D, 0.3D, 0.02D);
                 }
                 player.displayClientMessage(
-                        Component.literal("§e[⚡] §fAcaricias la esponjosa nubecita de Chubby. ¡Gira alegremente dando piruetas de emoción!"),
+                        Component.translatable("tenseicraft.pet.chubby.pet"),
                         true
                 );
             }

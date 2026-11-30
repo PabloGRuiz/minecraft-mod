@@ -104,7 +104,7 @@ public class SpiritualResonanceSpell extends AbstractSpell {
                 if (data.isDenseSoul()) {
                     if (player instanceof ServerPlayer serverPlayer) {
                         serverPlayer.displayClientMessage(
-                                Component.literal("§cTu alma densa rechaza la Resonancia Espiritual; canaliza tu Furia Primordial en su lugar."),
+                                Component.translatable("tenseicraft.spell.spiritual_resonance.dense_soul_rejected"),
                                 true
                         );
                         serverLevel.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8f, 1.2f);
@@ -178,10 +178,10 @@ public class SpiritualResonanceSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         return List.of(
                 Component.translatable("tenseicraft.spiritual_sword.resonance_form.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                Component.literal("§7Tipo: §dForma Suprema Universal (200 Afinidad)"),
-                Component.literal("§eDuración: §f30 Segundos §8(Cooldown: 200s)"),
-                Component.literal("§bEfecto: §a¡Duplica (x2) todas las estadísticas del jugador!"),
-                Component.literal("§7Aura: §6Aura de Ki exaltada continua con cinemática de despertar")
+                Component.translatable("ui.tenseicraft.spell_info.resonance_type"),
+                Component.translatable("ui.tenseicraft.spell_info.resonance_duration"),
+                Component.translatable("ui.tenseicraft.spell_info.resonance_effect"),
+                Component.translatable("ui.tenseicraft.spell_info.resonance_aura")
         );
     }
 }

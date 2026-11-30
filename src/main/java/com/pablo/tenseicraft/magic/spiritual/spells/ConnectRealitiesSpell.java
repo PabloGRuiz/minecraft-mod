@@ -108,14 +108,14 @@ public class ConnectRealitiesSpell extends AbstractSpell {
         if (entity instanceof Player player) {
             if (portalLit) {
                 serverLevel.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 1.4F, 0.7F);
-                player.sendSystemMessage(Component.literal("§5✦ ¡Técnica Espiritual Nº 20: Conectar Realidades! ✦"));
-                player.sendSystemMessage(Component.literal("§dEl tejido dimensional se rasga ante tu poder espiritual. El portal de Obsidiana Llorosa ha despertado."));
-                player.displayClientMessage(Component.literal("§d§l¡PORTAL DEL ABISMO ACTIVADO!"), true);
+                player.sendSystemMessage(Component.translatable("tenseicraft.spell.connect_realities.portal_title"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.spell.connect_realities.portal_desc"));
+                player.displayClientMessage(Component.translatable("tenseicraft.spell.connect_realities.portal_actionbar"), true);
             } else if (entity instanceof net.minecraft.server.level.ServerPlayer sp
                     && com.pablo.tenseicraft.events.GensokyoDimensionEvents.tryHandleConnectRealitiesTeleport(sp)) {
                 serverLevel.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 1.4F, 1.1F);
             } else {
-                player.displayClientMessage(Component.literal("§5§l¡CONECTAR REALIDADES! §7(Onda expansiva desatada)"), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.spell.connect_realities.shockwave_actionbar"), true);
             }
         }
 

@@ -1,12 +1,12 @@
 {
-  "name": "Irregulares y Emboscadas",
+  "name": "Irregulars & Ambushes",
   "category": "tenseicraft:threats_and_bosses",
   "icon": "minecraft:crossbow",
   "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "El mundo ya no es seguro: criaturas modificadas por el miasma emergen en las noches.$(br2)$(c)$(l)Monstruos Irregulares:$(0)$(br)Criaturas con atributos multiplicados, mayor velocidad y partículas distintivas. Otorgan abundante experiencia y botín exclusivo de alto valor.$(br2)$(4)$(l)Represalia de Bandidos:$(0)$(br)Si limpias campamentos de forajidos durante el día, ¡la banda enviará una temible emboscada nocturna en busca de venganza!"
+      "text": "The world is no longer safe: creatures mutated by miasma emerge at night.$(br2)$(c)$(l)Irregular Monsters:$(0)$(br)Creatures with multiplied attributes, higher speed, and distinctive particles. They grant abundant experience and exclusive high-value loot.$(br2)$(4)$(l)Bandit Retaliation:$(0)$(br)If you clear out bandit camps during the day, the gang will send a fearsome nocturnal ambush seeking vengeance!"
     }
   ]
 }

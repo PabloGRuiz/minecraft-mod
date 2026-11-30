@@ -7,6 +7,7 @@ import com.pablo.tenseicraft.items.SpiritualSwordItem;
 import com.pablo.tenseicraft.network.PrimordialFuryComboPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
@@ -137,9 +138,11 @@ public class PrimordialFuryClientEvents {
         g.renderOutline(x - 4, y - 13, barW + 8, barH + 17, borderColor);
 
         // Encabezado compacto de una línea (sin teclas en pantalla)
-        String leftLabel = active ? "§f§l✦ Furia" : (ready ? "§6§l✦ Furia" : "§f✦ Furia");
+        String leftLabel = I18n.get(active
+                ? "tenseicraft.hud.primordial_fury.label_active"
+                : (ready ? "tenseicraft.hud.primordial_fury.label_ready" : "tenseicraft.hud.primordial_fury.label"));
         String rightLabel = (active && leftClickHoldTicks > 2)
-                ? "§eTajo " + Math.min(100, (leftClickHoldTicks * 100) / HOLD_TICKS_FOR_ASCENDING_SLASH) + "%"
+                ? I18n.get("tenseicraft.hud.primordial_fury.slash_charge", Math.min(100, (leftClickHoldTicks * 100) / HOLD_TICKS_FOR_ASCENDING_SLASH))
                 : (active ? "§e" : (ready ? "§6§l" : "§7")) + Math.round(charge) + "%";
 
         g.drawString(mc.font, Component.literal(leftLabel), x, y - 10, 0xFFFFFFFF, true);

@@ -63,7 +63,7 @@ public class ReimuBossEntity extends Monster {
             SynchedEntityData.defineId(ReimuBossEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
-            Component.literal("§d§l[Santuario Hakurei] ").append(ThreatLevel.CALAMITY.getBadge()).append(" §fReimu Hakurei"),
+            Component.translatable("tenseicraft.boss.reimu.bar.shrine", ThreatLevel.CALAMITY.getBadge()),
             BossEvent.BossBarColor.PINK,
             BossEvent.BossBarOverlay.NOTCHED_10
     ).setDarkenScreen(false);
@@ -188,7 +188,7 @@ public class ReimuBossEntity extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         this.setData(ModAttachments.MOB_RANK, ThreatLevel.CALAMITY.ordinal());
-        this.setCustomName(Component.literal("§c§l[Jefe] ").append(ThreatLevel.CALAMITY.getBadge()).append(" §fReimu Hakurei"));
+        this.setCustomName(Component.translatable("tenseicraft.boss.reimu.custom_name", ThreatLevel.CALAMITY.getBadge()));
         this.setCustomNameVisible(true);
 
         var maxHp = this.getAttribute(Attributes.MAX_HEALTH);
@@ -323,19 +323,13 @@ public class ReimuBossEntity extends Monster {
 
             if (this.cinematicMode == 2) {
                 this.bossEvent.setColor(BossEvent.BossBarColor.BLUE);
-                this.bossEvent.setName(Component.literal("§b§l[Etapa 2: Danza de Cerezos] ")
-                        .append(ThreatLevel.CALAMITY.getBadge())
-                        .append(" §fReimu Hakurei"));
+                this.bossEvent.setName(Component.translatable("tenseicraft.boss.reimu.bar.stage2", ThreatLevel.CALAMITY.getBadge()));
             } else if (this.cinematicMode == 3) {
                 this.bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
-                this.bossEvent.setName(Component.literal("§5§l[Etapa Final: Musou Fuuin] ")
-                        .append(ThreatLevel.CALAMITY.getBadge())
-                        .append(" §fReimu Hakurei"));
+                this.bossEvent.setName(Component.translatable("tenseicraft.boss.reimu.bar.stage3_cinematic", ThreatLevel.CALAMITY.getBadge()));
             } else {
                 this.bossEvent.setColor(BossEvent.BossBarColor.PINK);
-                this.bossEvent.setName(Component.literal("§d§l[Santuario Hakurei] ")
-                        .append(ThreatLevel.CALAMITY.getBadge())
-                        .append(" §fReimu Hakurei"));
+                this.bossEvent.setName(Component.translatable("tenseicraft.boss.reimu.bar.shrine", ThreatLevel.CALAMITY.getBadge()));
             }
 
             handleCinematicDialogue(serverLevel);
@@ -361,9 +355,7 @@ public class ReimuBossEntity extends Monster {
 
             String secStr = String.format(Locale.ROOT, "%.1fs", this.stunTicks / 20.0F);
             this.bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
-            this.bossEvent.setName(Component.literal("§e§l[ATURDIDA: " + secStr + "] ")
-                    .append(ThreatLevel.CALAMITY.getBadge())
-                    .append(" §fReimu Hakurei"));
+            this.bossEvent.setName(Component.translatable("tenseicraft.boss.reimu.bar.stunned", secStr, ThreatLevel.CALAMITY.getBadge()));
 
             if (this.stunTicks == 0) {
                 triggerRecoveryShockwave(serverLevel);
@@ -405,11 +397,11 @@ public class ReimuBossEntity extends Monster {
                 case 75 -> {
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.CHERRY_WOOD_BREAK, SoundSource.HOSTILE, 1.3F, 1.2F);
                     sl.sendParticles(ParticleTypes.CHERRY_LEAVES, this.getX(), this.getY() + 1.2, this.getZ(), 45, 1.4, 1.0, 1.4, 0.12);
-                    broadcastMessage(sl, Component.literal("§b§l[ETAPA 2 - INTERMEDIA] §fReimu Hakurei: §7«Nada mal... Consigues leer mis patrones entre los pétalos.»"));
+                    broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.stage2.1"));
                 }
                 case 35 -> {
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 1.35F);
-                    broadcastMessage(sl, Component.literal("§b§l[Reimu Hakurei]: §b«Tomemos un ritmo más sereno... ¡Danza Carmesí bajo los Cerezos!»"));
+                    broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.stage2.2"));
                 }
             }
             return;
@@ -420,13 +412,13 @@ public class ReimuBossEntity extends Monster {
                 case 95 -> {
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.3F, 1.2F);
                     sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 1.2, this.getZ(), 1, 0, 0, 0, 0);
-                    broadcastMessage(sl, Component.literal("§5§l[ETAPA FINAL - EXTREMA] §cReimu Hakurei: §f«¡Se acabó contenerme! Has demostrado ser una amenaza real para el Santuario.»"));
+                    broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.stage3.1"));
                 }
                 case 45 -> {
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.0F, 1.4F);
                     sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.2, this.getZ(), 60, 1.4, 1.2, 1.4, 0.16);
                     sl.sendParticles(ParticleTypes.CHERRY_LEAVES, this.getX(), this.getY() + 1.2, this.getZ(), 85, 1.8, 1.4, 1.8, 0.18);
-                    broadcastMessage(sl, Component.literal("§4§l[SPELL CARD FINAL] §cReimu Hakurei: §e«¡Musou Fuuin — Fantasía del Paraíso!»"));
+                    broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.stage3.2"));
                 }
             }
             return;
@@ -436,22 +428,22 @@ public class ReimuBossEntity extends Monster {
         switch (this.introTicks) {
             case 165 -> {
                 sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 1.1F);
-                broadcastMessage(sl, Component.literal("§c§l[Reimu Hakurei]: §f«¿Una fisura forzada en la Gran Barrera Hakurei...? ¡Tú no perteneces a este mundo!»"));
+                broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.intro.1"));
             }
             case 115 -> {
                 sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.CHERRY_WOOD_STEP, SoundSource.HOSTILE, 1.2F, 1.0F);
-                broadcastMessage(sl, Component.literal("§c§l[Reimu Hakurei]: §f«Los invasores de otra dimensión que amenazan el equilibrio del Gensokyo son mi responsabilidad como Miko del Santuario.»"));
+                broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.intro.2"));
             }
             case 65 -> {
                 sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.1F, 1.25F);
                 sl.sendParticles(ParticleTypes.CHERRY_LEAVES, this.getX(), this.getY() + 1.2, this.getZ(), 45, 1.4, 1.0, 1.4, 0.12);
-                broadcastMessage(sl, Component.literal("§c§l[Reimu Hakurei]: §e«No sé cómo rasgaste la barrera bajo los cerezos, ¡pero te expulsaré ahora mismo con las Reglas de las Spell Cards!»"));
+                broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.intro.3"));
             }
             case 20 -> {
                 sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.1F, 1.35F);
                 sl.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1.2, this.getZ(), 2, 0.3, 0.3, 0.3, 0.0);
                 sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.2, this.getZ(), 40, 1.0, 1.0, 1.0, 0.16);
-                broadcastMessage(sl, Component.literal("§4§l[¡SPELL CARD ACTIVADA!] §cReimu Hakurei: §6«¡Sello Espiritual — Danza Carmesí del Santuario Hakurei!»"));
+                broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.intro.4"));
             }
         }
     }
@@ -515,21 +507,15 @@ public class ReimuBossEntity extends Monster {
         switch (stage) {
             case 1 -> {
                 this.bossEvent.setColor(BossEvent.BossBarColor.RED);
-                this.bossEvent.setName(Component.literal("§c§l[Etapa 1: Impacto Carmesí] ")
-                        .append(ThreatLevel.CALAMITY.getBadge())
-                        .append(" §fReimu Hakurei"));
+                this.bossEvent.setName(Component.translatable("tenseicraft.boss.reimu.bar.stage1", ThreatLevel.CALAMITY.getBadge()));
             }
             case 2 -> {
                 this.bossEvent.setColor(BossEvent.BossBarColor.BLUE);
-                this.bossEvent.setName(Component.literal("§b§l[Etapa 2: Danza de Cerezos] ")
-                        .append(ThreatLevel.CALAMITY.getBadge())
-                        .append(" §fReimu Hakurei"));
+                this.bossEvent.setName(Component.translatable("tenseicraft.boss.reimu.bar.stage2", ThreatLevel.CALAMITY.getBadge()));
             }
             default -> {
                 this.bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
-                this.bossEvent.setName(Component.literal("§5§l[Etapa Final: Fantasía del Paraíso] ")
-                        .append(ThreatLevel.CALAMITY.getBadge())
-                        .append(" §fReimu Hakurei"));
+                this.bossEvent.setName(Component.translatable("tenseicraft.boss.reimu.bar.stage3", ThreatLevel.CALAMITY.getBadge()));
             }
         }
     }
@@ -683,7 +669,7 @@ public class ReimuBossEntity extends Monster {
             }
             player.setDeltaMovement(horizontal.x * 2.35, 0.62, horizontal.z * 2.35);
             player.hurtMarked = true;
-            player.displayClientMessage(Component.literal("§c⛩ ¡Onda de choque del Santuario Hakurei! Esquiva para acercarte de nuevo."), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.boss.reimu.shockwave"), true);
         }
 
         this.graceTicks = 25;
@@ -734,7 +720,7 @@ public class ReimuBossEntity extends Monster {
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1.2F, 1.1F);
                     sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.2, this.getZ(), 35, 0.6, 0.6, 0.6, 0.15);
                     sl.sendParticles(ParticleTypes.CHERRY_LEAVES, this.getX(), this.getY() + 1.0, this.getZ(), 40, 1.0, 0.8, 1.0, 0.15);
-                    broadcastMessage(sl, Component.literal("§e⛩ ¡Has roto su ritmo! Reimu está §lATURDIDA durante 5 segundos§e — ¡Golpéala todo lo que puedas!"));
+                    broadcastMessage(sl, Component.translatable("tenseicraft.boss.reimu.stunned"));
                 }
             }
         }
@@ -759,7 +745,7 @@ public class ReimuBossEntity extends Monster {
             ReimuNpcEntity npc = ModEntities.REIMU_NPC.get().create(sl);
             if (npc != null) {
                 npc.moveTo(this.anchorX, this.anchorY, this.anchorZ, this.getYRot(), 0.0F);
-                npc.setCustomName(Component.literal("§c⛩ Reimu Hakurei"));
+                npc.setCustomName(Component.translatable("tenseicraft.npc.reimu.custom_name"));
                 npc.setCustomNameVisible(true);
                 npc.setPersistenceRequired();
                 sl.addFreshEntity(npc);
@@ -777,9 +763,9 @@ public class ReimuBossEntity extends Monster {
                     if (data != null && !data.hasSkill(SpiritualTechnique.HAKUREI.getId())) {
                         data.unlockSkill(SpiritualTechnique.HAKUREI.getId());
                         ModNetworking.syncToPlayer(sp);
-                        sp.sendSystemMessage(Component.literal("§c✦ §l[REGALO DEL SANTUARIO HAKUREI] §eHas desbloqueado: §6§lTécnica Espiritual Nro. 890: Ha-ku-rei §7([ALT] + 3 - 1 - 3 - 1)"));
+                        sp.sendSystemMessage(Component.translatable("tenseicraft.boss.reimu.reward_hakurei"));
                     }
-                    sp.sendSystemMessage(Component.literal("§c§l[Reimu Hakurei]: §f\"Vaya... sí que lograste colarte entre mis barreras. Nada mal para alguien de fuera del Gensokyo. Toma esto como obsequio del santuario, y pasa a charlar cuando quieras.\""));
+                    sp.sendSystemMessage(Component.translatable("tenseicraft.boss.reimu.defeat_line"));
                 }
             }
         }

@@ -44,13 +44,16 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
                 String qId = payload.questId();
                 boolean isAliceQuest = "alice_spiritual_trial".equals(qId) || "alice_cultist_hunt".equals(qId);
                 if (isAliceQuest) {
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                            "§d[Segadores Espirituales] ¡Debes hablar directamente con Alice para gestionar esta misión!"));
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                            "tenseicraft.quest.action.alice_direct"));
                     return;
                 }
 
                 com.pablo.tenseicraft.quests.Quest targetQuest = com.pablo.tenseicraft.quests.QuestRegistry.getQuest(qId);
                 boolean isMainQuest = (targetQuest != null && targetQuest.isMain());
+                com.pablo.tenseicraft.data.FactionType faction = (targetQuest != null && targetQuest.faction() != null)
+                        ? targetQuest.faction()
+                        : com.pablo.tenseicraft.data.FactionType.ADVENTURERS_GUILD;
 
                 if (payload.actionType() == ACTION_ACCEPT) {
                     if (isMainQuest) {
@@ -59,11 +62,47 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
                             data.acceptQuest(qId);
                             com.pablo.tenseicraft.events.QuestEvents.syncMainQuests(player, false);
                         }
+                    } else if (faction == com.pablo.tenseicraft.data.FactionType.SPIRITUAL_REAPERS) {
+                        com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                        var nearbyAlice = player.serverLevel().getEntitiesOfClass(
+                                com.pablo.tenseicraft.entities.AliceNpcEntity.class,
+                                player.getBoundingBox().inflate(8.0)
+                        );
+                        if (nearbyAlice.isEmpty()) {
+                            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                    "tenseicraft.quest.action.reapers_talk_alice_accept"));
+                            return;
+                        }
+                        if (rpgData == null || rpgData.getRank().getIndex() < targetQuest.requiredRank().getIndex()) {
+                            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                    "tenseicraft.quest.action.reapers_rank_required",
+                                    targetQuest.requiredRank().getName()));
+                            return;
+                        }
+                        data.acceptQuest(qId);
+                    } else if (faction == com.pablo.tenseicraft.data.FactionType.COURT_MAGES) {
+                        com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                        var nearbyWizard = player.serverLevel().getEntitiesOfClass(
+                                com.pablo.tenseicraft.entities.ElderWizardNpcEntity.class,
+                                player.getBoundingBox().inflate(8.0)
+                        );
+                        if (nearbyWizard.isEmpty()) {
+                            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                    "tenseicraft.quest.action.court_talk_wizard_accept"));
+                            return;
+                        }
+                        if (rpgData == null || rpgData.getRank().getIndex() < targetQuest.requiredRank().getIndex()) {
+                            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                    "tenseicraft.quest.action.court_rank_required",
+                                    targetQuest.requiredRank().getName()));
+                            return;
+                        }
+                        data.acceptQuest(qId);
                     } else {
                         com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
                         if (rpgData == null || !rpgData.isGuildRegistered()) {
-                            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                    "§c¡Debes inscribirte primero con el Maestro del Gremio!"));
+                            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                    "tenseicraft.quest.action.guild_not_registered"));
                             return;
                         }
 
@@ -72,8 +111,8 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
                                 player.getBoundingBox().inflate(8.0)
                         );
                         if (nearbyMasters.isEmpty()) {
-                            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                    "§c¡Debes hablar en persona con un Maestro del Gremio en cualquier aldea para aceptar esta misión!"));
+                            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                    "tenseicraft.quest.action.guild_talk_master_accept"));
                             return;
                         }
 
@@ -83,21 +122,43 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
                     }
                 } else if (payload.actionType() == ACTION_CLAIM) {
                     if (!isMainQuest) {
-                        var nearbyMasters = player.serverLevel().getEntitiesOfClass(
-                                com.pablo.tenseicraft.entities.GuildMasterNpcEntity.class,
-                                player.getBoundingBox().inflate(8.0)
-                        );
-                        if (nearbyMasters.isEmpty()) {
-                            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                    "§c¡Debes hablar en persona con un Maestro del Gremio en cualquier aldea para entregar esta misión!"));
-                            return;
+                        if (faction == com.pablo.tenseicraft.data.FactionType.SPIRITUAL_REAPERS) {
+                            var nearbyAlice = player.serverLevel().getEntitiesOfClass(
+                                    com.pablo.tenseicraft.entities.AliceNpcEntity.class,
+                                    player.getBoundingBox().inflate(8.0)
+                            );
+                            if (nearbyAlice.isEmpty()) {
+                                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                        "tenseicraft.quest.action.reapers_talk_alice_claim"));
+                                return;
+                            }
+                        } else if (faction == com.pablo.tenseicraft.data.FactionType.COURT_MAGES) {
+                            var nearbyWizard = player.serverLevel().getEntitiesOfClass(
+                                    com.pablo.tenseicraft.entities.ElderWizardNpcEntity.class,
+                                    player.getBoundingBox().inflate(8.0)
+                            );
+                            if (nearbyWizard.isEmpty()) {
+                                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                        "tenseicraft.quest.action.court_talk_wizard_claim"));
+                                return;
+                            }
+                        } else {
+                            var nearbyMasters = player.serverLevel().getEntitiesOfClass(
+                                    com.pablo.tenseicraft.entities.GuildMasterNpcEntity.class,
+                                    player.getBoundingBox().inflate(8.0)
+                            );
+                            if (nearbyMasters.isEmpty()) {
+                                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                        "tenseicraft.quest.action.guild_talk_master_claim"));
+                                return;
+                            }
                         }
                     }
 
                     boolean success = data.claimReward(qId, player);
                     if (!success && targetQuest != null && targetQuest.requiredItem() != null) {
-                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                "§c¡No tienes suficientes objetos requeridos en tu inventario para entregar este encargo!"));
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                "tenseicraft.quest.action.not_enough_items"));
                     }
                 }
                 ModNetworking.syncQuestsToPlayer(player);

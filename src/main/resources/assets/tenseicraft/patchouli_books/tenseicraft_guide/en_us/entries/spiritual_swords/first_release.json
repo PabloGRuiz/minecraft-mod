@@ -1,16 +1,16 @@
 {
-  "name": "Primera Liberación",
+  "name": "First Release",
   "category": "tenseicraft:spiritual_swords",
   "icon": "minecraft:nether_star",
   "sortnum": 3,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Al combatir con tu espada alcanzarás $(6)100/100 de afinidad$(0).$(br2)Habla con Alice para que te guíe en el despertar de la hoja. Tu espada mutará revelando su verdadera apariencia elemental (Fuego, Hielo, Viento, Rayo, Tierra o Sombra).$(br2)Presiona $(l)[Z]$(0) con el arma en mano para entrar en estado de $(5)Primera Liberación$(0)."
+      "text": "As you fight with your sword, you will reach $(6)100/100 affinity$(0).$(br2)Speak with Alice to guide you through awakening the blade. Your sword will mutate, revealing its true elemental form (Fire, Ice, Wind, Lightning, Earth, or Shadow).$(br2)Press $(l)[Z]$(0) while holding the weapon to enter the $(5)First Release$(0) state."
     },
     {
       "type": "patchouli:text",
-      "text": "$(6)$(l)Efectos de la Liberación:$(0)$(br)$(e)• Saturación Infinita:$(0) Regenera tu vitalidad velozmente.$(br)$(b)• Magia Gratuita:$(0) Lanza todas tus técnicas $(l)sin gastar maná$(0).$(br)$(c)• Drenaje Espiritual:$(0) Tu maná no se regenera y se consume con rapidez.$(br2)$(d)$(l)Dominio (Afinidad 100/200):$(0)$(br)Continúa combatiendo para subir de 100 a 200 de afinidad. Al dominar el arma, el drenaje de maná se reducirá a casi cero."
+      "text": "$(6)$(l)Release Effects:$(0)$(br)$(e)• Infinite Saturation:$(0) Rapidly regenerates your health.$(br)$(b)• Free Magic:$(0) Cast all of your techniques $(l)without spending mana$(0).$(br)$(c)• Spiritual Drain:$(0) Your mana does not regenerate and is drained rapidly.$(br2)$(d)$(l)Mastery (100/200 Affinity):$(0)$(br)Keep fighting to raise affinity from 100 to 200. Once you master the weapon, mana drain will drop to nearly zero."
     },
     {
       "type": "patchouli:text",

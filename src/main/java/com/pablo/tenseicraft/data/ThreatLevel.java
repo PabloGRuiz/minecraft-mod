@@ -52,8 +52,16 @@ public enum ThreatLevel {
         return id;
     }
 
+    public String getTranslationKey() {
+        return "tenseicraft.threat." + name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    public MutableComponent getDisplayNameComponent() {
+        return Component.translatable(getTranslationKey());
+    }
+
     public String getDisplayName() {
-        return displayName;
+        return getDisplayNameComponent().getString();
     }
 
     public ChatFormatting getColor() {
@@ -73,7 +81,7 @@ public enum ThreatLevel {
     }
 
     public MutableComponent getBadge() {
-        MutableComponent comp = Component.literal("[Amenaza: " + displayName + "]").withStyle(color);
+        MutableComponent comp = Component.translatable("tenseicraft.threat.badge", getDisplayNameComponent()).withStyle(color);
         if (bold) {
             comp = comp.withStyle(ChatFormatting.BOLD);
         }
@@ -94,6 +102,12 @@ public enum ThreatLevel {
     public static ThreatLevel determineThreatLevel(LivingEntity entity) {
         if (entity == null) return F;
 
+        if (entity.getPersistentData().contains("ImpureThreatOrdinal")) {
+            int ord = entity.getPersistentData().getInt("ImpureThreatOrdinal");
+            ThreatLevel[] vals = ThreatLevel.values();
+            return vals[Math.max(0, Math.min(vals.length - 1, ord))];
+        }
+
         // Irregular mobs scale between B and A, with HAZARD as absolute maximum
         if (com.pablo.tenseicraft.mobs.IrregularMobHandler.isIrregular(entity)) {
             double irrHp = entity.getMaxHealth();
@@ -112,6 +126,11 @@ public enum ThreatLevel {
             String path = typeLoc.getPath();
             if (BossScalingHandler.isCataclysmBossOrMiniboss(path)) {
                 return BossScalingHandler.getCataclysmThreat(path);
+            }
+        }
+        if (typeLoc != null && "irons_spellbooks".equals(typeLoc.getNamespace())) {
+            if (BossScalingHandler.isIronsSpellbooksBossPath(typeLoc.getPath())) {
+                return A;
             }
         }
 

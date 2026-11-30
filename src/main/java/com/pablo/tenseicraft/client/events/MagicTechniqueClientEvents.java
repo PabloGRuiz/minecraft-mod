@@ -101,7 +101,7 @@ public class MagicTechniqueClientEvents {
         if (!currentSeals.isEmpty() && pendingPurificationUntil == 0 && (System.currentTimeMillis() - lastSealTime > SEAL_TIMEOUT_MS)) {
             currentSeals.clear();
             if (mc.player != null && mc.screen == null) {
-                mc.player.displayClientMessage(Component.literal("§c✦ Cántico disipado por falta de concentración."), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.dissipated"), true);
             }
         }
     }
@@ -145,7 +145,7 @@ public class MagicTechniqueClientEvents {
 
         PlayerRpgData data = mc.player.getData(ModAttachments.PLAYER_RPG_DATA);
         if (data == null || !data.hasSkill("magic_affinity")) {
-            mc.player.displayClientMessage(Component.literal("§c¡Requieres despertar tu vínculo con Alice para entonar Técnicas Espirituales!"), true);
+            mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.locked"), true);
             mc.player.playSound(SoundEvents.FIRE_EXTINGUISH, 0.6f, 1.5f);
             return;
         }
@@ -174,15 +174,15 @@ public class MagicTechniqueClientEvents {
             if (seal == 1) {
                 currentSeals.add(1);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
-                mc.player.displayClientMessage(Component.literal("§6✧ Sello [1]: §f«Corpus...» §7[Físico / Curación]"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.seal_1"), true);
             } else if (seal == 2) {
                 currentSeals.add(2);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
-                mc.player.displayClientMessage(Component.literal("§e✧ Sello [2]: §f«Fulgur...» §7[Parálisis / Afinidad]"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.seal_2"), true);
             } else if (seal == 3) {
                 currentSeals.add(3);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
-                mc.player.displayClientMessage(Component.literal("§d✧ Sello [3]: §f«Anima...» §7[Elemental / Purificación]"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.seal_3"), true);
             } else {
                 failSeals(mc);
             }
@@ -192,35 +192,35 @@ public class MagicTechniqueClientEvents {
                 // 1 -> 2 (leads to 1-2-3 Physical Boost or 1-2-1-3 Oppressive Aura)
                 currentSeals.add(2);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
-                mc.player.displayClientMessage(Component.literal("§6✧ Cántico: §b«Corpus» §7-> §6«Vigor...» §7(Pulsa 3: Boost | 1: Opresiva)"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.1_2"), true);
             } else if (first == 1 && seal == 3) {
                 // 1 -> 3 (leads to 1-3-2 Low Healing or 1-3-1 Summon Lesser Soul)
                 currentSeals.add(3);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
-                mc.player.displayClientMessage(Component.literal("§a✧ Cántico: §b«Corpus» §7-> §a«Vitae...» §7(Pulsa 2: Curar | 1: Invocar)"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.1_3"), true);
             } else if (first == 2 && seal == 1) {
                 // 2 -> 1 (leads to 2-1-3 Low Paralize)
                 currentSeals.add(1);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
-                mc.player.displayClientMessage(Component.literal("§e✧ Cántico: §e«Fulgur» §7-> §b«Vinculum...» §7(Pulsa 3)"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.2_1"), true);
             } else if (first == 2 && seal == 3) {
                 // 2 -> 3 (leads to 2-3-1 Afinidad Mágica)
                 currentSeals.add(3);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
-                mc.player.displayClientMessage(Component.literal("§d✧ Cántico: §d«Aether» §7-> §b«Fluctuo...» §7(Pulsa 1)"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.2_3"), true);
             } else if (first == 3 && seal == 1) {
                 // 3 -> 1 (leads to 3-1-2 Elemental Ball or 3-1-3-1 Ha-ku-rei)
                 currentSeals.add(1);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
-                String nextHint = data.hasSkill(SpiritualTechnique.HAKUREI.getId())
-                        ? "§7(Pulsa 2: Esfera | 3: Ha-ku-rei)"
-                        : "§7(Pulsa 2)";
-                mc.player.displayClientMessage(Component.literal("§c✧ Cántico: §d«Anima» §7-> §c«Elementum...» " + nextHint), true);
+                String key31 = data.hasSkill(SpiritualTechnique.HAKUREI.getId())
+                        ? "tenseicraft.chant.3_1.hakurei"
+                        : "tenseicraft.chant.3_1";
+                mc.player.displayClientMessage(Component.translatable(key31), true);
             } else if (first == 3 && seal == 2) {
                 // 3 -> 2 (leads to 3-2-1 Low Purification or 3-2-1-2 Fast Healing)
                 currentSeals.add(2);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
-                mc.player.displayClientMessage(Component.literal("§b✧ Cántico: §d«Anima» §7-> §b«Purgatio...» §7(Pulsa 1)"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.3_2"), true);
             } else {
                 failSeals(mc);
             }
@@ -235,7 +235,7 @@ public class MagicTechniqueClientEvents {
                 // 1 -> 2 -> 1 ! (leads to 1-2-1-3 Oppressive Aura)
                 currentSeals.add(1);
                 mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.6f);
-                mc.player.displayClientMessage(Component.literal("§5✧ Cántico [1-2-1]: §d«Anima» §7-> §5«Gravitas...» §7(Pulsa 3 para Aura Opresiva)"), true);
+                mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.1_2_1"), true);
             } else if (first == 1 && second == 3 && seal == 2) {
                 // 1 -> 3 -> 2 ! (Low Healing)
                 castTechnique(mc, SpiritualTechnique.LOW_HEALING);
@@ -250,7 +250,7 @@ public class MagicTechniqueClientEvents {
                     pendingParalizeUntil = System.currentTimeMillis() + 500;
                     mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.9f, 1.7f);
                     mc.player.displayClientMessage(
-                            Component.literal("§5✧ Cántico [2-1-3]: §d«Fulgur Vinculum» §e(¡Pulsa 2 para Conectar Realidades o espera!)"),
+                            Component.translatable("tenseicraft.chant.2_1_3_pending"),
                             true
                     );
                 } else {
@@ -268,7 +268,7 @@ public class MagicTechniqueClientEvents {
                     currentSeals.add(3);
                     mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.9f, 1.7f);
                     mc.player.displayClientMessage(
-                            Component.literal("§c✧ Cántico [3-1-3]: §f«Hakurei...» §e(¡Pulsa 1 para Ha-ku-rei!)"),
+                            Component.translatable("tenseicraft.chant.3_1_3"),
                             true
                     );
                 } else {
@@ -282,7 +282,7 @@ public class MagicTechniqueClientEvents {
                     pendingPurificationUntil = System.currentTimeMillis() + 500;
                     mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.9f, 1.7f);
                     mc.player.displayClientMessage(
-                            Component.literal("§a✧ Cántico [3-2-1]: §f«Anima Purgatio» §e(¡Pulsa 2 para Fast Healing o espera!)"),
+                            Component.translatable("tenseicraft.chant.3_2_1_pending"),
                             true
                     );
                 } else {
@@ -325,7 +325,7 @@ public class MagicTechniqueClientEvents {
         if (data == null || !data.hasSkill(tech.getId())) {
             mc.player.playSound(SoundEvents.FIRE_EXTINGUISH, 0.7f, 1.4f);
             mc.player.displayClientMessage(
-                    Component.literal("§c✦ Aún no has aprendido " + tech.getDisplayName() + ". Alice te la enseñará por 5 esmeraldas."),
+                    Component.translatable("tenseicraft.chant.not_learned", tech.getDisplayNameComponent()),
                     true
             );
             return;
@@ -333,11 +333,11 @@ public class MagicTechniqueClientEvents {
 
         mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 1.9f);
         String name = tech == SpiritualTechnique.ELEMENTAL_BALL
-                ? SpiritualTechnique.getDynamicElementalBallName(mc.player)
-                : tech.getDisplayName();
+                ? SpiritualTechnique.getDynamicElementalBallNameComponent(mc.player).getString()
+                : tech.getDisplayNameComponent().getString();
 
         mc.player.displayClientMessage(
-                Component.literal("§e§l✦ ¡" + name.toUpperCase() + "! (" + (int)tech.getManaCost() + " MP) ✦"),
+                Component.translatable("tenseicraft.chant.cast", name.toUpperCase(java.util.Locale.ROOT), (int) tech.getManaCost()),
                 true
         );
         ModNetworking.sendCastSpell(tech.getId());
@@ -347,6 +347,6 @@ public class MagicTechniqueClientEvents {
         currentSeals.clear();
         pendingPurificationUntil = 0;
         mc.player.playSound(SoundEvents.FIRE_EXTINGUISH, 0.7f, 1.6f);
-        mc.player.displayClientMessage(Component.literal("§c✦ Cántico interrumpido. Las palabras de poder pierden armonía."), true);
+        mc.player.displayClientMessage(Component.translatable("tenseicraft.chant.interrupted"), true);
     }
 }

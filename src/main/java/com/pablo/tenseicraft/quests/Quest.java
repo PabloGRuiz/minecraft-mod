@@ -1,6 +1,7 @@
 package com.pablo.tenseicraft.quests;
 
 import com.pablo.tenseicraft.data.AdventurerRank;
+import com.pablo.tenseicraft.data.FactionType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,14 +24,19 @@ public record Quest(
         @Nullable Item requiredItem,
         boolean isDaily,
         boolean isMain,
-        @Nullable String prerequisiteId) {
-    // Constructor de compatibilidad para contratos diarios y secundarios
+        @Nullable String prerequisiteId,
+        @Nullable FactionType faction,
+        int rewardFactionStanding,
+        @Nullable String targetMobId,
+        boolean repeatable) {
+    // Constructor de compatibilidad para contratos diarios y secundarios del Gremio
     public Quest(String id, String titleKey, String descKey, AdventurerRank requiredRank,
             QuestType type, int targetCount, int targetRankIndex, int rewardXp,
             @Nullable Item rewardItem, int rewardItemCount, int rewardReputation,
             @Nullable Item requiredItem, boolean isDaily) {
         this(id, titleKey, descKey, null, requiredRank, type, targetCount, targetRankIndex,
-                rewardXp, rewardItem, rewardItemCount, rewardReputation, requiredItem, isDaily, false, null);
+                rewardXp, rewardItem, rewardItemCount, rewardReputation, requiredItem, isDaily, false, null,
+                FactionType.ADVENTURERS_GUILD, Math.max(15, rewardReputation), null, false);
     }
 
     // Constructor de compatibilidad para misiones estáticas existentes
@@ -38,14 +44,27 @@ public record Quest(
             QuestType type, int targetCount, int targetRankIndex, int rewardXp,
             @Nullable Item rewardItem, int rewardItemCount) {
         this(id, titleKey, descKey, null, requiredRank, type, targetCount, targetRankIndex,
-                rewardXp, rewardItem, rewardItemCount, 15, null, false, false, null);
+                rewardXp, rewardItem, rewardItemCount, 15, null, false, false, null,
+                FactionType.ADVENTURERS_GUILD, 15, null, false);
     }
 
     public static Quest mainQuest(String id, String titleKey, String descKey, String objectiveKey,
             int targetCount, @Nullable String prerequisiteId) {
         return new Quest(id, titleKey, descKey, objectiveKey, AdventurerRank.F, QuestType.MAIN_MILESTONE,
                 targetCount, 0, 0, null, 0, 0, null,
-                false, true, prerequisiteId);
+                false, true, prerequisiteId,
+                FactionType.ADVENTURERS_GUILD, 0, null, false);
+    }
+
+    public static Quest factionQuest(String id, String title, String desc, FactionType faction,
+            AdventurerRank requiredRank, QuestType type, int targetCount, @Nullable String targetMobId,
+            int rewardXp, @Nullable Item rewardItem, int rewardItemCount,
+            int rewardFactionStanding, boolean repeatable) {
+        return new Quest(id, title, desc, null, requiredRank, type, targetCount, 0,
+                rewardXp, rewardItem, rewardItemCount,
+                faction == FactionType.ADVENTURERS_GUILD ? rewardFactionStanding : 0,
+                null, false, false, null,
+                faction, rewardFactionStanding, targetMobId, repeatable);
     }
 
     public Component getTitle() {

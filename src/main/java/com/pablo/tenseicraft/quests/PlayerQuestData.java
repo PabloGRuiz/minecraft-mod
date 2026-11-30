@@ -62,11 +62,14 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
     }
 
     public boolean acceptQuest(String questId) {
-        if (isQuestActive(questId) || isQuestClaimed(questId)) {
-            return false;
-        }
         Quest quest = QuestRegistry.getQuest(questId);
         if (quest == null) {
+            return false;
+        }
+        if (isQuestActive(questId)) {
+            return false;
+        }
+        if (!quest.repeatable() && isQuestClaimed(questId)) {
             return false;
         }
         activeQuests.put(questId, 0);
@@ -146,9 +149,11 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
             }
         }
 
-        // Move to claimed
+        // Move to claimed (las misiones repetibles quedan disponibles nuevamente tras entregar)
         activeQuests.remove(questId);
-        claimedQuests.add(questId);
+        if (!quest.repeatable()) {
+            claimedQuests.add(questId);
+        }
 
         // Give XP (both vanilla XP and RPG XP if blessed by a God)
         if (quest.rewardXp() > 0) {
@@ -156,11 +161,19 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
             com.pablo.tenseicraft.data.PlayerRpgData rpgData = player
                     .getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
             if (rpgData != null && rpgData.hasDivineBlessingUnlocked()) {
-                int rpgXpGain = Math.max(40, quest.rewardXp() / 3);
+                boolean isFactionBounty = quest.faction() == com.pablo.tenseicraft.data.FactionType.SPIRITUAL_REAPERS
+                        || quest.faction() == com.pablo.tenseicraft.data.FactionType.COURT_MAGES;
+                int rpgXpGain = isFactionBounty
+                        ? Math.max(120, quest.rewardXp() / 2)
+                        : Math.max(40, quest.rewardXp() / 3);
                 rpgData.addRpgXp(player, rpgXpGain);
-                String sourceLabel = quest.isMain() ? "la Misión Principal!" : "la misión del Gremio!";
-                player.sendSystemMessage(net.minecraft.network.chat.Component
-                        .literal("§b✦ +" + rpgXpGain + " XP RPG por completar " + sourceLabel));
+                net.minecraft.network.chat.Component sourceComp = quest.isMain()
+                        ? net.minecraft.network.chat.Component.translatable("tenseicraft.quest.source.main")
+                        : (isFactionBounty && quest.faction() != null
+                                ? net.minecraft.network.chat.Component.translatable("tenseicraft.quest.source.faction", quest.faction().getDisplayNameComponent())
+                                : net.minecraft.network.chat.Component.translatable("tenseicraft.quest.source.guild"));
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        "tenseicraft.quest.claimed.rpg_xp", rpgXpGain, quest.rewardXp(), sourceComp));
             }
         }
 
@@ -175,15 +188,42 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
             }
         }
 
-        // Otorgar Reputación de Gremio
-        if (quest.rewardReputation() > 0) {
-            com.pablo.tenseicraft.data.PlayerRpgData rpgData = player
-                    .getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
-            if (rpgData != null) {
+        // Otorgar Reputación / Relación de Facción
+        com.pablo.tenseicraft.data.PlayerRpgData rpgData = player
+                .getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
+        if (rpgData != null) {
+            boolean changed = false;
+            com.pablo.tenseicraft.data.FactionType targetFaction = quest.faction() != null
+                    ? quest.faction()
+                    : com.pablo.tenseicraft.data.FactionType.ADVENTURERS_GUILD;
+
+            if (quest.rewardFactionStanding() > 0) {
+                String prevTierKey = targetFaction.getRelationTierKey(rpgData.getFactionStanding(targetFaction));
+                int newStanding = rpgData.addFactionStanding(targetFaction, quest.rewardFactionStanding());
+                String newTierKey = targetFaction.getRelationTierKey(newStanding);
+                net.minecraft.network.chat.Component newTierComp = targetFaction.getRelationTitleComponent(newStanding);
+                player.sendSystemMessage(net.minecraft.network.chat.Component.empty()
+                        .append(targetFaction.getBadge())
+                        .append(" ")
+                        .append(net.minecraft.network.chat.Component.translatable(
+                                "tenseicraft.quest.claimed.faction_standing",
+                                quest.rewardFactionStanding(), newStanding, targetFaction.getMaxStanding(), newTierComp)));
+                if (!prevTierKey.equals(newTierKey)) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                            "tenseicraft.quest.claimed.faction_tier_up", targetFaction.getDisplayNameComponent(), newTierComp));
+                }
+                changed = true;
+            }
+
+            if (targetFaction == com.pablo.tenseicraft.data.FactionType.ADVENTURERS_GUILD && quest.rewardReputation() > 0) {
                 rpgData.addReputation(quest.rewardReputation());
                 player.sendSystemMessage(net.minecraft.network.chat.Component
-                        .literal("§6✦ +" + quest.rewardReputation() + " Puntos de Reputación con el Gremio!")
+                        .translatable("tenseicraft.quest.claimed.reputation", quest.rewardReputation())
                         .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
+                changed = true;
+            }
+
+            if (changed) {
                 com.pablo.tenseicraft.network.ModNetworking.syncToPlayer(player);
             }
         }
@@ -221,26 +261,26 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
 
         player.giveExperiencePoints(vanillaXp);
         player.sendSystemMessage(net.minecraft.network.chat.Component.empty());
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "§d§l✦ [MISIÓN PRINCIPAL COMPLETADA] §f" + quest.getTitle().getString()));
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                "tenseicraft.quest.main_completed.header", quest.getTitle()));
 
         if (rpgData != null && rpgData.hasDivineBlessingUnlocked()) {
             if (rpgData.isAtMilestoneCap()) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "§a  +" + vanillaXp + " XP Vanilla §8| §7(Nivel RPG en el hito máximo de rango — duerme para ascender y seguir subiendo)"));
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        "tenseicraft.quest.main_completed.cap", vanillaXp));
             } else {
                 rpgData.addRpgXp(player, rpgXp);
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "§b  ✦ +" + rpgXp + " XP RPG §7(escalada a Rango " + rank.getName() + ") §8| §a+" + vanillaXp + " XP"));
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        "tenseicraft.quest.main_completed.rpg_xp", rpgXp, rank.getName(), vanillaXp));
             }
         } else {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "§a  ✦ +" + vanillaXp + " XP §7(¡Has completado tu primer paso!)"));
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                    "tenseicraft.quest.main_completed.vanilla_only", vanillaXp));
         }
         player.sendSystemMessage(net.minecraft.network.chat.Component.empty());
 
         player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
-        com.pablo.tenseicraft.network.ModNetworking.sendQuestToast(player, quest.getTitle().getString(), "¡Completada!", true);
+        com.pablo.tenseicraft.network.ModNetworking.sendQuestToast(player, quest.titleKey(), "tenseicraft.quest.toast.completed", true);
         return true;
     }
 

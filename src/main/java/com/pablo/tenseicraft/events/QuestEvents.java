@@ -5,14 +5,19 @@ import com.pablo.tenseicraft.data.AdventurerRank;
 import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
 import com.pablo.tenseicraft.data.ThreatLevel;
+import com.pablo.tenseicraft.mobs.BossScalingHandler;
 import com.pablo.tenseicraft.network.ModNetworking;
 import com.pablo.tenseicraft.quests.*;
+import com.pablo.tenseicraft.world.dimension.ModDimensions;
 import com.pablo.tenseicraft.world.kingdom.KingdomVillageManager;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.AbstractIllager;
@@ -86,9 +91,9 @@ public class QuestEvents {
                     questData.acceptQuest(q.id());
                     changed = true;
                     if (shouldNotify) {
-                        player.sendSystemMessage(Component.literal("§d★ §l[NUEVA MISIÓN PRINCIPAL] §e" + q.getTitle().getString()));
-                        player.sendSystemMessage(Component.literal("§7  Objetivo: §f" + q.getObjective().getString() + " §8(Pulsa [J] para leer la historia completa)"));
-                        ModNetworking.sendQuestToast(player, q.getTitle().getString(), "§dObjetivo: §f" + q.getObjective().getString(), false);
+                        player.sendSystemMessage(Component.translatable("tenseicraft.quest.new_main.title", q.getTitle()));
+                        player.sendSystemMessage(Component.translatable("tenseicraft.quest.new_main.objective", q.getObjective()));
+                        ModNetworking.sendQuestToast(player, resolveToastTitleKey(q), "tenseicraft.quest.objective_toast", false);
                     }
                 }
 
@@ -105,7 +110,7 @@ public class QuestEvents {
                 } else if (computed > previous) {
                     questData.setProgress(q.id(), computed);
                     changed = true;
-                    ModNetworking.sendQuestToast(player, q.getTitle().getString(), computed + "/" + target, false);
+                    ModNetworking.sendQuestToast(player, resolveToastTitleKey(q), computed + "/" + target, false);
                 }
                 break;
             }
@@ -162,7 +167,17 @@ public class QuestEvents {
             return;
         }
 
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
+        LivingEntity victim = event.getEntity();
+        ServerPlayer player = null;
+        Entity sourceEntity = event.getSource().getEntity();
+        if (sourceEntity instanceof ServerPlayer sp) {
+            player = sp;
+        } else if (victim.getKillCredit() instanceof ServerPlayer sp) {
+            player = sp;
+        } else if (victim.getLastAttacker() instanceof ServerPlayer sp) {
+            player = sp;
+        }
+        if (player == null) {
             return;
         }
 
@@ -170,8 +185,6 @@ public class QuestEvents {
         if (questData == null) {
             return;
         }
-
-        LivingEntity victim = event.getEntity();
         if (victim instanceof com.pablo.tenseicraft.entities.WindMasterBossEntity) {
             player.getPersistentData().putBoolean("DefeatedWindMasterBoss", true);
         } else if (victim instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity) {
@@ -223,6 +236,12 @@ public class QuestEvents {
                 } else if (questId.startsWith("daily_bandit_") && (victim instanceof com.pablo.tenseicraft.entities.BanditEntity || victim instanceof AbstractIllager)) {
                     matched = true;
                 }
+            } else if (quest.type() == QuestType.KILL_ABYSS_VOIDBORN) {
+                if (ModDimensions.isAbyssRift(victim.level())) {
+                    matched = matchesVoidbornTarget(victim, quest.targetMobId());
+                }
+            } else if (quest.type() == QuestType.KILL_ISB_BOSS) {
+                matched = matchesIsbBossTarget(victim, quest.targetMobId());
             }
 
             if (matched) {
@@ -230,18 +249,18 @@ public class QuestEvents {
                 if (progressed) {
                     int cur = questData.getProgress(questId);
                     boolean completed = questData.isCompleted(questId);
-                    ModNetworking.sendQuestToast(player, quest.getTitle().getString(), cur + "/" + quest.targetCount(), completed);
+                    ModNetworking.sendQuestToast(player, resolveToastTitleKey(quest), cur + "/" + quest.targetCount(), completed);
                     ModNetworking.syncQuestsToPlayer(player);
 
                     // Sincronizar específicamente la misión de Alice con PlayerRpgData
                     if ("alice_spiritual_trial".equals(questId) && rpgData != null) {
                         rpgData.setAliceDMonstersKilled(cur);
-                        player.sendSystemMessage(Component.literal("§e[Segadores Espirituales] Monstruos Rango D eliminados: §a" + cur + "/5"));
+                        player.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.progress", cur));
                         if (completed) {
                             rpgData.setAliceQuestCompleted(true);
                             player.sendSystemMessage(Component.empty());
-                            player.sendSystemMessage(Component.literal("§6« ¡ENCARGO DE LOS SEGADORES COMPLETADO! »").withStyle(ChatFormatting.BOLD));
-                            player.sendSystemMessage(Component.literal("§aHas demostrado tu temple eliminando a los 5 monstruos de Rango D. Regresa con Alice para reclamar tu Espada Espiritual."));
+                            player.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.completed_header").withStyle(ChatFormatting.BOLD));
+                            player.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.completed_desc"));
                             player.sendSystemMessage(Component.empty());
                             player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
                         }
@@ -266,10 +285,60 @@ public class QuestEvents {
                 if (progressed) {
                     int cur = questData.getProgress(questId);
                     boolean completed = questData.isCompleted(questId);
-                    ModNetworking.sendQuestToast(player, quest.getTitle().getString(), cur + "/" + quest.targetCount(), completed);
+                    ModNetworking.sendQuestToast(player, resolveToastTitleKey(quest), cur + "/" + quest.targetCount(), completed);
                     ModNetworking.syncQuestsToPlayer(player);
                 }
             }
         }
+    }
+
+    private static String resolveToastTitleKey(Quest quest) {
+        String key = quest.titleKey();
+        if (key != null && (key.startsWith("tenseicraft.") || key.startsWith("quest."))) {
+            return key;
+        }
+        return key != null ? key : quest.id();
+    }
+
+    private static boolean matchesVoidbornTarget(LivingEntity victim, String targetMobId) {
+        boolean isAnyVoidborn = victim instanceof com.pablo.tenseicraft.entities.VoidbornEntity
+                || victim instanceof com.pablo.tenseicraft.entities.HornlessVoidbornEntity
+                || victim instanceof com.pablo.tenseicraft.entities.HornedVoidbornEntity
+                || victim instanceof com.pablo.tenseicraft.entities.ColossalVoidbornEntity
+                || victim instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity;
+        if (!isAnyVoidborn) return false;
+
+        if (targetMobId == null || "any_voidborn".equals(targetMobId)) {
+            return true;
+        }
+        if ("elite_voidborn".equals(targetMobId)) {
+            if (victim instanceof com.pablo.tenseicraft.entities.HornedVoidbornEntity
+                    || victim instanceof com.pablo.tenseicraft.entities.ColossalVoidbornEntity
+                    || victim instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity) {
+                return true;
+            }
+            if (victim instanceof com.pablo.tenseicraft.entities.VoidbornEntity vb) {
+                return vb.isRankA() || vb.isExecutor();
+            }
+            return false;
+        }
+        if ("boss_voidborn".equals(targetMobId)) {
+            return victim instanceof com.pablo.tenseicraft.entities.ColossalVoidbornEntity
+                    || victim instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity
+                    || (victim instanceof com.pablo.tenseicraft.entities.VoidbornEntity vb && vb.isExecutor());
+        }
+        return false;
+    }
+
+    private static boolean matchesIsbBossTarget(LivingEntity victim, String targetMobId) {
+        ResourceLocation loc = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+        if (loc == null || !"irons_spellbooks".equals(loc.getNamespace())) {
+            return false;
+        }
+        String path = loc.getPath();
+        if (!BossScalingHandler.isIronsSpellbooksBossPath(path)) {
+            return false;
+        }
+        return targetMobId == null || "any_isb_boss".equals(targetMobId) || targetMobId.equals(path);
     }
 }

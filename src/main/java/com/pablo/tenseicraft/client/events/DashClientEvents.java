@@ -52,13 +52,15 @@ public class DashClientEvents {
         long maxRem = Math.max(localRem, dataRem);
         if (maxRem > 0) {
             float remainingSec = maxRem / 20.0f;
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal(String.format("§c[Dash en enfriamiento: %.1fs]", remainingSec)), true);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "tenseicraft.dash.cooldown", String.format(java.util.Locale.ROOT, "%.1f", remainingSec)), true);
             return;
         }
 
         float dashManaCost = PlayerRpgData.DASH_MANA_COST * data.getSkillManaCostMultiplier();
         if (data.getCurrentMana(player) < dashManaCost) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c¡Maná insuficiente para el Dash! §8(Requiere " + (int) Math.ceil(dashManaCost) + " PM)"), true);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "tenseicraft.dash.no_mana", (int) Math.ceil(dashManaCost)), true);
             player.playSound(SoundEvents.VILLAGER_NO, 0.8f, 1.2f);
             return;
         }

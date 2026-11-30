@@ -36,7 +36,7 @@ public class AdventurerCardScreen extends Screen {
     private int topPos;
 
     public AdventurerCardScreen(LivingEntity entity, ItemStack cardStack, Screen parentScreen) {
-        super(Component.literal("Tarjeta de Aventurero"));
+        super(Component.translatable("tenseicraft.gui.card.title"));
         this.targetEntity = entity;
         this.cardStack = cardStack;
         this.ownerCardTag = null;
@@ -48,7 +48,7 @@ public class AdventurerCardScreen extends Screen {
     }
 
     public AdventurerCardScreen(CompoundTag ownerCardTag, Screen parentScreen) {
-        super(Component.literal("Tarjeta de Aventurero"));
+        super(Component.translatable("tenseicraft.gui.card.title"));
         this.targetEntity = null;
         this.cardStack = ItemStack.EMPTY;
         this.ownerCardTag = ownerCardTag;
@@ -63,14 +63,16 @@ public class AdventurerCardScreen extends Screen {
 
         LivingEntity target = resolveRenderEntity();
         if (target == Minecraft.getInstance().player) {
-            this.addRenderableWidget(Button.builder(Component.literal("§e⚡ Control de Poder"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.card.power_control_btn"), b -> {
                 if (this.minecraft != null) {
                     this.minecraft.setScreen(new PowerControlScreen(this));
                 }
             }).bounds(leftPos + GUI_WIDTH - 235, topPos + GUI_HEIGHT - 25, 138, 18).build());
         }
 
-        Component closeText = (this.parentScreen != null) ? Component.literal("§cVolver") : Component.literal("§cCerrar");
+        Component closeText = (this.parentScreen != null)
+                ? Component.translatable("tenseicraft.gui.back_btn")
+                : Component.translatable("tenseicraft.gui.close_btn");
         this.addRenderableWidget(Button.builder(closeText, b -> {
             if (this.minecraft != null) {
                 if (this.parentScreen != null) {
@@ -94,8 +96,8 @@ public class AdventurerCardScreen extends Screen {
         guiGraphics.renderOutline(leftPos, topPos, GUI_WIDTH, GUI_HEIGHT, 0xFFD4AF37);
         guiGraphics.renderOutline(leftPos + 2, topPos + 2, GUI_WIDTH - 4, GUI_HEIGHT - 4, 0x60D4AF37);
 
-        guiGraphics.drawString(font, "§6✦ TARJETA OFICIAL DEL GREMIO DE AVENTUREROS ✦", leftPos + 14, topPos + 9, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, "§7Orden de Aventureros • Registro Oficial", leftPos + 14, topPos + 20, 0xFFAAAAAA, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.banner_title"), leftPos + 14, topPos + 9, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.banner_sub"), leftPos + 14, topPos + 20, 0xFFAAAAAA, false);
         guiGraphics.fill(leftPos + 10, topPos + 32, leftPos + GUI_WIDTH - 10, topPos + 33, 0x80D4AF37);
 
         int pX1 = leftPos + 14;
@@ -123,20 +125,20 @@ public class AdventurerCardScreen extends Screen {
             int centerX = (pX1 + pX2) / 2;
             int centerY = (pY1 + pY2) / 2;
             guiGraphics.drawCenteredString(font, "§6✦", centerX, centerY - 20, 0xFFFFFFFF);
-            guiGraphics.drawCenteredString(font, "§7Sin modelo", centerX, centerY - 4, 0xFFAAAAAA);
-            guiGraphics.drawCenteredString(font, online ? "§8(Fuera de rango)" : "§8(Desconectado)", centerX, centerY + 8, 0xFF888888);
+            guiGraphics.drawCenteredString(font, Component.translatable("tenseicraft.gui.card.no_model"), centerX, centerY - 4, 0xFFAAAAAA);
+            guiGraphics.drawCenteredString(font, Component.translatable(online ? "tenseicraft.gui.card.out_of_range" : "tenseicraft.gui.card.offline"), centerX, centerY + 8, 0xFF888888);
         }
 
         if (this.ownerCardTag != null) {
             if (this.ownerCardTag.contains(AdventurerCardItem.TAG_XP_LEVEL)) {
-                guiGraphics.drawCenteredString(font, "§eNivel RPG: §f" + this.ownerCardTag.getInt(AdventurerCardItem.TAG_XP_LEVEL), (pX1 + pX2) / 2, pY2 + 6, 0xFFFFFFFF);
+                guiGraphics.drawCenteredString(font, Component.translatable("tenseicraft.gui.card.rpg_level", this.ownerCardTag.getInt(AdventurerCardItem.TAG_XP_LEVEL)), (pX1 + pX2) / 2, pY2 + 6, 0xFFFFFFFF);
             }
         } else if (renderEntity instanceof Player p) {
             PlayerRpgData pData = p.getData(ModAttachments.PLAYER_RPG_DATA);
             int rpgLvl = (pData != null) ? pData.getRpgLevel() : 1;
-            guiGraphics.drawCenteredString(font, "§eNivel RPG: §f" + rpgLvl, (pX1 + pX2) / 2, pY2 + 6, 0xFFFFFFFF);
+            guiGraphics.drawCenteredString(font, Component.translatable("tenseicraft.gui.card.rpg_level", rpgLvl), (pX1 + pX2) / 2, pY2 + 6, 0xFFFFFFFF);
         } else if (renderEntity instanceof AdventurerNpcEntity npc) {
-            guiGraphics.drawCenteredString(font, "§eNivel: §f" + npc.getAdventurerLevel(), (pX1 + pX2) / 2, pY2 + 6, 0xFFFFFFFF);
+            guiGraphics.drawCenteredString(font, Component.translatable("tenseicraft.gui.card.npc_level", npc.getAdventurerLevel()), (pX1 + pX2) / 2, pY2 + 6, 0xFFFFFFFF);
         }
 
         int infoX = leftPos + 116;
@@ -150,15 +152,15 @@ public class AdventurerCardScreen extends Screen {
         } else if (renderEntity instanceof AdventurerNpcEntity npc) {
             renderNpcDetails(guiGraphics, npc, infoX, curY, maxInfoW);
         } else {
-            String ownerName = !cardStack.isEmpty() ? AdventurerCardItem.getOwnerName(cardStack) : "Aventurero";
+            String ownerName = !cardStack.isEmpty() ? AdventurerCardItem.getOwnerName(cardStack) : Component.translatable("tenseicraft.gui.card.default_holder").getString();
             String rankName = !cardStack.isEmpty() ? AdventurerCardItem.getRankName(cardStack) : "F";
-            guiGraphics.drawString(font, RpgUiHelper.clip(font, "§eTitular: §f" + ownerName, maxInfoW), infoX, curY, 0xFFFFFFFF, false);
-            guiGraphics.drawString(font, RpgUiHelper.clip(font, "§6Rango Registrado: §eRango " + rankName, maxInfoW), infoX, curY + 14, 0xFFFFFFFF, false);
-            guiGraphics.drawString(font, "§7Credencial válida expedida por el Gremio.", infoX, curY + 28, 0xFFAAAAAA, false);
+            guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.holder_line", ownerName).getString(), maxInfoW), infoX, curY, 0xFFFFFFFF, false);
+            guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.registered_rank_line", rankName).getString(), maxInfoW), infoX, curY + 14, 0xFFFFFFFF, false);
+            guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.valid_credential"), infoX, curY + 28, 0xFFAAAAAA, false);
         }
 
         guiGraphics.fill(leftPos + 10, topPos + GUI_HEIGHT - 33, leftPos + GUI_WIDTH - 10, topPos + GUI_HEIGHT - 32, 0x40D4AF37);
-        guiGraphics.drawString(font, "§8Expedido: §6Maestro del Gremio §7| §a✔ Válido", leftPos + 14, topPos + GUI_HEIGHT - 20, 0xFFAAAAAA, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.issued_footer"), leftPos + 14, topPos + GUI_HEIGHT - 20, 0xFFAAAAAA, false);
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
@@ -180,27 +182,27 @@ public class AdventurerCardScreen extends Screen {
     private void renderPlayerSnapshotDetails(GuiGraphics guiGraphics, CompoundTag tag, int x, int y, int maxW) {
         String ownerName = tag.contains(AdventurerCardItem.TAG_OWNER_NAME)
                 ? tag.getString(AdventurerCardItem.TAG_OWNER_NAME)
-                : "Aventurero Anónimo";
+                : Component.translatable("tenseicraft.gui.card.anonymous_holder").getString();
         boolean hasSnapshot = tag.getBoolean(AdventurerCardItem.TAG_HAS_SNAPSHOT);
         boolean online = tag.getBoolean(AdventurerCardItem.TAG_IS_ONLINE);
 
-        String statusSuffix = (hasSnapshot && !online) ? " §7(Offline)" : "";
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§eTitular: §f" + ownerName + statusSuffix, maxW), x, y, 0xFFFFFFFF, false);
+        String statusSuffix = (hasSnapshot && !online) ? Component.translatable("tenseicraft.gui.card.offline_suffix").getString() : "";
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.holder_line", ownerName + statusSuffix).getString(), maxW), x, y, 0xFFFFFFFF, false);
 
         AdventurerRank rank = tag.contains(AdventurerCardItem.TAG_RANK_INDEX)
                 ? AdventurerRank.fromIndex(tag.getInt(AdventurerCardItem.TAG_RANK_INDEX))
                 : resolveRankByName(tag.getString(AdventurerCardItem.TAG_RANK));
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§6Rango: " + rank.getBadge().getString(), maxW), x, y + 13, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.rank_line", rank.getBadge()).getString(), maxW), x, y + 13, 0xFFFFFFFF, false);
 
         if (!hasSnapshot) {
-            guiGraphics.drawString(font, "§7Ficha registrada antes de la sincronización.", x, y + 32, 0xFFAAAAAA, false);
+            guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.pre_sync"), x, y + 32, 0xFFAAAAAA, false);
             return;
         }
 
         int repScore = tag.getInt(AdventurerCardItem.TAG_REP_SCORE);
         String repScoreStr = (repScore > 0 ? "+" : "") + repScore;
         String repDisplay = tag.getString(AdventurerCardItem.TAG_REP_DISPLAY);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§eMoral: " + repDisplay + " §7(" + repScoreStr + "/100)", maxW), x, y + 26, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.moral_snapshot", repDisplay, repScoreStr).getString(), maxW), x, y + 26, 0xFFFFFFFF, false);
 
         guiGraphics.fill(x, y + 38, leftPos + GUI_WIDTH - 14, y + 39, 0x30FFFFFF);
 
@@ -212,17 +214,17 @@ public class AdventurerCardScreen extends Screen {
         int maxMana = tag.getInt(AdventurerCardItem.TAG_MAX_MANA);
         float auraStat = Math.max(1.0f, (fortitude + dexterity + spirit + luck) / 4.0f);
 
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§c🛡 Fortaleza: §f" + fortitude + " pts §7(+" + Math.round(fortitude * 1.5) + " HP)", maxW), x, statY, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§b🎯 Destreza: §f" + dexterity + " pts §7(+" + String.format(Locale.US, "%.1f", dexterity * 1.2) + "% Vel)", maxW), x, statY + 13, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§d✨ Espíritu: §f" + spirit + " pts §7(+" + maxMana + " PM)", maxW), x, statY + 26, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§a🍀 Suerte: §f" + luck + " pts §7(+" + (luck * 2) + "% Crít)", maxW), x, statY + 39, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§5🌀 Aura Espiritual: §f" + String.format(Locale.US, "%.1f", auraStat) + " pts", maxW), x, statY + 52, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_fort", fortitude, Math.round(fortitude * 1.5)).getString(), maxW), x, statY, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_dex", dexterity, String.format(Locale.US, "%.1f", dexterity * 1.2)).getString(), maxW), x, statY + 13, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_spi", spirit, maxMana).getString(), maxW), x, statY + 26, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_luck", luck, luck * 2).getString(), maxW), x, statY + 39, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_aura", String.format(Locale.US, "%.1f", auraStat)).getString(), maxW), x, statY + 52, 0xFFFFFFFF, false);
 
         int hp = tag.getInt(AdventurerCardItem.TAG_HEALTH);
         int maxHp = tag.getInt(AdventurerCardItem.TAG_MAX_HEALTH);
         int mana = tag.getInt(AdventurerCardItem.TAG_MANA);
 
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§c❤ Salud: §f" + hp + "/" + maxHp + " HP   §b🌀 Maná: §f" + mana + "/" + maxMana + " MP", maxW), x, statY + 67, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.hp_mana", hp, maxHp, mana, maxMana).getString(), maxW), x, statY + 67, 0xFFFFFFFF, false);
     }
 
     private AdventurerRank resolveRankByName(String rankName) {
@@ -241,13 +243,13 @@ public class AdventurerCardScreen extends Screen {
         String playerName = player.getName().getString();
         GreekGod god = data.hasDivineBlessingUnlocked() ? data.getPatronGod() : null;
 
-        String rankLine = "§6Rango: " + rank.getBadge().getString()
+        String rankVal = rank.getBadge().getString()
                 + (data.hasReceivedSpiritualSword() ? " " + data.getSpiritualTier().getBadge(data.isSpiritualEngineer()).getString() : "");
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§eTitular: §f" + playerName, maxW), x, y, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, rankLine, maxW), x, y + 12, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.holder_line", playerName).getString(), maxW), x, y, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.rank_line", rankVal).getString(), maxW), x, y + 12, 0xFFFFFFFF, false);
 
         String repScoreStr = (data.getReputationScore() > 0 ? "+" : "") + data.getReputationScore();
-        String moralLine = "§eMoral: " + data.getReputationTier().getDisplayName().getString() + " §7(" + repScoreStr + ")";
+        String moralLine = Component.translatable("tenseicraft.gui.card.moral_player", data.getReputationTier().getDisplayName(), repScoreStr).getString();
         String godSuffix = (god != null) ? (" §8| " + god.getBadge().getString()) : "";
         guiGraphics.drawString(font, RpgUiHelper.clip(font, moralLine + godSuffix, maxW), x, y + 24, 0xFFFFFFFF, false);
 
@@ -260,38 +262,38 @@ public class AdventurerCardScreen extends Screen {
         int luck = data.getTotalStatPoints(player, StatType.LUCK);
         float auraStat = data.getAuraStat(player);
 
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§c🛡 Fortaleza: §f" + fortitude + " pts §7(+" + Math.round(fortitude * 1.5) + " HP)", maxW), x, statY, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§b🎯 Destreza: §f" + dexterity + " pts §7(+" + String.format(Locale.US, "%.1f", dexterity * 1.2) + "% Vel)", maxW), x, statY + 12, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§d✨ Espíritu: §f" + spirit + " pts §7(+" + (int) data.getMaxMana(player) + " PM)", maxW), x, statY + 24, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§a🍀 Suerte: §f" + luck + " pts §7(+" + (luck * 2) + "% Crít)", maxW), x, statY + 36, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§5🌀 Aura Espiritual: §f" + String.format(Locale.US, "%.1f", auraStat) + " pts", maxW), x, statY + 48, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_fort", fortitude, Math.round(fortitude * 1.5)).getString(), maxW), x, statY, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_dex", dexterity, String.format(Locale.US, "%.1f", dexterity * 1.2)).getString(), maxW), x, statY + 12, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_spi", spirit, (int) data.getMaxMana(player)).getString(), maxW), x, statY + 24, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_luck", luck, luck * 2).getString(), maxW), x, statY + 36, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.stat_aura", String.format(Locale.US, "%.1f", auraStat)).getString(), maxW), x, statY + 48, 0xFFFFFFFF, false);
 
         int hp = (int) player.getHealth();
         int maxHp = (int) player.getMaxHealth();
         int mana = (int) data.getCurrentMana(player);
         int maxMana = (int) data.getMaxMana(player);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§c❤ Salud: §f" + hp + "/" + maxHp + " HP   §b🌀 Maná: §f" + mana + "/" + maxMana + " MP", maxW), x, statY + 62, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.hp_mana", hp, maxHp, mana, maxMana).getString(), maxW), x, statY + 62, 0xFFFFFFFF, false);
 
         String loc = data.getCurrentLocationName();
         if (loc == null || loc.isEmpty()) {
-            loc = "Tierras del Reino";
+            loc = Component.translatable("tenseicraft.gui.card.default_location").getString();
         }
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§7📍 Ubicación: §f" + loc, maxW), x, statY + 75, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.location_line", loc).getString(), maxW), x, statY + 75, 0xFFFFFFFF, false);
     }
 
     private void renderNpcDetails(GuiGraphics guiGraphics, AdventurerNpcEntity npc, int x, int y, int maxW) {
         AdventurerRank rank = npc.getRank();
-        String npcName = npc.hasCustomName() ? npc.getCustomName().getString() : "Aventurero del Gremio";
+        String npcName = npc.hasCustomName() ? npc.getCustomName().getString() : Component.translatable("tenseicraft.gui.card.npc_default_name").getString();
 
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§eTitular: §f" + npcName, maxW), x, y, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, RpgUiHelper.clip(font, "§6Rango Oficial: " + rank.getBadge().getString(), maxW), x, y + 12, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.holder_line", npcName).getString(), maxW), x, y, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.official_rank_line", rank.getBadge()).getString(), maxW), x, y + 12, 0xFFFFFFFF, false);
 
         int level = npc.getAdventurerLevel();
         int xp = npc.getAdventurerXp();
         int reqXp = npc.getRequiredXpForNextLevel();
         boolean ready = npc.isReadyToAscend();
 
-        guiGraphics.drawString(font, "§eNivel: §f" + level + " §7| §aXP: §f" + xp + "/" + reqXp, x, y + 24, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.npc_level_xp", level, xp, reqXp), x, y + 24, 0xFFFFFFFF, false);
         int barW = Math.min(160, maxW);
         int barH = 3;
         float xpRatio = Math.min(1.0f, (float) xp / Math.max(1, reqXp));
@@ -300,16 +302,16 @@ public class AdventurerCardScreen extends Screen {
 
         int nextY = y + 41;
         if (ready) {
-            guiGraphics.drawString(font, RpgUiHelper.clip(font, "§6⚡ ¡Listo para ascender a Rango " + rank.getNextRank().getName() + "!", maxW), x, nextY, 0xFFFFAA00, false);
-            guiGraphics.drawString(font, "§7Acude al Maestro del Gremio.", x, nextY + 10, 0xFFAAAAAA, false);
+            guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.npc_ready_ascend", rank.getNextRank().getName()).getString(), maxW), x, nextY, 0xFFFFAA00, false);
+            guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.visit_guild_master"), x, nextY + 10, 0xFFAAAAAA, false);
             nextY += 22;
         } else {
             Player clientPlayer = Minecraft.getInstance().player;
             int affinity = (clientPlayer != null) ? npc.getAffinity(clientPlayer) : 0;
-            String statusStr = npc.isEternalComrade()
-                    ? "§6Camarada Eterno"
-                    : (npc.isHired() ? "§aContratado" : "§eDisponible");
-            guiGraphics.drawString(font, RpgUiHelper.clip(font, "§dEstado: " + statusStr + " §7| Afinidad: §e" + affinity + "/100", maxW), x, nextY, 0xFFFFFFFF, false);
+            Component statusComp = npc.isEternalComrade()
+                    ? Component.translatable("tenseicraft.gui.card.status_eternal")
+                    : (npc.isHired() ? Component.translatable("tenseicraft.gui.card.status_hired") : Component.translatable("tenseicraft.gui.card.status_available"));
+            guiGraphics.drawString(font, RpgUiHelper.clip(font, Component.translatable("tenseicraft.gui.card.npc_status_affinity", statusComp, affinity).getString(), maxW), x, nextY, 0xFFFFFFFF, false);
             nextY += 13;
         }
 
@@ -321,12 +323,14 @@ public class AdventurerCardScreen extends Screen {
         double armor = npc.getArmorValue();
         double dmg = npc.getAttributeValue(Attributes.ATTACK_DAMAGE);
         double speed = npc.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        String combatRole = (npc.getMainHandItem().getItem() instanceof BowItem) ? "Arquero" : "Duelista";
+        Component combatRole = (npc.getMainHandItem().getItem() instanceof BowItem)
+                ? Component.translatable("tenseicraft.gui.card.role_archer")
+                : Component.translatable("tenseicraft.gui.card.role_duelist");
 
-        guiGraphics.drawString(font, "§c❤ Salud: §f" + hp + " / " + maxHp + " HP", x, statY, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, "§b🛡 Armadura: §f+" + String.format(Locale.ROOT, "%.1f", armor), x, statY + 12, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, "§6⚔ Daño: §f+" + String.format(Locale.ROOT, "%.1f", dmg), x, statY + 24, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, "§e⚡ Velocidad: §f" + String.format(Locale.ROOT, "%.2f", speed), x, statY + 36, 0xFFFFFFFF, false);
-        guiGraphics.drawString(font, "§7Rol: §f" + combatRole, x, statY + 48, 0xFFAAAAAA, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.npc_hp", hp, maxHp), x, statY, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.npc_armor", String.format(Locale.ROOT, "%.1f", armor)), x, statY + 12, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.npc_dmg", String.format(Locale.ROOT, "%.1f", dmg)), x, statY + 24, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.npc_speed", String.format(Locale.ROOT, "%.2f", speed)), x, statY + 36, 0xFFFFFFFF, false);
+        guiGraphics.drawString(font, Component.translatable("tenseicraft.gui.card.npc_role", combatRole), x, statY + 48, 0xFFAAAAAA, false);
     }
 }

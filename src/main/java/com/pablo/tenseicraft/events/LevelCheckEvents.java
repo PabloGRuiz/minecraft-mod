@@ -71,11 +71,12 @@ public class LevelCheckEvents {
                 int luck = data.getPermanentPoints(StatType.LUCK);
 
                 serverPlayer.sendSystemMessage(Component.empty());
-                serverPlayer.sendSystemMessage(Component.literal("§6✦ « DESPERTAR EN TENSEICRAFT » ✦").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-                serverPlayer.sendSystemMessage(Component.literal("§7Has nacido con las siguientes estadísticas base innatas §8(Estándar = 5)§7:"));
-                serverPlayer.sendSystemMessage(Component.literal("  §c🛡 Fortitud: §f" + fort + " §8| §b🎯 Destreza: §f" + dex + " §8| §d✨ Espíritu: §f" + spi + " §8| §a🍀 Suerte: §f" + luck));
-                serverPlayer.sendSystemMessage(Component.literal("§d★ Misión Principal asignada: §ePrimeros pasos parte 1: Bienvenido a TenseiCraft!"));
-                serverPlayer.sendSystemMessage(Component.literal("§7Pulsa §b[J] §7para abrir tu Diario de Misiones y leer tu primer objetivo."));
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.header").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.stats_intro"));
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.stats_line", fort, dex, spi, luck));
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.first_quest",
+                        Component.translatable("tenseicraft.quest.main_01_welcome.title")));
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.journal_hint"));
                 serverPlayer.sendSystemMessage(Component.empty());
             }
 
@@ -140,12 +141,12 @@ public class LevelCheckEvents {
             PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
             if (data != null && data.hasDivineBlessingUnlocked()) {
                 int xpGain = 55;
-                if (data.getPatronGod() == GreekGod.HERMES) {
+                if (data.hasDivineGodBlessingUnlocked() && data.getPatronGod() == GreekGod.HERMES) {
                     xpGain = Math.round(xpGain * 1.5f);
                     player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0, false, false, true));
                 }
                 data.addRpgXp(player, xpGain);
-                player.displayClientMessage(Component.literal("§b✦ +" + xpGain + " XP RPG §7(Tesoro Saqueado)"), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.level.loot_chest_xp", xpGain), true);
             }
         }
     }
@@ -406,12 +407,13 @@ public class LevelCheckEvents {
 
             com.pablo.tenseicraft.data.AdventurerRank nextRank = data.getRank().getNextRank();
             GreekGod god = data.getPatronGod();
-            String godName = (god != null) ? god.getDisplayName() : "tu Dios";
+            Component godComp = (god != null) ? god.getDisplayNameComponent() : Component.translatable("tenseicraft.god.your_god");
 
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§d⚡ « LLAMADO ASTRAL DE ASCENSIÓN »").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal("§eHas alcanzado el Hito de Nivel " + data.getCurrentMilestoneCap() + ". §b" + godName + " §ete aguarda en sueños para otorgarte la Ascensión a ").append(nextRank.getBadge()).append(Component.literal("§e.")));
-            player.sendSystemMessage(Component.literal("§7Duerme o descansa en una cama para ingresar al §dEspacio Astral§7."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.level.dawn_ascension.header").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+            player.sendSystemMessage(Component.translatable("tenseicraft.level.dawn_ascension.desc",
+                    data.getCurrentMilestoneCap(), godComp, nextRank.getBadge()));
+            player.sendSystemMessage(Component.translatable("tenseicraft.level.dawn_ascension.hint"));
             player.sendSystemMessage(Component.empty());
             player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
         }
@@ -437,18 +439,19 @@ public class LevelCheckEvents {
     public static void sendAscensionPrompt(ServerPlayer player, com.pablo.tenseicraft.data.AdventurerRank nextRank, int reqLevel) {
         PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
         GreekGod god = (data != null) ? data.getPatronGod() : null;
-        String godName = (god != null) ? god.getDisplayName() : "tu Dios";
+        Component godComp = (god != null) ? god.getDisplayNameComponent() : Component.translatable("tenseicraft.god.your_god");
 
         player.sendSystemMessage(Component.empty());
-        player.sendSystemMessage(Component.literal("§d« HITO DE RANGO ALCANZADO - ASCENSIÓN DISPONIBLE »").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
-        player.sendSystemMessage(Component.literal("§e¡Has alcanzado el Nivel RPG " + reqLevel + "! §b" + godName + " §eha reconocido tus hazañas para ascender a ").append(nextRank.getBadge()).append(Component.literal("§e.")));
-        player.sendSystemMessage(Component.literal("§6Duerme en cualquier cama para viajar al Espacio Astral y recibir tu Ascensión Divina."));
+        player.sendSystemMessage(Component.translatable("tenseicraft.level.milestone_ascension.header").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.translatable("tenseicraft.level.milestone_ascension.desc",
+                reqLevel, godComp, nextRank.getBadge()));
+        player.sendSystemMessage(Component.translatable("tenseicraft.level.milestone_ascension.hint"));
         player.sendSystemMessage(Component.empty());
         player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     public static void sendMilestonePrompt(ServerPlayer player, int level, int pendingPoints) {
-        player.sendSystemMessage(Component.literal("§6⚔ ¡Puntos de Atributos Disponibles! §e(Nivel RPG " + level + ") §7- Tienes §a" + pendingPoints + " §7punto(s) pendiente(s). Pulsa §b[K] §7para asignarlos."));
+        player.sendSystemMessage(Component.translatable("tenseicraft.level.attribute_points_ready", level, pendingPoints));
         player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.75f, 1.2f);
     }
 }

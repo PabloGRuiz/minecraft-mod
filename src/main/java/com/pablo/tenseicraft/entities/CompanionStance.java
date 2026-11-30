@@ -1,30 +1,40 @@
 package com.pablo.tenseicraft.entities;
 
+import net.minecraft.network.chat.Component;
+
 public enum CompanionStance {
-    FOLLOW(0, "Seguir", "§a🚶 Seguir"),
-    WANDER_BASE(1, "Esperar en Casa", "§b🏡 En Casa"),
-    STAY_GUARD(2, "Quedarse Quieto", "§e🛡 En Guardia");
+    FOLLOW(0, "tenseicraft.companion.stance.follow", "tenseicraft.companion.stance.follow.btn"),
+    WANDER_BASE(1, "tenseicraft.companion.stance.wander_base", "tenseicraft.companion.stance.wander_base.btn"),
+    STAY_GUARD(2, "tenseicraft.companion.stance.stay_guard", "tenseicraft.companion.stance.stay_guard.btn");
 
     private final int id;
-    private final String displayName;
-    private final String buttonLabel;
+    private final String displayKey;
+    private final String buttonKey;
 
-    CompanionStance(int id, String displayName, String buttonLabel) {
+    CompanionStance(int id, String displayKey, String buttonKey) {
         this.id = id;
-        this.displayName = displayName;
-        this.buttonLabel = buttonLabel;
+        this.displayKey = displayKey;
+        this.buttonKey = buttonKey;
     }
 
     public int getId() {
         return id;
     }
 
+    public Component getDisplayNameComponent() {
+        return Component.translatable(displayKey);
+    }
+
     public String getDisplayName() {
-        return displayName;
+        return getDisplayNameComponent().getString();
+    }
+
+    public Component getButtonLabelComponent() {
+        return Component.translatable(buttonKey);
     }
 
     public String getButtonLabel() {
-        return buttonLabel;
+        return getButtonLabelComponent().getString();
     }
 
     public static CompanionStance fromId(int id) {

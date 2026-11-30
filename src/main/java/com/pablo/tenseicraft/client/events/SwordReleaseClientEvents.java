@@ -32,7 +32,7 @@ public class SwordReleaseClientEvents {
             }
 
             if (!(held.getItem() instanceof SpiritualSwordItem)) {
-                player.displayClientMessage(Component.literal("§7Debes empuñar tu Espada Espiritual para canalizar su liberación."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword.must_wield_to_release"), true);
                 continue;
             }
 

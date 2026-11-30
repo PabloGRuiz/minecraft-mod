@@ -69,7 +69,7 @@ public class BanditAmbushManager {
         }
 
         if (hasActiveAmbush(player)) {
-            player.sendSystemMessage(Component.literal("§cYa hay una emboscada activa acechándote."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.ambush.already_active"));
             return false;
         }
 
@@ -90,20 +90,20 @@ public class BanditAmbushManager {
 
         // 3. Screen Title and Subtitle announcement
         if (isRevenge) {
-            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§4§l¡VENGANZA DE BANDIDOS!")));
-            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("§c\"¡Mataste a nuestros camaradas ayer! ¡Pagarás con sangre!\"")));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.ambush.revenge.title")));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.ambush.revenge.subtitle")));
 
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§4§l[¡REPRESALIA FORAJIDA!] §c¡Una partida de venganza ha llegado a cobrarse la sangre de los camaradas que eliminaste ayer!").withStyle(ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal("§eLos forajidos vienen enfurecidos y fuertemente armados (" + killedYesterday + " abatidos ayer). ¡Defiende tu vida!"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.ambush.revenge.chat_1").withStyle(ChatFormatting.BOLD));
+            player.sendSystemMessage(Component.translatable("tenseicraft.ambush.revenge.chat_2", killedYesterday));
             player.sendSystemMessage(Component.empty());
         } else {
-            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§4§l¡EMBOSCADA DE BANDIDOS!")));
-            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("§c¡Una partida de forajidos te ha rodeado!")));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.ambush.normal.title")));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.ambush.normal.subtitle")));
 
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§4§l[¡ALERTA DE EMBOSCADA!] §c¡El cuerno de asalto resuena en la lejanía!").withStyle(ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal("§eUna peligrosa banda de forajidos te ha tendido una emboscada. ¡Derrótalos para reclamar su tesoro de experiencia!"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.ambush.normal.chat_1").withStyle(ChatFormatting.BOLD));
+            player.sendSystemMessage(Component.translatable("tenseicraft.ambush.normal.chat_2"));
             player.sendSystemMessage(Component.empty());
         }
 
@@ -112,8 +112,8 @@ public class BanditAmbushManager {
 
         // 5. Create Raid-style BossBar
         Component bossBarTitle = isRevenge
-                ? Component.literal("§4§lVenganza de Bandidos: §f" + totalBandits + " / " + totalBandits + " restantes")
-                : Component.literal("§c§lEmboscada de Bandidos: §f" + totalBandits + " / " + totalBandits + " restantes");
+                ? Component.translatable("tenseicraft.ambush.bar.revenge", totalBandits, totalBandits)
+                : Component.translatable("tenseicraft.ambush.bar.normal", totalBandits, totalBandits);
 
         ServerBossEvent bossEvent = new ServerBossEvent(
                 bossBarTitle,
@@ -171,7 +171,7 @@ public class BanditAmbushManager {
                 ambush.aliveBandits = Math.max(0, ambush.aliveBandits - 1);
 
                 // Update boss bar
-                ambush.bossEvent.setName(Component.literal("§c§lEmboscada de Bandidos: §f" + ambush.aliveBandits + " / " + ambush.totalBandits + " restantes"));
+                ambush.bossEvent.setName(Component.translatable("tenseicraft.ambush.bar.normal", ambush.aliveBandits, ambush.totalBandits));
                 ambush.bossEvent.setProgress((float) ambush.aliveBandits / (float) ambush.totalBandits);
 
                 // Check victory condition
@@ -199,12 +199,12 @@ public class BanditAmbushManager {
                 SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 0.8F);
 
         // 2. Victory title and chat
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§a§l¡EMBOSCADA SUPERADA!")));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("§e¡Los forajidos han sido derrotados!")));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.ambush.victory.title")));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.ambush.victory.subtitle")));
 
         player.sendSystemMessage(Component.empty());
-        player.sendSystemMessage(Component.literal("§a§l¡VICTORIA CONTRA LA EMBOSCADA!").withStyle(ChatFormatting.BOLD));
-        player.sendSystemMessage(Component.literal("§eHas eliminado a todos los bandidos forajidos. ¡Un torrente de experiencia cae sobre ti!"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.ambush.victory.chat_1").withStyle(ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.translatable("tenseicraft.ambush.victory.chat_2"));
         player.sendSystemMessage(Component.empty());
 
         // Reputation Reward (+8 Rep)
@@ -217,7 +217,7 @@ public class BanditAmbushManager {
             int finalAmbushXp = com.pablo.tenseicraft.events.CombatEvents.calculateRankScaledXp(
                     baseAmbushXp, rpgData.getRank(), com.pablo.tenseicraft.data.ThreatLevel.C);
             rpgData.addRpgXp(player, finalAmbushXp);
-            player.sendSystemMessage(Component.literal("§6✦ §l[¡EMBOSCADA SUPERADA!] §eHas obtenido §a+" + finalAmbushXp + " XP RPG §epor erradicar la banda forajida."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.ambush.victory.xp_solo", finalAmbushXp));
         }
 
         // Repartir experiencia de emboscada a los compañeros de grupo
@@ -230,7 +230,7 @@ public class BanditAmbushManager {
                     int allyXp = com.pablo.tenseicraft.events.CombatEvents.calculateRankScaledXp(
                             allyBase, allyData.getRank(), com.pablo.tenseicraft.data.ThreatLevel.C);
                     allyData.addRpgXp(ally, allyXp);
-                    ally.sendSystemMessage(Component.literal("§6✦ §l[¡EMBOSCADA SUPERADA!] §eHas obtenido §a+" + allyXp + " XP RPG §epor cooperar en el grupo."));
+                    ally.sendSystemMessage(Component.translatable("tenseicraft.ambush.victory.xp_party", allyXp));
                 }
             } else if (recipient instanceof AdventurerNpcEntity adv) {
                 adv.addExperience(300);
@@ -279,7 +279,7 @@ public class BanditAmbushManager {
             });
 
             ambush.aliveBandits = ambush.banditUuids.size();
-            ambush.bossEvent.setName(Component.literal("§c§lEmboscada de Bandidos: §f" + ambush.aliveBandits + " / " + ambush.totalBandits + " restantes"));
+            ambush.bossEvent.setName(Component.translatable("tenseicraft.ambush.bar.normal", ambush.aliveBandits, ambush.totalBandits));
             ambush.bossEvent.setProgress((float) ambush.aliveBandits / (float) ambush.totalBandits);
 
             if (ambush.aliveBandits <= 0) {

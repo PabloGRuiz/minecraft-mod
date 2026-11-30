@@ -84,6 +84,11 @@ public class BossScalingHandler {
             if ("cataclysm".equals(ns)) {
                 return isCataclysmBossOrMiniboss(path);
             }
+
+            // 1b. Magos Fugitivos y Jefes de Iron's Spells 'n Spellbooks
+            if ("irons_spellbooks".equals(ns)) {
+                return isIronsSpellbooksBossPath(path);
+            }
         }
 
         // 2. Jefes de Vanilla
@@ -176,11 +181,62 @@ public class BossScalingHandler {
         };
     }
 
+    public static boolean isIronsSpellbooksBossPath(String path) {
+        if (path == null || path.isEmpty()) return false;
+        return switch (path) {
+            case "dead_king",
+                 "fire_boss",
+                 "pyromancer",
+                 "cryomancer",
+                 "archevoker",
+                 "apothecarist",
+                 "necromancer",
+                 "cultist",
+                 "citadel_keeper" -> true;
+            default -> false;
+        };
+    }
+
+    public static boolean isIronsSpellbooksBoss(LivingEntity entity) {
+        if (entity == null) return false;
+        ResourceLocation loc = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        return loc != null && "irons_spellbooks".equals(loc.getNamespace()) && isIronsSpellbooksBossPath(loc.getPath());
+    }
+
+    public static net.minecraft.network.chat.Component getIronsBossNameComponent(String path) {
+        if (path == null) return net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.default");
+        return switch (path) {
+            case "dead_king" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.dead_king");
+            case "fire_boss" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.fire_boss");
+            case "pyromancer" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.pyromancer");
+            case "cryomancer" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.cryomancer");
+            case "archevoker" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.archevoker");
+            case "apothecarist" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.apothecarist");
+            case "necromancer" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.necromancer");
+            case "cultist" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.cultist");
+            case "citadel_keeper" -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.citadel_keeper");
+            default -> net.minecraft.network.chat.Component.translatable("tenseicraft.boss.irons.default");
+        };
+    }
+
+    public static String getIronsBossSpanishName(String path) {
+        return getIronsBossNameComponent(path).getString();
+    }
+
     /**
      * Calcula la experiencia base otorgada al derrotar al jefe (antes del escalado exponencial de rango).
      */
     public static int getBossBaseXp(LivingEntity entity) {
         ResourceLocation loc = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        if (loc != null && "irons_spellbooks".equals(loc.getNamespace())) {
+            String path = loc.getPath();
+            return switch (path) {
+                case "dead_king", "fire_boss" -> 3200;
+                case "citadel_keeper" -> 2200;
+                case "pyromancer", "cryomancer", "archevoker", "apothecarist", "necromancer", "cultist" -> 1800;
+                default -> 1600;
+            };
+        }
         if (loc != null && "cataclysm".equals(loc.getNamespace())) {
             String path = loc.getPath();
             return switch (path) {
@@ -225,6 +281,11 @@ public class BossScalingHandler {
         // Marcar como escalado para garantizar idempotencia
         entity.getPersistentData().putBoolean(NBT_BOSS_SCALED, true);
 
+        if (isIronsSpellbooksBoss(entity)) {
+            scaleIronsSpellbooksBoss(entity);
+            return;
+        }
+
         // 1. Escalado x10 de Vida Máxima
         AttributeInstance maxHpAttr = entity.getAttribute(Attributes.MAX_HEALTH);
         if (maxHpAttr != null) {
@@ -266,6 +327,56 @@ public class BossScalingHandler {
         if (entity.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.FLASH, entity.getX(), entity.getY() + 1.0, entity.getZ(), 2, 0.5, 0.5, 0.5, 0.0);
             sl.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 1.2F, 0.8F);
+        }
+    }
+
+    /**
+     * Escala a los Magos Fugitivos y Jefes de Iron's Spells al nivel de desafío Rango A.
+     */
+    private static void scaleIronsSpellbooksBoss(LivingEntity entity) {
+        ResourceLocation loc = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        String path = (loc != null) ? loc.getPath() : "";
+        boolean isMajorBoss = "dead_king".equals(path) || "fire_boss".equals(path);
+
+        AttributeInstance maxHpAttr = entity.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHpAttr != null) {
+            double originalHp = maxHpAttr.getBaseValue();
+            entity.getPersistentData().putDouble(NBT_ORIGINAL_HP, originalHp);
+            double newHp = isMajorBoss
+                    ? Math.max(originalHp * 2.4, 950.0)
+                    : Math.max(originalHp * 5.0, 380.0);
+            maxHpAttr.setBaseValue(newHp);
+            entity.setHealth((float) newHp);
+        }
+
+        AttributeInstance dmgAttr = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (dmgAttr != null) {
+            double originalDmg = Math.max(4.0, dmgAttr.getBaseValue());
+            double newDmg = isMajorBoss
+                    ? Math.max(originalDmg * 2.0, 26.0)
+                    : Math.max(originalDmg * 2.2, 22.0);
+            dmgAttr.setBaseValue(newDmg);
+        }
+
+        AttributeInstance armorAttr = entity.getAttribute(Attributes.ARMOR);
+        if (armorAttr != null) {
+            armorAttr.setBaseValue(Math.max(armorAttr.getBaseValue() + (isMajorBoss ? 14.0 : 12.0), isMajorBoss ? 18.0 : 14.0));
+        }
+
+        AttributeInstance toughnessAttr = entity.getAttribute(Attributes.ARMOR_TOUGHNESS);
+        if (toughnessAttr != null) {
+            toughnessAttr.setBaseValue(toughnessAttr.getBaseValue() + (isMajorBoss ? 10.0 : 8.0));
+        }
+
+        AttributeInstance kbAttr = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null) {
+            kbAttr.setBaseValue(Math.max(kbAttr.getBaseValue(), isMajorBoss ? 0.85 : 0.65));
+        }
+
+        com.pablo.tenseicraft.compat.irons.IronsSpellsCompat.boostBossSpellPower(entity, isMajorBoss ? 0.65 : 0.50);
+
+        if (entity.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.ENCHANT, entity.getX(), entity.getY() + 1.0, entity.getZ(), 18, 0.5, 0.7, 0.5, 0.08);
         }
     }
 

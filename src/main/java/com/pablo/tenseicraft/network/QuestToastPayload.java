@@ -7,6 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record QuestToastPayload(String title, String progressText, boolean isCompleted) implements CustomPacketPayload {
@@ -31,6 +32,16 @@ public record QuestToastPayload(String title, String progressText, boolean isCom
     }
 
     public static void handle(QuestToastPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> QuestHudClientEvents.triggerToast(payload.title(), payload.progressText(), payload.isCompleted()));
+        context.enqueueWork(() -> {
+            if (FMLEnvironment.dist.isClient()) {
+                String title = (payload.title() != null && payload.title().startsWith("tenseicraft."))
+                        ? net.minecraft.client.resources.language.I18n.get(payload.title())
+                        : payload.title();
+                String progress = (payload.progressText() != null && payload.progressText().startsWith("tenseicraft."))
+                        ? net.minecraft.client.resources.language.I18n.get(payload.progressText())
+                        : payload.progressText();
+                QuestHudClientEvents.triggerToast(title, progress, payload.isCompleted());
+            }
+        });
     }
 }

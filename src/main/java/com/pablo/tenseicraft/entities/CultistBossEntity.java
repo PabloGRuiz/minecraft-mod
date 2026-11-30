@@ -91,7 +91,7 @@ public class CultistBossEntity extends Monster implements RpgCombatDuelist {
 
     // Boss bar
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
-            Component.literal("§5§l[Jefe] ").append(ThreatLevel.HAZARD.getBadge()).append(" §cCultista §7- §dSegador Corrupto"),
+            Component.translatable("tenseicraft.boss.cultist.name", ThreatLevel.HAZARD.getBadge()),
             BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.NOTCHED_10
     ).setDarkenScreen(true);
@@ -215,7 +215,7 @@ public class CultistBossEntity extends Monster implements RpgCombatDuelist {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
 
         this.setData(ModAttachments.MOB_RANK, ThreatLevel.HAZARD.ordinal());
-        this.setCustomName(Component.literal("§5§l[Jefe] ").append(ThreatLevel.HAZARD.getBadge()).append(" §cCultista §7- §dSegador Corrupto"));
+        this.setCustomName(Component.translatable("tenseicraft.boss.cultist.name", ThreatLevel.HAZARD.getBadge()));
         this.setCustomNameVisible(true);
 
         // Equip initial gear: Standard Spiritual Sword
@@ -340,7 +340,7 @@ public class CultistBossEntity extends Monster implements RpgCombatDuelist {
         serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 1.0, this.getZ(), 50, 0.6, 0.8, 0.6, 0.3);
 
         // Sword Awakening Announcement
-        broadcastChatMessage(serverLevel, Component.literal("§5[Cultista]: §d\"¡Despierta: Shadowblade!\""));
+        broadcastChatMessage(serverLevel, Component.translatable("tenseicraft.boss.cultist.phase2_awaken"));
 
         // Equip Awakened Sword
         this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.CULTIST_SPIRITUAL_SWORD.get()));
@@ -365,7 +365,7 @@ public class CultistBossEntity extends Monster implements RpgCombatDuelist {
         serverLevel.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getX(), this.getY() + 2.0, this.getZ(), 15, 0.4, 0.4, 0.4, 0.05);
 
         // Chat announcement of ancient advanced technique
-        broadcastChatMessage(serverLevel, Component.literal("§5[Cultista]: §c\"¡Sentid el verdadero poder del abismo! ¡Técnica Espiritual Nro. 15: High Fast Healing!\""));
+        broadcastChatMessage(serverLevel, Component.translatable("tenseicraft.boss.cultist.phase3_heal"));
 
         // Heal back up to 50% HP (300 HP)
         this.setHealth(300.0F);
@@ -394,7 +394,7 @@ public class CultistBossEntity extends Monster implements RpgCombatDuelist {
         serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.2F, 1.4F);
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 1.0, this.getZ(), 25, 0.4, 0.6, 0.4, 0.08);
 
-        broadcastChatMessage(serverLevel, Component.literal("§5[Cultista]: §d«Anima Aether Fluctuo!» §7(Canalizando energía... ¡Atacad ahora!)"));
+        broadcastChatMessage(serverLevel, Component.translatable("tenseicraft.boss.cultist.chant"));
     }
 
     private void performDash(ServerLevel serverLevel, LivingEntity target) {
@@ -560,15 +560,15 @@ public class CultistBossEntity extends Monster implements RpgCombatDuelist {
                 com.pablo.tenseicraft.network.ModNetworking.syncQuestsToPlayer(sp);
                 com.pablo.tenseicraft.advancements.ModAdvancements.award(sp, com.pablo.tenseicraft.advancements.ModAdvancements.DEFEAT_CULTIST);
                 sp.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
-                sp.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§6§l¡ALPHA COMPLETADA!")));
-                sp.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("§eHas purificado al Segador Corrupto en el Abismo")));
+                sp.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.boss.cultist.victory_title")));
+                sp.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.boss.cultist.victory_subtitle")));
             }
 
             player.sendSystemMessage(Component.literal("§6====================================================="));
-            player.sendSystemMessage(Component.literal("§e§l              ¡FELICITACIONES, AVENTURERO!"));
-            player.sendSystemMessage(Component.literal("§f  Has derrotado al §5Cultista (Hazard)§f, concluyendo con"));
-            player.sendSystemMessage(Component.literal("§f  éxito todo el contenido de la §6Versión Alpha§f del mod."));
-            player.sendSystemMessage(Component.literal("§7  ¡El gremio y los Segadores Espirituales están a salvo!"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.boss.cultist.victory_chat.1"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.boss.cultist.victory_chat.2"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.boss.cultist.victory_chat.3"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.boss.cultist.victory_chat.4"));
             player.sendSystemMessage(Component.literal("§6====================================================="));
 
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.2F, 1.0F);

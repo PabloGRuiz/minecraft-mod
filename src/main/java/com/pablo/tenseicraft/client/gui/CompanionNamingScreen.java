@@ -21,9 +21,10 @@ public class CompanionNamingScreen extends Screen {
     private int topPos;
 
     public CompanionNamingScreen(int entityId, String currentName, Screen parentScreen) {
-        super(Component.literal("Asignar Nombre"));
+        super(Component.translatable("tenseicraft.gui.naming.title"));
         this.entityId = entityId;
-        this.currentName = currentName != null && !currentName.equals("Aventurero") ? currentName : "";
+        String defaultNpcName = Component.translatable("entity.tenseicraft.adventurer_npc").getString();
+        this.currentName = currentName != null && !currentName.equals("Aventurero") && !currentName.equals(defaultNpcName) ? currentName : "";
         this.parentScreen = parentScreen;
     }
 
@@ -33,14 +34,14 @@ public class CompanionNamingScreen extends Screen {
         this.leftPos = (this.width - GUI_WIDTH) / 2;
         this.topPos = (this.height - GUI_HEIGHT) / 2;
 
-        this.nameInput = new EditBox(this.font, leftPos + 30, topPos + 60, 200, 20, Component.literal("Nombre"));
+        this.nameInput = new EditBox(this.font, leftPos + 30, topPos + 60, 200, 20, Component.translatable("tenseicraft.gui.naming.input_label"));
         this.nameInput.setMaxLength(20);
         this.nameInput.setValue(this.currentName);
         this.addRenderableWidget(this.nameInput);
         this.setInitialFocus(this.nameInput);
 
         // Confirm button
-        this.addRenderableWidget(Button.builder(Component.literal("§aConfirmar"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.naming.confirm_btn"), b -> {
             String val = this.nameInput.getValue().trim();
             if (!val.isEmpty()) {
                 PacketDistributor.sendToServer(new RenameCompanionPayload(this.entityId, val));
@@ -51,7 +52,7 @@ public class CompanionNamingScreen extends Screen {
         }).bounds(leftPos + 30, topPos + 95, 95, 20).build());
 
         // Cancel button
-        this.addRenderableWidget(Button.builder(Component.literal("§cCancelar"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.naming.cancel_btn"), b -> {
             if (this.minecraft != null) {
                 this.minecraft.setScreen(this.parentScreen);
             }
@@ -71,9 +72,9 @@ public class CompanionNamingScreen extends Screen {
         guiGraphics.renderOutline(leftPos, topPos, GUI_WIDTH, GUI_HEIGHT, 0xFFD4AF37);
         guiGraphics.renderOutline(leftPos + 2, topPos + 2, GUI_WIDTH - 4, GUI_HEIGHT - 4, 0xFF35394A);
 
-        guiGraphics.drawCenteredString(font, "§6§l✦ ASIGNAR NOMBRE AL CAMARADA ✦", leftPos + GUI_WIDTH / 2, topPos + 12, 0xFFFFAA00);
-        guiGraphics.drawCenteredString(font, "§7En estas tierras, los plebeyos no portan nombre.", leftPos + GUI_WIDTH / 2, topPos + 28, 0xFFAAAAAA);
-        guiGraphics.drawCenteredString(font, "§e¡Bautízalo y dale un lugar de honor en tu linaje!", leftPos + GUI_WIDTH / 2, topPos + 40, 0xFFFFFFFF);
+        guiGraphics.drawCenteredString(font, Component.translatable("tenseicraft.gui.naming.header"), leftPos + GUI_WIDTH / 2, topPos + 12, 0xFFFFAA00);
+        guiGraphics.drawCenteredString(font, Component.translatable("tenseicraft.gui.naming.subtitle1"), leftPos + GUI_WIDTH / 2, topPos + 28, 0xFFAAAAAA);
+        guiGraphics.drawCenteredString(font, Component.translatable("tenseicraft.gui.naming.subtitle2"), leftPos + GUI_WIDTH / 2, topPos + 40, 0xFFFFFFFF);
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }

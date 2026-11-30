@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:first_release",
     "display":  {
                     "description":  {
-                                        "text":  "Alcanza el máximo de 200 de afinidad con tu arma para dominar su poder y minimizar el drenaje de maná."
+                                        "translate":  "advancement.tenseicraft.master_sword.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Dominio Espiritual Absoluto"
+                                  "translate":  "advancement.tenseicraft.master_sword.title"
                               },
                     "frame":  "challenge"
                 },

@@ -4,6 +4,7 @@ import com.pablo.tenseicraft.TenseiCraftMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -76,7 +77,8 @@ public class QuestHudClientEvents {
 
         // Header Title
         String prefix = toastCompleted ? "§a★ " : "§6📜 ";
-        String fullTitle = prefix + "§f" + toastTitle;
+        String resolvedTitle = resolveClientText(toastTitle);
+        String fullTitle = prefix + "§f" + resolvedTitle;
         if (font.width(fullTitle) > width - 12) {
             fullTitle = font.plainSubstrByWidth(fullTitle, width - 20) + "...";
         }
@@ -84,16 +86,31 @@ public class QuestHudClientEvents {
 
         // Progress Subtitle
         String subText;
-        if (toastCompleted && "¡Completada!".equals(toastProgress)) {
-            subText = "§a¡Misión Principal completada!";
+        if ("tenseicraft.quest.toast.completed".equals(toastProgress)
+                || (toastCompleted && "¡Completada!".equals(toastProgress))) {
+            subText = I18n.get("tenseicraft.quest.toast.completed");
+        } else if (toastProgress != null && toastProgress.startsWith("tenseicraft.")) {
+            subText = I18n.get(toastProgress);
         } else if (toastProgress != null && toastProgress.startsWith("§")) {
             subText = toastProgress;
         } else {
-            subText = toastCompleted ? "§a¡Misión cumplida! Reclama tu premio" : "§eProgreso: §f" + toastProgress;
+            subText = toastCompleted
+                    ? I18n.get("tenseicraft.quest.toast.claim_reward")
+                    : I18n.get("tenseicraft.quest.toast.progress", resolveClientText(toastProgress));
         }
         if (font.width(subText) > width - 12) {
             subText = font.plainSubstrByWidth(subText, width - 20) + "...";
         }
         guiGraphics.drawString(font, Component.literal(subText), x + 6, y + 16, borderAlpha | 0xAAAAAA, false);
+    }
+
+    private static String resolveClientText(String text) {
+        if (text == null) {
+            return "";
+        }
+        if (text.startsWith("tenseicraft.") || I18n.exists(text)) {
+            return I18n.get(text);
+        }
+        return text;
     }
 }

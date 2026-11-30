@@ -306,8 +306,8 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
                 if (this.level().getGameTime() >= hireExpiryGameTime) {
                     Player owner = getHiringPlayer();
                     if (owner != null) {
-                        String name = hasCustomName() ? getCustomName().getString() : "Aventurero";
-                        owner.sendSystemMessage(Component.literal("§e[" + name + "]: §f\"Mi contrato de escolta ha concluido, colega. ¡Fue un verdadero honor luchar a tu lado! Si me necesitas de nuevo, búscame.\""));
+                        Component nameComp = hasCustomName() ? getCustomName() : Component.translatable("entity.tenseicraft.adventurer_npc");
+                        owner.sendSystemMessage(Component.translatable("tenseicraft.npc.adventurer.contract_expired", nameComp));
                     }
                     dismissContract();
                 } else if (this.level().getGameTime() % 24000L == 0) {
@@ -337,16 +337,20 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
 
     public void openCompanionInventory(ServerPlayer player) {
         if (player == null || !this.isHiredBy(player)) return;
-        String title = (this.hasCustomName() ? this.getCustomName().getString() : "Camarada");
+        Component titleComp = this.hasCustomName() ? this.getCustomName() : Component.translatable("tenseicraft.npc.adventurer.default_comrade");
         player.openMenu(new SimpleMenuProvider(
                 (containerId, playerInv, p) -> new ChestMenu(MenuType.GENERIC_9x2, containerId, playerInv, this.companionInventory, 2),
-                Component.literal("§6Mochila: §f" + title + " §7(Comida, Pociones, Botín)")
+                Component.translatable("tenseicraft.npc.adventurer.backpack_title", titleComp)
         ));
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                 SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.8F, 1.2F);
     }
 
     public void sayBanter(String text, boolean important) {
+        sayBanter(Component.literal(text), important);
+    }
+
+    public void sayBanter(Component message, boolean important) {
         if (this.level().isClientSide() || !this.isHired()) return;
         long now = this.level().getGameTime();
         if (!important && (now - lastBanterGameTime) < 600L) {
@@ -355,8 +359,8 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         lastBanterGameTime = now;
         Player owner = getHiringPlayer();
         if (owner != null && this.distanceToSqr(owner) < 576.0) {
-            String name = hasCustomName() ? getCustomName().getString() : "Camarada";
-            owner.sendSystemMessage(Component.literal("§e[§6" + name + "§e]: §f\"" + text + "\""));
+            Component nameComp = hasCustomName() ? getCustomName() : Component.translatable("tenseicraft.npc.adventurer.default_comrade");
+            owner.sendSystemMessage(Component.translatable("tenseicraft.npc.adventurer.banter_format", nameComp, message));
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.7F, 1.2F);
         }
@@ -387,7 +391,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
                 this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 2400, 3));
                 this.heal(8.0f);
                 spawnHealEffects(true);
-                sayBanter("¡Por poco! Comí una manzana dorada encantada para resistir la embestida.", true);
+                sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.enchanted_gapple"), true);
                 this.healCooldownTicks = 60;
                 return;
             }
@@ -400,7 +404,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
                 this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 2400, 0));
                 this.heal(4.0f);
                 spawnHealEffects(true);
-                sayBanter("¡Uf! Comí una manzana dorada de mi mochila para recuperar fuerzas.", false);
+                sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.gapple"), false);
                 this.healCooldownTicks = 60;
                 return;
             }
@@ -420,7 +424,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 spawnHealEffects(false);
-                sayBanter("¡Bebí una poción de mi mochila! Ya me siento mucho mejor.", false);
+                sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.potion"), false);
                 this.healCooldownTicks = 40;
                 return;
             }
@@ -444,7 +448,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
                         SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 1.0F, 1.0F);
                 spawnHealEffects(false);
                 if (this.getRandom().nextFloat() < 0.25f) {
-                    sayBanter("Comiendo un buen bocado de mi mochila para recuperar energías...", false);
+                    sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.food"), false);
                 }
                 this.healCooldownTicks = 50;
             }
@@ -552,7 +556,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         // 1. Alerta de peligro si el dueño está con vida crítica (< 25%)
         if (owner.getHealth() < owner.getMaxHealth() * 0.25f && (now - lastOwnerDangerAlertGameTime) > 400L) {
             lastOwnerDangerAlertGameTime = now;
-            sayBanter("¡" + owner.getName().getString() + ", estás malherido! ¡Retrocede, yo cubro tu espalda!", true);
+            sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.owner_low_hp", owner.getName()), true);
             return;
         }
 
@@ -562,14 +566,14 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
             for (net.minecraft.core.BlockPos near : net.minecraft.core.BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(3, 1, 3))) {
                 BlockState state = this.level().getBlockState(near);
                 if ((state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE)) && state.hasProperty(CampfireBlock.LIT) && state.getValue(CampfireBlock.LIT)) {
-                    sayBanter("Un fuego acogedor... justo lo que necesitábamos tras tanta marcha. Recuperemos el aliento aquí.", false);
+                    sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.campfire"), false);
                     return;
                 }
             }
 
             // 3. Comentario de cueva oscura / subterráneo
             if (this.getY() < 40 && this.level().getBrightness(LightLayer.SKY, pos) == 0 && this.getRandom().nextFloat() < 0.2f) {
-                sayBanter("La penumbra se vuelve espesa en estas profundidades... Mantengamos las antorchas en alto.", false);
+                sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.dark_cave"), false);
                 return;
             }
         }
@@ -762,8 +766,8 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
 
             Player owner = getHiringPlayer();
             if (owner != null) {
-                String name = hasCustomName() ? getCustomName().getString() : "Tu aventurero";
-                owner.sendSystemMessage(Component.literal("§6[" + name + "] §a¡Ha subido al nivel " + this.adventurerLevel + "! §7(XP: " + this.adventurerXp + "/" + req + ")"));
+                Component nameComp = hasCustomName() ? getCustomName() : Component.translatable("tenseicraft.npc.adventurer.your_adventurer");
+                owner.sendSystemMessage(Component.translatable("tenseicraft.npc.adventurer.level_up", nameComp, this.adventurerLevel, this.adventurerXp, req));
             }
         }
         setAdventurerLevel(this.adventurerLevel);
@@ -780,7 +784,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
             // Banter de victoria tras abatir a un enemigo imponente (Hazard o superior)
             ThreatLevel threat = ThreatLevel.determineThreatLevel(target);
             if (threat.ordinal() >= ThreatLevel.HAZARD.ordinal()) {
-                sayBanter("¡Victoria! Esa bestia de rango " + threat.getId() + " fue un verdadero desafío. ¡Excelente trabajo en equipo!", true);
+                sayBanter(Component.translatable("tenseicraft.npc.adventurer.banter.victory_hazard", threat.getId()), true);
             }
         }
     }
@@ -804,9 +808,9 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
 
         Player owner = getHiringPlayer();
         if (owner != null) {
-            String name = hasCustomName() ? getCustomName().getString() : "Tu aventurero";
-            owner.sendSystemMessage(Component.literal("§6⚡ [" + name + "] §e¡Ha superado el nivel 20 y ha ascendido formalmente a ").append(next.getBadge()).append("§e!"));
-            owner.sendSystemMessage(Component.literal("§aSus atributos de salud, armadura y daño han aumentado notablemente."));
+            Component nameComp = hasCustomName() ? getCustomName() : Component.translatable("tenseicraft.npc.adventurer.your_adventurer");
+            owner.sendSystemMessage(Component.translatable("tenseicraft.npc.adventurer.ascended", nameComp, next.getBadge()));
+            owner.sendSystemMessage(Component.translatable("tenseicraft.npc.adventurer.ascended_stats"));
         }
     }
 
@@ -827,7 +831,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         if (player == null) return;
         if (amount > 0) {
             PlayerRpgData pData = player.getData(ModAttachments.PLAYER_RPG_DATA);
-            if (pData != null && pData.hasDivineBlessingUnlocked()
+            if (pData != null && pData.hasDivineGodBlessingUnlocked()
                     && pData.getPatronGod() == com.pablo.tenseicraft.data.GreekGod.APHRODITE) {
                 amount = Math.max(amount + 1, Math.round(amount * 1.5f));
             }
@@ -1057,7 +1061,7 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         }
 
         if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            String npcName = this.hasCustomName() ? this.getCustomName().getString() : "Aventurero";
+            String npcName = this.hasCustomName() ? this.getCustomName().getString() : Component.translatable("entity.tenseicraft.adventurer_npc").getString();
             AdventurerRank rank = getRank();
             int affinity = getAffinity(player);
             long remainingTicks = getHireRemainingTicks(this.level().getGameTime());

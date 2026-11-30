@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:enter_abyss",
     "display":  {
                     "description":  {
-                                        "text":  "Derrota al Cultista de los Segadores en el Abismo, frustrando el regreso de los demonios."
+                                        "translate":  "advancement.tenseicraft.defeat_cultist.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "El Fin de la Herejía (Alpha Finale)"
+                                  "translate":  "advancement.tenseicraft.defeat_cultist.title"
                               },
                     "frame":  "challenge"
                 },

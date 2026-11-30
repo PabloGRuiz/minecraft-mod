@@ -91,7 +91,7 @@ public class ReimuNpcEntity extends PathfinderMob {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-        this.setCustomName(Component.literal("§c⛩ Reimu Hakurei"));
+        this.setCustomName(Component.translatable("tenseicraft.npc.reimu.custom_name"));
         this.setCustomNameVisible(true);
         this.setPersistenceRequired();
         return data;
@@ -134,7 +134,7 @@ public class ReimuNpcEntity extends PathfinderMob {
 
             sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.1F, 1.35F);
             sl.sendParticles(ParticleTypes.CHERRY_LEAVES, this.getX(), this.getY() + 1.0, this.getZ(), 60, 1.2, 1.0, 1.2, 0.15);
-            challenger.sendSystemMessage(Component.literal("§c§l[¡NUEVO DESAFÍO HAKUREI!] §fReimu: §e\"¿Otra ronda de reglas de Spell Cards? ¡Perfecto, no te contengas!\""));
+            challenger.sendSystemMessage(Component.translatable("tenseicraft.npc.reimu.rematch"));
         }
 
         this.discard();
@@ -156,11 +156,11 @@ public class ReimuNpcEntity extends PathfinderMob {
             if (!data.hasSkill(SpiritualTechnique.HAKUREI.getId())) {
                 data.unlockSkill(SpiritualTechnique.HAKUREI.getId());
                 ModNetworking.syncToPlayer(serverPlayer);
-                serverPlayer.sendSystemMessage(Component.literal("§c✦ §l[REGALO DEL SANTUARIO HAKUREI] §eHas aprendido: §6§lTécnica Espiritual Nro. 890: Ha-ku-rei §7([ALT] + 3 - 1 - 3 - 1)"));
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.npc.reimu.gift_hakurei"));
                 serverPlayer.serverLevel().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.2F);
             }
 
-            String greeting = "¿Otro visitante cruzando la Gran Barrera Hakurei? Qué raro ver a alguien aparecer entre los cerezos sin que Yukari tenga nada que ver... Aunque si no traes esmeraldas para la caja de donaciones, al menos quédate a tomar el té.";
+            String greeting = Component.translatable("tenseicraft.npc.reimu.dialogue.greeting").getString();
 
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     SoundEvents.CHERRY_WOOD_STEP, SoundSource.NEUTRAL, 0.8F, 1.2F);

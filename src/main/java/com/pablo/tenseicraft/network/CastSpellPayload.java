@@ -71,7 +71,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
 
             if (!data.hasSkill(tech.getId())) {
                 player.displayClientMessage(
-                        Component.literal("§c¡No conoces esta técnica espiritual! Alice, de los Segadores, debe enseñártela."),
+                        Component.translatable("tenseicraft.spell.cast.not_learned"),
                         true
                 );
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -85,7 +85,11 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
                 long remainingTicks = data.getSkillCooldownRemainingTicks(tech.getId(), currentTick);
                 float remainingSec = remainingTicks / 20.0f;
                 player.displayClientMessage(
-                        Component.literal("§e[" + tech.getDisplayName() + "] §cen enfriamiento. Espera §f" + String.format(java.util.Locale.ROOT, "%.1f", remainingSec) + "s"),
+                        Component.translatable(
+                                "tenseicraft.spell.cast.cooldown",
+                                tech.getDisplayNameComponent(),
+                                String.format(java.util.Locale.ROOT, "%.1f", remainingSec)
+                        ),
                         true
                 );
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -121,7 +125,12 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         float manaCost = isBondingCost ? baseCost : (baseCost * data.getSkillManaCostMultiplier());
         if (!data.consumeMana(player, manaCost)) {
             player.displayClientMessage(
-                    Component.literal("§c¡Maná insuficiente! Requiere " + (int) Math.ceil(manaCost) + " MP (Tienes: " + (int)data.getCurrentMana(player) + "/" + (int)data.getMaxMana(player) + " MP)"),
+                    Component.translatable(
+                            "tenseicraft.spell.cast.no_mana",
+                            (int) Math.ceil(manaCost),
+                            (int) data.getCurrentMana(player),
+                            (int) data.getMaxMana(player)
+                    ),
                     true
             );
             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8f, 1.4f);
@@ -152,7 +161,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         ModNetworking.syncToPlayer(player);
 
         player.displayClientMessage(
-                Component.literal("§c⚡ ¡Tu inmensa energía espiritual se descontroló y la técnica falló!"),
+                Component.translatable("tenseicraft.spell.cast.soul_control_fail"),
                 true
         );
         return true;
@@ -164,14 +173,14 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         ModNetworking.syncToPlayer(player);
     }
 
-    private static void broadcastIncantation(ServerPlayer player, String latinChant, String spellDisplayName, ChatFormatting color) {
+    private static void broadcastIncantation(ServerPlayer player, String latinChant, Component spellDisplayName, ChatFormatting color) {
         Component chantMsg = Component.literal("§8[✦] ")
                 .append(Component.literal("<").withStyle(ChatFormatting.GRAY))
                 .append(player.getDisplayName())
                 .append(Component.literal(">: ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(latinChant + " ").withStyle(color, ChatFormatting.BOLD))
                 .append(Component.literal("— [").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(spellDisplayName).withStyle(ChatFormatting.GOLD))
+                .append(spellDisplayName.copy().withStyle(ChatFormatting.GOLD))
                 .append(Component.literal("]").withStyle(ChatFormatting.GOLD));
 
         for (ServerPlayer nearby : player.serverLevel().players()) {
@@ -205,12 +214,12 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!consumeManaOrFree(player, data, tech)) return;
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         triggerIronsSpellEffects(player, data, SpiritualSpells.PHYSICAL_BOOST.get());
 
         player.displayClientMessage(
-                Component.literal("§6§l¡TÉCNICA ESPIRITUAL Nº 1: PHYSICAL BOOST! §e(+Fuerza, Resistencia y Vel. activados)"),
+                Component.translatable("tenseicraft.spell.cast.physical_boost"),
                 true
         );
     }
@@ -222,12 +231,12 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!consumeManaOrFree(player, data, tech)) return;
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         triggerIronsSpellEffects(player, data, SpiritualSpells.LOW_HEALING.get());
 
         player.displayClientMessage(
-                Component.literal("§a§l¡TÉCNICA ESPIRITUAL Nº 2: LOW HEALING! §e(Pulso sanador emitido)"),
+                Component.translatable("tenseicraft.spell.cast.low_healing"),
                 true
         );
     }
@@ -239,12 +248,12 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!consumeManaOrFree(player, data, tech)) return;
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         triggerIronsSpellEffects(player, data, SpiritualSpells.LOW_PARALIZE.get());
 
         player.displayClientMessage(
-                Component.literal("§e§l¡TÉCNICA ESPIRITUAL Nº 3: LOW PARALIZE! §e(Rayo restrictivo disparado)"),
+                Component.translatable("tenseicraft.spell.cast.low_paralize"),
                 true
         );
     }
@@ -256,12 +265,12 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!consumeManaOrFree(player, data, tech)) return;
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         triggerIronsSpellEffects(player, data, SpiritualSpells.LOW_PURIFICATION.get());
 
         player.displayClientMessage(
-                Component.literal("§b§l¡TÉCNICA ESPIRITUAL Nº 4: LOW PURIFICATION! §e(Purificación de alma ejecutada)"),
+                Component.translatable("tenseicraft.spell.cast.low_purification"),
                 true
         );
     }
@@ -274,13 +283,13 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
 
-        String dynamicName = SpiritualTechnique.getDynamicElementalBallName(player);
+        Component dynamicName = SpiritualTechnique.getDynamicElementalBallNameComponent(player);
         broadcastIncantation(player, tech.getChant(), dynamicName, tech.getColor());
 
         triggerIronsSpellEffects(player, data, SpiritualSpells.ELEMENTAL_BALL.get());
 
         player.displayClientMessage(
-                Component.literal("§c§l¡" + dynamicName.toUpperCase() + "! §e(Esfera espiritual detonada)"),
+                Component.translatable("tenseicraft.spell.cast.elemental_ball", dynamicName),
                 true
         );
     }
@@ -298,7 +307,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
 
         if (isBondingSword && data.getCurrentMana(player) < 200.0f) {
             player.displayClientMessage(
-                    Component.literal("§c¡Maná insuficiente para forjar el Vínculo de Alma! Requiere al menos 200 MP (Tienes: " + (int) data.getCurrentMana(player) + "/200 MP)"),
+                    Component.translatable("tenseicraft.spell.cast.soul_bond_no_mana", (int) data.getCurrentMana(player)),
                     true
             );
             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8f, 1.4f);
@@ -309,7 +318,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!isBondingSword && checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
 
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         // Mastery progression
         boolean leveledUp = data.incrementChannelMagicUses();
@@ -357,14 +366,14 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
 
             Component swordName = held.getHoverName();
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§5« ¡VÍNCULO MAESTRO-ARMA FORJADO! »").withStyle(ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal("§f«Has canalizado exactamente §d200 unidades de Maná§f en la hoja.»"));
-            player.sendSystemMessage(Component.literal("§f«El enlace con tu alma se ha completado: §5[").append(swordName).append("§5]§f!»"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.spell.cast.soul_bond.title").withStyle(ChatFormatting.BOLD));
+            player.sendSystemMessage(Component.translatable("tenseicraft.spell.cast.soul_bond.line1"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.spell.cast.soul_bond.line2", swordName));
             player.sendSystemMessage(Component.empty());
         }
 
         player.displayClientMessage(
-                Component.literal("§b§l¡TÉCNICA ESPIRITUAL Nº 6: AFINIDAD MÁGICA! §d(+5 Espíritu | ¡Aura del Alma Despertada durante 5s! | Usos: " + uses + ")"),
+                Component.translatable("tenseicraft.spell.cast.channel_magic", uses),
                 true
         );
     }
@@ -394,7 +403,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!consumeManaOrFree(player, data, tech)) return;
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         com.pablo.tenseicraft.magic.spiritual.spells.SummonLesserSoulSpell.spawnOrTeleportPelotita(player, player.serverLevel());
 
@@ -426,7 +435,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         }
 
         if (target == null) {
-            player.displayClientMessage(Component.literal("§e✦ No hay aliados ni compañeros heridos en 24 metros para sanar."), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.spell.cast.fast_healing.no_target"), true);
             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.8f);
             return;
         }
@@ -435,7 +444,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
 
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         int spirit = data.getTotalStatPoints(player, StatType.SPIRIT);
         float healAmount = (14.0f + (spirit * 0.8f)) * data.getTechniqueEffectivenessMultiplier();
@@ -463,19 +472,20 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 1.2f);
         player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.9f, 1.8f);
 
-        String targetName = target.getDisplayName().getString();
+        Component targetName = target.getDisplayName();
         float currentHp = target.getHealth();
         float maxHp = target.getMaxHealth();
         int pctInt = Math.min(100, Math.round((currentHp / maxHp) * 100.0f));
+        String healStr = String.format(java.util.Locale.ROOT, "%.1f", healAmount);
 
         player.displayClientMessage(
-                Component.literal("§a§l¡TÉCNICA ESPIRITUAL Nº 10: FAST HEALING! §eSanado a §f" + targetName + " §epor §a+" + String.format(java.util.Locale.ROOT, "%.1f", healAmount) + " HP §7(" + (int)currentHp + "/" + (int)maxHp + " HP - " + pctInt + "%)"),
+                Component.translatable("tenseicraft.spell.cast.fast_healing.success", targetName, healStr, (int) currentHp, (int) maxHp, pctInt),
                 true
         );
 
         if (target instanceof ServerPlayer targetPlayer && targetPlayer != player) {
             targetPlayer.sendSystemMessage(
-                    Component.literal("§a[✦] §b" + player.getName().getString() + " §ate ha sanado §e+" + String.format(java.util.Locale.ROOT, "%.1f", healAmount) + " HP §acon Fast Healing §7(" + (int)currentHp + "/" + (int)maxHp + " HP)")
+                    Component.translatable("tenseicraft.spell.cast.fast_healing.ally_received", player.getName(), healStr, (int) currentHp, (int) maxHp)
             );
         }
     }
@@ -488,7 +498,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         boolean exitingGensokyo = com.pablo.tenseicraft.world.dimension.ModDimensions.isGensokyo(player.level());
         if (!exitingGensokyo && checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         ServerLevel level = player.serverLevel();
         Vec3 pos = player.position();
@@ -518,11 +528,11 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
 
         if (portalLit) {
             level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 1.4f, 0.7f);
-            player.sendSystemMessage(Component.literal("§5✦ ¡EL PORTAL DEL ABISMO HA DESPERTADO! ✦"));
-            player.sendSystemMessage(Component.literal("§dEl tejido dimensional se rasga ante tu poder espiritual. El portal de Obsidiana Llorosa está activo."));
-            player.displayClientMessage(Component.literal("§d§l¡PORTAL DEL ABISMO ACTIVADO!"), true);
+            player.sendSystemMessage(Component.translatable("tenseicraft.spell.cast.connect_realities.portal_title"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.spell.cast.connect_realities.portal_desc"));
+            player.displayClientMessage(Component.translatable("tenseicraft.spell.cast.connect_realities.portal_actionbar"), true);
         } else {
-            player.displayClientMessage(Component.literal("§5§l¡CONECTAR REALIDADES! §7(Onda expansiva desatada)"), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.spell.cast.connect_realities.shockwave"), true);
         }
 
         if (com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.CONNECT_REALITIES != null) {
@@ -537,7 +547,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!consumeManaOrFree(player, data, tech)) return;
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         int durationTicks = 240; // 12 segundos
         data.activateOppressiveAura(player.level().getGameTime(), durationTicks);
@@ -567,7 +577,7 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 0.5, player.getZ(), 60, 1.5, 0.3, 1.5, 0.15);
 
         player.displayClientMessage(
-                Component.literal("§5§l¡TÉCNICA ESPIRITUAL Nº 25: AURA OPRESIVA! §d(Presión Espiritual Desatada | Radio: " + String.format("%.1f", maxRadius) + "m)"),
+                Component.translatable("tenseicraft.spell.cast.oppressive_aura", String.format(java.util.Locale.ROOT, "%.1f", maxRadius)),
                 true
         );
     }
@@ -579,12 +589,12 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         if (!consumeManaOrFree(player, data, tech)) return;
         if (checkSoulControlFailure(player, data, tech)) return;
         applyTechniqueCooldown(player, data, tech);
-        broadcastIncantation(player, tech.getChant(), tech.getDisplayName(), tech.getColor());
+        broadcastIncantation(player, tech.getChant(), tech.getDisplayNameComponent(), tech.getColor());
 
         triggerIronsSpellEffects(player, data, SpiritualSpells.HAKUREI.get());
 
         player.displayClientMessage(
-                Component.literal("§c§l¡TÉCNICA ESPIRITUAL Nº 890: HA-KU-REI! §e(Orbe rebote lanzado)"),
+                Component.translatable("tenseicraft.spell.cast.hakurei"),
                 true
         );
     }

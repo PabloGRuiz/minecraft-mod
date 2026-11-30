@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.pablo.tenseicraft.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "StructureManagerAccessor",
+    "ChunkGeneratorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

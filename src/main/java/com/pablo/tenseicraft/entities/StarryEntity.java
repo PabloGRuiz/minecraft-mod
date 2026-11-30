@@ -241,8 +241,8 @@ public class StarryEntity extends TamableAnimal {
         }
 
         owner.displayClientMessage(
-                Component.literal("§d[🌸] §f¡Starry danza con pétalos de sakura y cura al grupo! §a(+" +
-                        String.format(Locale.ROOT, "%.1f", healAmount) + " HP)"),
+                Component.translatable("tenseicraft.pet.starry.heal",
+                        String.format(Locale.ROOT, "%.1f", healAmount)),
                 true
         );
     }
@@ -308,9 +308,9 @@ public class StarryEntity extends TamableAnimal {
         serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.6F);
 
-        String targetName = (target == owner) ? "ti" : target.getDisplayName().getString();
+        Component targetComp = (target == owner) ? Component.translatable("tenseicraft.pet.target_you") : target.getDisplayName();
         owner.displayClientMessage(
-                Component.literal("§e[★] §f¡Starry conjuró un §6Escudo Estelar §fsobre §b" + targetName + "§f! §e(+4 Corazones de Absorción)"),
+                Component.translatable("tenseicraft.pet.starry.shield", targetComp),
                 true
         );
     }
@@ -344,7 +344,7 @@ public class StarryEntity extends TamableAnimal {
                 SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 2.0F);
 
         owner.displayClientMessage(
-                Component.literal("§b[✧] §f¡La Bendición Celestial de Starry llena al grupo de luz sanadora! §d(Regeneración II)"),
+                Component.translatable("tenseicraft.pet.starry.celestial_blessing"),
                 true
         );
         this.celestialRegenCooldownTicks = 1800; // 90 segundos
@@ -415,7 +415,7 @@ public class StarryEntity extends TamableAnimal {
                         }
                         this.playSound(SoundEvents.PLAYER_LEVELUP, 1.0F, 1.6F);
                         player.displayClientMessage(
-                                Component.literal("§d[★] §a¡Te has ganado el corazón de Starry! Ahora viajará y peleará a tu lado."),
+                                Component.translatable("tenseicraft.pet.starry.tamed"),
                                 false
                         );
                     } else {
@@ -461,9 +461,9 @@ public class StarryEntity extends TamableAnimal {
             this.navigation.stop();
             this.playSound(SoundEvents.FOX_AMBIENT, 1.0F, 1.5F);
             player.displayClientMessage(
-                    Component.literal("§e[Starry] " + (this.isOrderedToSit() ?
-                            "§7Se acuesta a vigilar pacientemente." :
-                            "§a¡Se pone de pie alegremente y te sigue!")),
+                    Component.translatable(this.isOrderedToSit() ?
+                            "tenseicraft.pet.starry.sit" :
+                            "tenseicraft.pet.starry.follow"),
                     true
             );
             return InteractionResult.sidedSuccess(this.level().isClientSide());
@@ -489,7 +489,7 @@ public class StarryEntity extends TamableAnimal {
                             5, 0.25D, 0.25D, 0.25D, 0.08D);
                 }
                 player.displayClientMessage(
-                        Component.literal("§d[★] §fAcaricias tiernamente a Starry. ¡Mueve su colita con emoción!"),
+                        Component.translatable("tenseicraft.pet.starry.pet"),
                         true
                 );
             }

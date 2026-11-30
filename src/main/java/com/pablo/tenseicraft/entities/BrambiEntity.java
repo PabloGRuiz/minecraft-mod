@@ -392,7 +392,7 @@ public class BrambiEntity extends TamableAnimal {
         LivingEntity owner = this.getOwner();
         if (owner instanceof ServerPlayer sp) {
             sp.displayClientMessage(
-                    Component.literal("§6[🦌] §f¡Brambi embiste con sus astas de rama en §cDefensa de Brasas§f!"),
+                    Component.translatable("tenseicraft.pet.brambi.ember_defense"),
                     true
             );
         }
@@ -433,7 +433,7 @@ public class BrambiEntity extends TamableAnimal {
             }
 
             owner.displayClientMessage(
-                    Component.literal("§a[🦌] §fBrambi escarbó la hierba y desenterró un manjar: §e" + gift.getHoverName().getString()),
+                    Component.translatable("tenseicraft.pet.brambi.forage", gift.getHoverName()),
                     true
             );
         }
@@ -496,7 +496,7 @@ public class BrambiEntity extends TamableAnimal {
                         }
                         this.playSound(SoundEvents.PLAYER_LEVELUP, 1.0F, 1.5F);
                         player.displayClientMessage(
-                                Component.literal("§2[🦌] §a¡Brambi confía en ti y te acompañará como guardián leal!"),
+                                Component.translatable("tenseicraft.pet.brambi.tamed"),
                                 false
                         );
                     } else {
@@ -535,9 +535,9 @@ public class BrambiEntity extends TamableAnimal {
             this.navigation.stop();
             this.playSound(SoundEvents.FOX_SNIFF, 1.0F, 1.4F);
             player.displayClientMessage(
-                    Component.literal("§e[Brambi] " + (this.isOrderedToSit() ?
-                            "§7Se echa pacíficamente en la hierba a montar guardia." :
-                            "§a¡Se pone en pie con brío y alegría!")),
+                    Component.translatable(this.isOrderedToSit() ?
+                            "tenseicraft.pet.brambi.sit" :
+                            "tenseicraft.pet.brambi.stand"),
                     true
             );
             return InteractionResult.sidedSuccess(this.level().isClientSide());
@@ -581,19 +581,19 @@ public class BrambiEntity extends TamableAnimal {
 
                 if (fertileBurst) {
                     player.displayClientMessage(
-                            Component.literal("§a[🦌] §fAcaricias a Brambi. ¡Un suspiro de la naturaleza hace florecer tus cultivos!"),
+                            Component.translatable("tenseicraft.pet.brambi.pet_crops"),
                             true
                     );
                 } else if (this.random.nextBoolean()) {
                     player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, false, false, true));
                     this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, false, false, true));
                     player.displayClientMessage(
-                            Component.literal("§a[🦌] §fAcaricias a Brambi. ¡La brisa del bosque te llena de ligereza! §b(Velocidad I por 5s)"),
+                            Component.translatable("tenseicraft.pet.brambi.pet_speed"),
                             true
                     );
                 } else {
                     player.displayClientMessage(
-                            Component.literal("§a[🦌] §fAcaricias tiernamente las suaves astas de Brambi. ¡Menea su colita de brasa feliz!"),
+                            Component.translatable("tenseicraft.pet.brambi.pet_happy"),
                             true
                     );
                 }

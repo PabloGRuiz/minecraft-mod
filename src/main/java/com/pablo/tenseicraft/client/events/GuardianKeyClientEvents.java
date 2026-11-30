@@ -25,5 +25,9 @@ public class GuardianKeyClientEvents {
         while (ModKeyMappings.SUMMON_GUARDIAN_KEY.get().consumeClick()) {
             PacketDistributor.sendToServer(new SummonGuardianPayload());
         }
+
+        while (ModKeyMappings.SUMMON_GRIMOIRE_KEY.get().consumeClick()) {
+            PacketDistributor.sendToServer(new com.pablo.tenseicraft.network.SummonGrimoirePayload());
+        }
     }
 }

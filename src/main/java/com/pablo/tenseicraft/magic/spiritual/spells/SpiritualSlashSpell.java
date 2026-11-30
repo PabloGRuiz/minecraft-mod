@@ -187,8 +187,8 @@ public class SpiritualSlashSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         return List.of(
                 Component.translatable("tenseicraft.spiritual_sword.release.slash"),
-                Component.literal("§7Tipo: §6Habilidad Despertada Innata"),
-                Component.literal("§bAlcance: §f10 Bloques (Media Luna Elemental)")
+                Component.translatable("ui.tenseicraft.spell_info.innate_awakened_type"),
+                Component.translatable("ui.tenseicraft.spell_info.spiritual_slash_range")
         );
     }
 }

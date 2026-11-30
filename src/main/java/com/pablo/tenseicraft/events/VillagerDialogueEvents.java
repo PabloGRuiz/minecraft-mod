@@ -83,7 +83,9 @@ public class VillagerDialogueEvents {
                 villager.setCustomNameVisible(true);
             }
 
-            String villagerName = villager.getCustomName() != null ? villager.getCustomName().getString() : "Aldeano";
+            String villagerName = villager.getCustomName() != null
+                    ? villager.getCustomName().getString()
+                    : Component.translatable("entity.minecraft.villager").getString();
             String playerName = player.getName().getString();
 
             String affKey = "RpgAffinity_" + player.getUUID();

@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:find_guild",
     "display":  {
                     "description":  {
-                                        "text":  "Alcanza el nivel de experiencia requerido y asciende a Rango E en el Gremio."
+                                        "translate":  "advancement.tenseicraft.first_ascension.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Superando los Límites"
+                                  "translate":  "advancement.tenseicraft.first_ascension.title"
                               },
                     "frame":  "task"
                 },

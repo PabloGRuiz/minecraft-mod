@@ -98,8 +98,8 @@ public class LowParalizeSpell extends AbstractSpell {
         float sec = (60 + (spellLevel * 10)) / 20.0f;
         return List.of(
                 Component.translatable("ui.tenseicraft.technique_chant", "«Fulgur Vinculum Stasis!»"),
-                Component.translatable("ui.tenseicraft.tier_info", "Principiante - Ingeniero"),
-                Component.literal("§eParálisis: " + String.format(java.util.Locale.ROOT, "%.1f", sec) + "s")
+                Component.translatable("ui.tenseicraft.tier_info", Component.translatable("ui.tenseicraft.tier.beginner_engineer")),
+                Component.translatable("ui.tenseicraft.spell_info.paralysis_duration", String.format(java.util.Locale.ROOT, "%.1f", sec))
         );
     }
 }

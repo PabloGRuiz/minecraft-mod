@@ -111,7 +111,7 @@ public class MeguNpcEntity extends PathfinderMob {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-        this.setCustomName(Component.literal("§6Megu §7- §eArtesana de Reforjas"));
+        this.setCustomName(Component.translatable("tenseicraft.npc.megu.custom_name"));
         this.setCustomNameVisible(true);
         this.setPersistenceRequired();
         return data;
@@ -134,11 +134,13 @@ public class MeguNpcEntity extends PathfinderMob {
             String dialogue;
 
             if (anvilUnlocked) {
-                dialogue = "¡Hola de nuevo, " + player.getName().getString() + "! Como te confesé, el nivel de poder de tu equipamiento y de los Cristales de Alma que manejas ya supera lo que mis manos pueden templar sin riesgo. Si aún necesitas tu propio Yunque Mágico para forjar sin límites por tu cuenta, tengo uno reservado para ti en mi taller.";
+                dialogue = Component.translatable("tenseicraft.npc.megu.dialogue.anvil_unlocked", player.getName()).getString();
             } else if (reforgeCount > 0) {
-                dialogue = "¡Bienvenido a mi forja, " + player.getName().getString() + "! Ya he trabajado en tu equipamiento " + reforgeCount + " " + (reforgeCount == 1 ? "vez" : "veces") + ". Cada vez noto una resonancia más intensa en tus armas y armaduras... Muéstrame tu equipo cuando quieras que lo examine o temple.";
+                dialogue = (reforgeCount == 1)
+                        ? Component.translatable("tenseicraft.npc.megu.dialogue.returning_one", player.getName()).getString()
+                        : Component.translatable("tenseicraft.npc.megu.dialogue.returning_many", player.getName(), reforgeCount).getString();
             } else {
-                dialogue = "¡Hola, viajero! Soy Megu, artesana y herrera especializada en reforjas con Cristales de Alma. Puedo templar y despertar el potencial oculto de tu equipamiento... aunque te advierto que si algún día traes reliquias o un poder que supere mis límites como herrera, tendrás que aprender a usar un Yunque Mágico con tus propias manos.";
+                dialogue = Component.translatable("tenseicraft.npc.megu.dialogue.first_meet").getString();
             }
 
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),

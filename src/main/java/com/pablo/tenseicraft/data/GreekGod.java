@@ -194,11 +194,19 @@ public enum GreekGod {
     }
 
     public String getBlessingName() {
-        return blessingName;
+        return getBlessingNameComponent().getString();
+    }
+
+    public MutableComponent getBlessingNameComponent() {
+        return Component.translatable("tenseicraft.god." + id + ".blessing.name");
     }
 
     public String getBlessingShortSummary() {
-        return blessingShortSummary;
+        return getBlessingShortSummaryComponent().getString();
+    }
+
+    public MutableComponent getBlessingShortSummaryComponent() {
+        return Component.translatable("tenseicraft.god." + id + ".blessing.short");
     }
 
     public static int getBlessingTier(AdventurerRank rank) {
@@ -209,6 +217,10 @@ public enum GreekGod {
     }
 
     public List<String> getBlessingDetails(int tier) {
+        return getBlessingDetailsComponents(tier).stream().map(Component::getString).toList();
+    }
+
+    public List<Component> getBlessingDetailsComponents(int tier) {
         int t = Math.max(1, Math.min(3, tier));
         return switch (this) {
             case ZEUS -> {
@@ -218,9 +230,9 @@ public enum GreekGod {
                 int chainPct = t == 1 ? 25 : (t == 2 ? 35 : 45);
                 int cd = 7 - t;
                 yield List.of(
-                        "• Mitiga -" + lightningRes + "% daño de rayos y +" + stormDmg + "% de daño bajo lluvia o tormenta.",
-                        "• Al atacar: 25% (50% bajo lluvia) de lanzar Relámpago en Cadena a " + chains + " enemigos.",
-                        "• Cada descarga inflige " + chainPct + "% del golpe (Enfriamiento: " + cd + "s)."
+                        Component.translatable("tenseicraft.god.zeus.detail.1", lightningRes, stormDmg),
+                        Component.translatable("tenseicraft.god.zeus.detail.2", chains),
+                        Component.translatable("tenseicraft.god.zeus.detail.3", chainPct, cd)
                 );
             }
             case HADES -> {
@@ -228,24 +240,24 @@ public enum GreekGod {
                 int healPct = t == 1 ? 6 : (t == 2 ? 8 : 10);
                 int manaGain = t == 1 ? 5 : (t == 2 ? 8 : 12);
                 yield List.of(
-                        "• Infliges +" + undeadDmg + "% de daño extra contra criaturas no-muertas.",
-                        "• Cosecha al matar hostiles: recuperas " + healPct + "% de Vida Máx. (mín. 2 HP) y +" + manaGain + " PM."
+                        Component.translatable("tenseicraft.god.hades.detail.1", undeadDmg),
+                        Component.translatable("tenseicraft.god.hades.detail.2", healPct, manaGain)
                 );
             }
             case POSEIDON -> {
                 int wetDmg = t == 1 ? 12 : (t == 2 ? 18 : 25);
                 int tridentDmg = t == 1 ? 20 : (t == 2 ? 30 : 40);
                 yield List.of(
-                        "• En agua o lluvia: Respiración Acuática, Gracia de Delfín y Regeneración I.",
-                        "• Estando mojado: +" + wetDmg + "% de daño general (+" + tridentDmg + "% con Tridente)."
+                        Component.translatable("tenseicraft.god.poseidon.detail.1"),
+                        Component.translatable("tenseicraft.god.poseidon.detail.2", wetDmg, tridentDmg)
                 );
             }
             case ARES -> {
                 int maxBonus = t == 1 ? 20 : (t == 2 ? 30 : 40);
                 int lifesteal = t == 1 ? 4 : (t == 2 ? 6 : 8);
                 yield List.of(
-                        "• Fervor: ganas hasta +" + maxBonus + "% de daño conforme disminuye tu salud.",
-                        "• Bajo el 60% de HP, tus golpes cuerpo a cuerpo roban " + lifesteal + "% del daño como curación."
+                        Component.translatable("tenseicraft.god.ares.detail.1", maxBonus),
+                        Component.translatable("tenseicraft.god.ares.detail.2", lifesteal)
                 );
             }
             case ATHENA -> {
@@ -253,8 +265,8 @@ public enum GreekGod {
                 int parryBonus = t == 1 ? 10 : (t == 2 ? 15 : 20);
                 int parryMana = t == 1 ? 10 : (t == 2 ? 15 : 20);
                 yield List.of(
-                        "• Sabiduría Marcial: +" + xpPct + "% XP RPG adicional en todas tus fuentes.",
-                        "• +" + parryBonus + "% prob. de Parry Perfecto; al lograrlo recuperas +" + parryMana + " PM y obtienes Resistencia I (4s)."
+                        Component.translatable("tenseicraft.god.athena.detail.1", xpPct),
+                        Component.translatable("tenseicraft.god.athena.detail.2", parryBonus, parryMana)
                 );
             }
             case APOLLO -> {
@@ -263,8 +275,8 @@ public enum GreekGod {
                 int projDmg = t == 1 ? 15 : (t == 2 ? 22 : 30);
                 int burnSec = t + 2;
                 yield List.of(
-                        "• Bajo la luz solar: regeneras " + regen + " HP cada 2s y +" + atkSpd + "% Vel. de Ataque.",
-                        "• Flechas y proyectiles infligen +" + projDmg + "% de daño e incendian no-muertos o de día (" + burnSec + "s)."
+                        Component.translatable("tenseicraft.god.apollo.detail.1", regen, atkSpd),
+                        Component.translatable("tenseicraft.god.apollo.detail.2", projDmg, burnSec)
                 );
             }
             case ARTEMIS -> {
@@ -272,8 +284,8 @@ public enum GreekGod {
                 int rangedDmg = t == 1 ? 15 : (t == 2 ? 22 : 30);
                 int critBonus = t == 1 ? 8 : (t == 2 ? 12 : 15);
                 yield List.of(
-                        "• De noche: Visión Nocturna automática y +" + nightSpd + "% Velocidad de Movimiento.",
-                        "• +" + rangedDmg + "% daño con arco/ballesta o a >8 bloques y +" + critBonus + "% Probabilidad de Crítico."
+                        Component.translatable("tenseicraft.god.artemis.detail.1", nightSpd),
+                        Component.translatable("tenseicraft.god.artemis.detail.2", rangedDmg, critBonus)
                 );
             }
             case HERMES -> {
@@ -281,8 +293,8 @@ public enum GreekGod {
                 String luck = t == 1 ? "1.5" : (t == 2 ? "2.5" : "3.5");
                 int dashRed = t == 1 ? 20 : (t == 2 ? 30 : 35);
                 yield List.of(
-                        "• Pasos Alados: +" + moveSpd + "% Velocidad, +" + luck + " Suerte y -" + dashRed + "% enfriamiento del Dash.",
-                        "• Saquear cofres naturales otorga +50% XP RPG extra y Velocidad I durante 10s."
+                        Component.translatable("tenseicraft.god.hermes.detail.1", moveSpd, luck, dashRed),
+                        Component.translatable("tenseicraft.god.hermes.detail.2")
                 );
             }
             case HEPHAESTUS -> {
@@ -290,16 +302,16 @@ public enum GreekGod {
                 int armor = t * 2;
                 int smeltPct = t == 1 ? 25 : (t == 2 ? 40 : 60);
                 yield List.of(
-                        "• Mitiga -" + fireRes + "% daño de fuego/lava, +" + armor + " Armadura y repara 1 durabilidad cada 3s.",
-                        "• Al minar hierro, oro o cobre: " + smeltPct + "% de probabilidad de obtener 1 lingote fundido extra."
+                        Component.translatable("tenseicraft.god.hephaestus.detail.1", fireRes, armor),
+                        Component.translatable("tenseicraft.god.hephaestus.detail.2", smeltPct)
                 );
             }
             case APHRODITE -> {
                 int dmgRed = t == 1 ? 10 : (t == 2 ? 15 : 20);
                 String heal = t == 1 ? "1.0" : (t == 2 ? "1.5" : "2.5");
                 yield List.of(
-                        "• +50% afinidad ganada con NPCs aventureros y -" + dmgRed + "% daño de bandidos y saqueadores.",
-                        "• Cada 3s sanas " + heal + " HP a aliados, compañeros y guardián cercanos en 10 bloques."
+                        Component.translatable("tenseicraft.god.aphrodite.detail.1", dmgRed),
+                        Component.translatable("tenseicraft.god.aphrodite.detail.2", heal)
                 );
             }
             case DIONYSUS -> {
@@ -307,8 +319,8 @@ public enum GreekGod {
                 int mana = t == 1 ? 4 : (t == 2 ? 6 : 10);
                 int extPct = t == 1 ? 25 : (t == 2 ? 35 : 50);
                 yield List.of(
-                        "• Al comer o beber pociones: Frenesí (" + durSec + "s Velocidad y Fuerza I) + " + mana + " PM.",
-                        "• Tus pociones beneficiosas extienden automáticamente su duración en +" + extPct + "%."
+                        Component.translatable("tenseicraft.god.dionysus.detail.1", durSec, mana),
+                        Component.translatable("tenseicraft.god.dionysus.detail.2", extPct)
                 );
             }
             case DEMETER -> {
@@ -317,8 +329,8 @@ public enum GreekGod {
                 int extraHp = t == 1 ? 2 : (t == 2 ? 3 : 5);
                 int cropPct = t == 1 ? 30 : (t == 2 ? 45 : 60);
                 yield List.of(
-                        "• Acelera cultivos en " + rad + " bloques cada 2s (incl. Flor de la Vida) y regeneras " + regen + " HP sobre tierra/pasto.",
-                        "• Las comidas curan +" + extraHp + " HP extra y tienes " + cropPct + "% de cosecha adicional en cultivos maduros."
+                        Component.translatable("tenseicraft.god.demeter.detail.1", rad, regen),
+                        Component.translatable("tenseicraft.god.demeter.detail.2", extraHp, cropPct)
                 );
             }
         };
@@ -328,12 +340,20 @@ public enum GreekGod {
         return id;
     }
 
+    public MutableComponent getDisplayNameComponent() {
+        return Component.translatable("tenseicraft.god." + id + ".name");
+    }
+
     public String getDisplayName() {
-        return displayName;
+        return getDisplayNameComponent().getString();
+    }
+
+    public MutableComponent getTitleComponent() {
+        return Component.translatable("tenseicraft.god." + id + ".title");
     }
 
     public String getTitle() {
-        return title;
+        return getTitleComponent().getString();
     }
 
     public String getIcon() {
@@ -344,29 +364,61 @@ public enum GreekGod {
         return color;
     }
 
+    public boolean isGoddess() {
+        return this == ATHENA || this == ARTEMIS || this == APHRODITE || this == DEMETER;
+    }
+
+    public MutableComponent getPronounComponent() {
+        return Component.translatable(isGoddess() ? "tenseicraft.pronoun.her" : "tenseicraft.pronoun.him");
+    }
+
+    public String getPronoun() {
+        return getPronounComponent().getString();
+    }
+
+    public MutableComponent getIntroLine1Component() {
+        return Component.translatable("tenseicraft.god." + id + ".intro.1");
+    }
+
     public String getIntroLine1() {
-        return introLine1;
+        return getIntroLine1Component().getString();
+    }
+
+    public MutableComponent getIntroLine2Component() {
+        return Component.translatable("tenseicraft.god." + id + ".intro.2");
     }
 
     public String getIntroLine2() {
-        return introLine2;
+        return getIntroLine2Component().getString();
+    }
+
+    public MutableComponent getIntroLine3Component() {
+        return Component.translatable("tenseicraft.god." + id + ".intro.3");
     }
 
     public String getIntroLine3() {
-        return introLine3;
+        return getIntroLine3Component().getString();
+    }
+
+    public MutableComponent getAscensionCongratulationComponent() {
+        return Component.translatable("tenseicraft.god." + id + ".ascension");
     }
 
     public String getAscensionCongratulation() {
-        return ascensionCongratulation;
+        return getAscensionCongratulationComponent().getString();
     }
 
     public MutableComponent getChatPrefix() {
-        return Component.literal("[" + icon + " " + displayName + " - " + title + "] ")
+        return Component.literal("[" + icon + " ")
+                .append(getDisplayNameComponent())
+                .append(" - ")
+                .append(getTitleComponent())
+                .append("] ")
                 .withStyle(color, ChatFormatting.BOLD);
     }
 
     public MutableComponent getBadge() {
-        return Component.literal(icon + " " + displayName).withStyle(color, ChatFormatting.BOLD);
+        return Component.literal(icon + " ").append(getDisplayNameComponent()).withStyle(color, ChatFormatting.BOLD);
     }
 
     public static GreekGod fromId(String id) {

@@ -50,7 +50,7 @@ public class TownswomanEscortGoal extends Goal {
 
         // Verify same dimension
         if (owner.level() != npc.level()) {
-            npc.dismissWorkerContract(owner, "cambio de dimensión");
+            npc.dismissWorkerContract(owner, net.minecraft.network.chat.Component.translatable("tenseicraft.worker.dismiss_reason.dimension"));
             return;
         }
 
@@ -58,7 +58,7 @@ public class TownswomanEscortGoal extends Goal {
 
         // Cancel if owner runs too far ahead (> 45 blocks)
         if (distSq > 45.0 * 45.0) {
-            npc.dismissWorkerContract(owner, "distancia");
+            npc.dismissWorkerContract(owner, net.minecraft.network.chat.Component.translatable("tenseicraft.worker.dismiss_reason.distance"));
             return;
         }
 
@@ -68,7 +68,7 @@ public class TownswomanEscortGoal extends Goal {
             if (warningCooldown <= 0) {
                 warningCooldown = 100; // Every 5 seconds
                 owner.displayClientMessage(
-                        net.minecraft.network.chat.Component.literal("§e[" + npc.getName().getString() + "] §c¡Espera, te estás adelantando mucho! Me voy a perder..."),
+                        net.minecraft.network.chat.Component.translatable("tenseicraft.worker.escort_falling_behind", npc.getName()),
                         true
                 );
                 if (npc.level() instanceof ServerLevel serverLevel) {

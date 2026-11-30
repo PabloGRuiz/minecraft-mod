@@ -48,7 +48,7 @@ public record BuySpiritualSkillPayload(String skillId) implements CustomPacketPa
             if (tech == null || !tech.isShopPurchasable()) return;
 
             if (data.hasSkill(tech.getId())) {
-                player.sendSystemMessage(Component.literal("§eYa has dominado esta técnica espiritual."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.already_mastered"));
                 return;
             }
 
@@ -61,7 +61,7 @@ public record BuySpiritualSkillPayload(String skillId) implements CustomPacketPa
             }
 
             if (emeraldsCount < emeraldCost) {
-                player.sendSystemMessage(Component.literal("§c[Alice] No tienes suficientes esmeraldas. Requiere " + emeraldCost + " esmeraldas (Tienes: " + emeraldsCount + ")."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.not_enough_emeralds", emeraldCost, emeraldsCount));
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 1.0f);
                 return;
@@ -127,7 +127,7 @@ public record BuySpiritualSkillPayload(String skillId) implements CustomPacketPa
                         io.redspace.ironsspellbooks.api.spells.ISpellContainerMutable mutable = container.mutableCopy();
                         if (mutable.addSpell(spell, 1, false)) {
                             io.redspace.ironsspellbooks.api.spells.ISpellContainer.set(bookStack, mutable.toImmutable());
-                            player.sendSystemMessage(Component.literal("§b⚡ [Grimorio]: ¡La técnica se ha sintonizado en una ranura de acceso rápido [R]!"));
+                            player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.grimoire_attuned"));
                         }
                     }
                 }
@@ -142,9 +142,9 @@ public record BuySpiritualSkillPayload(String skillId) implements CustomPacketPa
                     player.getX(), player.getY() + 1.2, player.getZ(), 40, 0.5, 0.6, 0.5, 0.2);
 
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§d[Alice]: §a«¡Excelente disciplina! Has dominado la §e" + tech.getDisplayName() + "§a. He imbuido un pergamino místico para tu espada o grimorio.»"));
-            player.sendSystemMessage(Component.literal("§7Secuencia sagrada: §f[ALT IZQ] + §b" + tech.getSequenceDisplay() + " §7| Coste: §b" + (int)tech.getManaCost() + " MP"));
-            player.sendSystemMessage(Component.literal("§5✦ Se ha añadido un pergamino espiritual a tu inventario para engarzar en tu Espada Espiritual o Grimorio."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.purchased_alice", tech.getDisplayNameComponent()));
+            player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.purchased_sequence", tech.getSequenceDisplay(), (int) tech.getManaCost()));
+            player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.purchased_scroll"));
             player.sendSystemMessage(Component.empty());
         });
     }

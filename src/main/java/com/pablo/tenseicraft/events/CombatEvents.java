@@ -122,7 +122,7 @@ public class CombatEvents {
             // PROBABILIDAD DE PARRY BASADA EN DESTREZA:
             // Base 15% + 1.2% por punto de Destreza (+ bono de Atenea), tope máximo del 80% (95% con Atenea)
             int dex = (data != null) ? data.getTotalStatPoints(player, StatType.DEXTERITY) : 0;
-            boolean hasAthena = data != null && data.hasDivineBlessingUnlocked()
+            boolean hasAthena = data != null && data.hasDivineGodBlessingUnlocked()
                     && data.getPatronGod() == com.pablo.tenseicraft.data.GreekGod.ATHENA;
             int athenaTier = hasAthena ? com.pablo.tenseicraft.data.GreekGod.getBlessingTier(data.getRank()) : 0;
             float athenaParryBonus = hasAthena ? (athenaTier == 1 ? 0.10f : (athenaTier == 2 ? 0.15f : 0.20f)) : 0.0f;
@@ -676,15 +676,15 @@ public class CombatEvents {
                     SpiritualSwordItem.setAffinity(sword, newAff);
 
                     serverPlayer.displayClientMessage(
-                            Component.literal("§d✦ +" + (newAff - currentAff) + " Afinidad con tu Espada Espiritual §8[" + newAff + "/" + maxAff + "]"),
+                            Component.translatable("tenseicraft.combat.spiritual_sword.affinity_gain", (newAff - currentAff), newAff, maxAff),
                             true
                     );
 
                     if (newAff >= 100 && !SpiritualSwordItem.isFirstReleaseUnlocked(sword) && currentAff < 100) {
                         serverPlayer.sendSystemMessage(Component.empty());
-                        serverPlayer.sendSystemMessage(Component.literal("§d✦ §l[ESPADA ESPIRITUAL] §f¡Tu hoja emana una inmensa concentración de energía espiritual!"));
-                        serverPlayer.sendSystemMessage(Component.literal("§eHas alcanzado el 100% de Afinidad. El poder elemental se ha manifestado por completo."));
-                        serverPlayer.sendSystemMessage(Component.literal("§bConsulta con Alice para descubrir el camino hacia la Primera Liberación."));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.combat.spiritual_sword.max_affinity.title"));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.combat.spiritual_sword.max_affinity.desc1"));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.combat.spiritual_sword.max_affinity.desc2"));
                         serverPlayer.sendSystemMessage(Component.empty());
 
                         serverPlayer.serverLevel().playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
@@ -717,8 +717,8 @@ public class CombatEvents {
                 }
 
                 if (isBoss) {
-                    serverPlayer.sendSystemMessage(Component.literal(
-                            "§6✦ §l[¡JEFE DERROTADO!] §eHas vencido a §f" + victim.getDisplayName().getString() + " §7(§a+" + killerXp + " XP RPG§7)"));
+                    serverPlayer.sendSystemMessage(Component.translatable(
+                            "tenseicraft.combat.boss_defeated", victim.getDisplayName(), killerXp));
                     serverPlayer.serverLevel().playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
                             SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.1f);
                 }
@@ -744,8 +744,8 @@ public class CombatEvents {
                             allyData.addRpgXp(allyPlayer, allyXp);
 
                             if (isBoss) {
-                                allyPlayer.sendSystemMessage(Component.literal(
-                                        "§6✦ §l[¡JEFE DERROTADO!] §eTu grupo venció a §f" + victim.getDisplayName().getString() + " §7(§a+" + allyXp + " XP RPG§7)"));
+                                allyPlayer.sendSystemMessage(Component.translatable(
+                                        "tenseicraft.combat.boss_defeated_party", victim.getDisplayName(), allyXp));
                             }
                         }
                     }

@@ -197,8 +197,8 @@ public class MagicSpellProjectileEntity extends ThrowableProjectile implements I
 
                     if (this.getOwner() instanceof net.minecraft.server.level.ServerPlayer shooter) {
                         shooter.displayClientMessage(
-                                net.minecraft.network.chat.Component.literal("§a✦ ¡Low Healing sanó a §f"
-                                        + target.getName().getString() + " §a(+" + (int) this.spellPower + " HP)!"),
+                                net.minecraft.network.chat.Component.translatable("tenseicraft.spell.low_healing.notify",
+                                        target.getName(), (int) this.spellPower),
                                 true);
                     }
                 }
@@ -223,9 +223,10 @@ public class MagicSpellProjectileEntity extends ThrowableProjectile implements I
                     if (this.getOwner() instanceof net.minecraft.server.level.ServerPlayer shooter) {
                         float sec = durationTicks / 20.0f;
                         shooter.displayClientMessage(
-                                net.minecraft.network.chat.Component
-                                        .literal("§e✦ ¡Low Paralize paralizó a §f" + target.getName().getString()
-                                                + " §epor " + String.format(java.util.Locale.ROOT, "%.1f", sec) + "s!"),
+                                net.minecraft.network.chat.Component.translatable(
+                                        "tenseicraft.spell.low_paralize.notify",
+                                        target.getName(),
+                                        String.format(java.util.Locale.ROOT, "%.1f", sec)),
                                 true);
                     }
                 }

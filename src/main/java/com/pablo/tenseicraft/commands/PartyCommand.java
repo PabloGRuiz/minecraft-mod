@@ -101,17 +101,21 @@ public class PartyCommand {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
             Party party = PartyManager.getParty(player.getUUID());
             if (party == null) {
-                player.sendSystemMessage(Component.literal("§cNo formas parte de ningún grupo de aventura. Usa §6/party create §co abre la interfaz con §6/party§c."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.party.cmd.no_party"));
                 return 0;
             }
 
             player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.literal("§6« ✦ GRUPO DE AVENTURA: " + party.getLeaderName() + " »").withStyle(ChatFormatting.BOLD));
-            player.sendSystemMessage(Component.literal("§7Miembros (" + party.getMemberCount() + "/" + Party.MAX_MEMBERS + "):"));
+            player.sendSystemMessage(Component.translatable("tenseicraft.party.cmd.info_header", party.getLeaderName()).withStyle(ChatFormatting.BOLD));
+            player.sendSystemMessage(Component.translatable("tenseicraft.party.cmd.info_members", party.getMemberCount(), Party.MAX_MEMBERS));
             for (UUID memberUUID : party.getMemberUUIDs()) {
-                String name = party.getMemberNames().getOrDefault(memberUUID, "Desconocido");
+                String name = party.getMemberNames().get(memberUUID);
+                Component memberNameComp = (name != null) ? Component.literal(name) : Component.translatable("tenseicraft.party.cmd.unknown_member");
                 boolean isLead = party.isLeader(memberUUID);
-                player.sendSystemMessage(Component.literal("  " + (isLead ? "§6★ [Líder] " : "§7- ") + "§b" + name));
+                player.sendSystemMessage(Component.translatable(
+                        isLead ? "tenseicraft.party.cmd.member_leader" : "tenseicraft.party.cmd.member_entry",
+                        memberNameComp
+                ));
             }
             player.sendSystemMessage(Component.empty());
             return 1;

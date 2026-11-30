@@ -25,7 +25,7 @@ public class PrimordialFuryScreen extends Screen {
     private int topPos;
 
     public PrimordialFuryScreen(Screen parent) {
-        super(Component.literal("Furia Primordial"));
+        super(Component.translatable("tenseicraft.gui.fury.title"));
         this.parent = parent;
     }
 
@@ -58,9 +58,9 @@ public class PrimordialFuryScreen extends Screen {
         int y = topPos + 32;
 
         // Encabezado principal
-        g.drawCenteredString(this.font, Component.literal("§f§l✦ FURIA PRIMORDIAL ✦"), leftPos + GUI_WIDTH / 2, y, 0xFFFFFFFF);
+        g.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.fury.header"), leftPos + GUI_WIDTH / 2, y, 0xFFFFFFFF);
         y += 11;
-        g.drawCenteredString(this.font, Component.literal("§7Destino Celestial"), leftPos + GUI_WIDTH / 2, y, 0xFFAAAAAA);
+        g.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.fury.subtitle"), leftPos + GUI_WIDTH / 2, y, 0xFFAAAAAA);
         y += 14;
 
         int cardH = 42;
@@ -69,36 +69,36 @@ public class PrimordialFuryScreen extends Screen {
         // Tarjeta 1: Modo Furia Primordial
         drawAbilityCard(
                 g, x, y, w, cardH, trained,
-                "§f§lModo Furia Primordial",
-                "§e[" + releaseKey + "] al 100%",
-                "§7Desata el Manto (~22s) con buffs grosos y convierte tus golpes normales en Ondas Celestiales de 4.5m."
+                Component.translatable("tenseicraft.gui.fury.card1.title").getString(),
+                Component.translatable("tenseicraft.gui.fury.card1.ctrl", releaseKey).getString(),
+                Component.translatable("tenseicraft.gui.fury.card1.desc").getString()
         );
         y += cardH + gap;
 
         // Tarjeta 2: Golpe Sísmico
         drawAbilityCard(
                 g, x, y, w, cardH, trained,
-                "§6✦ Golpe Sísmico",
-                "§fCorrer + Click Izq",
-                "§7Estampas la espada sellada contra el suelo, creando una onda expansiva de 5.5m que daña y empuja enemigos."
+                Component.translatable("tenseicraft.gui.fury.card2.title").getString(),
+                Component.translatable("tenseicraft.gui.fury.card2.ctrl").getString(),
+                Component.translatable("tenseicraft.gui.fury.card2.desc").getString()
         );
         y += cardH + gap;
 
         // Tarjeta 3: Caída Destructiva
         drawAbilityCard(
                 g, x, y, w, cardH, trained,
-                "§6✦ Caída Destructiva",
-                "§fSaltar + Click Izq",
-                "§7Te lanzas en picada meteórica desde el aire; al caer detonas una onda sísmica de 6.5m con gran empuje."
+                Component.translatable("tenseicraft.gui.fury.card3.title").getString(),
+                Component.translatable("tenseicraft.gui.fury.card3.ctrl").getString(),
+                Component.translatable("tenseicraft.gui.fury.card3.desc").getString()
         );
         y += cardH + gap;
 
         // Tarjeta 4: Tajo Ascendente
         drawAbilityCard(
                 g, x, y, w, cardH, trained,
-                "§6✦ Tajo Ascendente",
-                "§fMantener Click Izq",
-                "§7Corte vertical explosivo que eleva a los enemigos y te impulsa al aire para rematarlos con Caída Destructiva."
+                Component.translatable("tenseicraft.gui.fury.card4.title").getString(),
+                Component.translatable("tenseicraft.gui.fury.card4.ctrl").getString(),
+                Component.translatable("tenseicraft.gui.fury.card4.desc").getString()
         );
 
         super.render(g, mouseX, mouseY, partialTick);
@@ -119,8 +119,8 @@ public class PrimordialFuryScreen extends Screen {
         int ctrlW = this.font.width(ctrlText);
         g.drawString(this.font, Component.literal(ctrlText), x + w - ctrlW - 8, y + 5, 0xFFE0E0E0, false);
 
-        String bodyText = unlocked ? desc : "§8Entrena con Redfox para desbloquear esta técnica.";
-        List<FormattedCharSequence> lines = this.font.split(Component.literal(bodyText), w - 16);
+        Component bodyComp = unlocked ? Component.literal(desc) : Component.translatable("tenseicraft.gui.fury.locked_desc");
+        List<FormattedCharSequence> lines = this.font.split(bodyComp, w - 16);
         int lineY = y + 18;
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             g.drawString(this.font, lines.get(i), x + 8, lineY + (i * 10), 0xFFCCCCCC, false);

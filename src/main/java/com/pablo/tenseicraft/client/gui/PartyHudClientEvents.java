@@ -99,7 +99,8 @@ public class PartyHudClientEvents {
             guiGraphics.renderOutline(startX, currentY, frameWidth, boxH, isSelf ? 0xFF5A78A5 : 0xFF363B50);
 
             // Nombre y Rol
-            String namePrefix = info.isNpc() ? "§b[NPC] " : (info.roleOrRank().contains("Líder") ? "§6★ " : (isSelf ? "§e● " : "§f"));
+            boolean isLeader = info.roleOrRank().contains("Líder") || info.roleOrRank().contains("Leader") || info.roleOrRank().contains("★");
+            String namePrefix = info.isNpc() ? "§b[NPC] " : (isLeader ? "§6★ " : (isSelf ? "§e● " : "§f"));
             String displayName = namePrefix + info.name();
 
             String hpText = String.format("§a%d/%d", (int) Math.ceil(curHp), (int) Math.ceil(maxHp));

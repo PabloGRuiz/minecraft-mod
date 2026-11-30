@@ -65,6 +65,7 @@ public class VillageNpcSpawner {
                 ServerLevel level = player.serverLevel();
                 BlockPos playerPos = player.blockPosition();
                 if (!level.hasChunkAt(playerPos)) continue;
+                if (com.pablo.tenseicraft.world.city.CapitalCityManager.isInsideInitialCapital(playerPos)) continue;
 
                 ChunkPos chunkPos = new ChunkPos(playerPos);
 
@@ -138,6 +139,10 @@ public class VillageNpcSpawner {
                         com.pablo.tenseicraft.entities.MeguNpcEntity.class,
                         settlementBounds
                 );
+                List<com.pablo.tenseicraft.entities.ElderWizardNpcEntity> existingElderWizards = level.getEntitiesOfClass(
+                        com.pablo.tenseicraft.entities.ElderWizardNpcEntity.class,
+                        settlementBounds
+                );
 
                 // Calculate targets based on settlement / guild house:
                 int villagerCount = allVillagers.size();
@@ -169,28 +174,7 @@ public class VillageNpcSpawner {
                     }
                 }
 
-                // 0.5 Ensure 1 Megu (Artesana de Reforjas) per village / guild house
-                if (!spawnedAny && existingMegus.isEmpty()) {
-                    BlockPos anchor = !allVillagers.isEmpty() ? allVillagers.get(level.getRandom().nextInt(allVillagers.size())).blockPosition() : anchorPos;
-                    BlockPos spawnPos = findSafeSpawnPos(level, anchor);
-
-                    if (spawnPos != null && level.hasChunkAt(spawnPos)) {
-                        com.pablo.tenseicraft.entities.MeguNpcEntity megu = ModEntities.MEGU.get().create(level);
-                        if (megu != null) {
-                            megu.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
-                                    level.getRandom().nextFloat() * 360f, 0.0f);
-                            megu.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos), MobSpawnType.EVENT, null);
-                            megu.setPersistenceRequired();
-                            level.addFreshEntity(megu);
-
-                            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                                    spawnPos.getX() + 0.5, spawnPos.getY() + 1.0, spawnPos.getZ() + 0.5,
-                                    8, 0.3, 0.3, 0.3, 0.02);
-                            level.playSound(null, spawnPos, SoundEvents.ANVIL_PLACE, SoundSource.NEUTRAL, 0.55f, 1.35f);
-                            spawnedAny = true;
-                        }
-                    }
-                }
+                // Megu, Hechicero Anciano y Viajero de Tierras Lejanas ahora habitan en sus distritos de la Capital Real.
 
                 // 1. Replenish Townswomen if below target
                 if (existingTownswomen.size() < targetTownswomen) {
@@ -238,38 +222,11 @@ public class VillageNpcSpawner {
                     }
                 }
 
-                // 3. Spawn Redfox in villages / guild houses (chance to visit the village if none present)
-                if (!spawnedAny && existingRedfoxes.isEmpty() && (inGuildHouse || villagerCount >= 4)) {
-                    // 35% chance per village check to spawn Redfox as a visiting traveler
-                    if (level.getRandom().nextFloat() < 0.35f) {
-                        BlockPos anchor = !allVillagers.isEmpty() ? allVillagers.get(level.getRandom().nextInt(allVillagers.size())).blockPosition() : anchorPos;
-                        BlockPos spawnPos = findSafeSpawnPos(level, anchor);
-
-                        if (spawnPos != null && level.hasChunkAt(spawnPos)) {
-                            com.pablo.tenseicraft.entities.RedfoxEntity redfox = ModEntities.REDFOX.get().create(level);
-                            if (redfox != null) {
-                                redfox.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
-                                        level.getRandom().nextFloat() * 360f, 0.0f);
-                                redfox.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos), MobSpawnType.EVENT, null);
-                                redfox.setPersistenceRequired();
-                                level.addFreshEntity(redfox);
-
-                                level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                                        spawnPos.getX() + 0.5, spawnPos.getY() + 1.0, spawnPos.getZ() + 0.5,
-                                        8, 0.4, 0.4, 0.4, 0.05);
-                                level.playSound(null, spawnPos, SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.NEUTRAL, 0.9f, 1.1f);
-                                spawnedAny = true;
-                            }
-                        }
-                    }
-                }
-
                 // Only apply 2-minute cooldown if population quotas are actually satisfied.
                 // If a spawn failed because of terrain or placement, retry quickly (60 ticks / 3 seconds).
                 if (existingTownswomen.size() + (spawnedAny ? 1 : 0) >= targetTownswomen
                         && existingAdventurers.size() >= targetAdventurers
-                        && (!existingGuildMasters.isEmpty() || spawnedAny)
-                        && (!existingMegus.isEmpty() || spawnedAny)) {
+                        && (!existingGuildMasters.isEmpty() || spawnedAny)) {
                     VILLAGE_COOLDOWNS.put(chunkPos, gameTime + 2400L); // 2 minutes cooldown
                 } else {
                     VILLAGE_COOLDOWNS.put(chunkPos, gameTime + 60L); // Fast retry

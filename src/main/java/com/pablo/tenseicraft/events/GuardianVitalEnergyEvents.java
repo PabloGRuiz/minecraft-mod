@@ -91,7 +91,7 @@ public class GuardianVitalEnergyEvents {
             level.playSound(null, guardian.getX(), guardian.getY(), guardian.getZ(),
                     SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.45F, 1.6F);
 
-            String guardianName = resolveGuardianName(guardian);
+            Component guardianName = resolveGuardianName(guardian);
             int seedsDropped = 0;
 
             while (data.getGuardianVitalEnergy() >= PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY) {
@@ -116,24 +116,29 @@ public class GuardianVitalEnergyEvents {
                         SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.1F, 1.35F);
                 owner.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.45F);
 
-                String seedLabel = seedsDropped == 1
-                        ? "una Semilla de Vida"
-                        : seedsDropped + " Semillas de Vida";
                 owner.sendSystemMessage(Component.empty());
-                owner.sendSystemMessage(Component.literal("§a✦ §d[" + guardianName + "] §e¡Energía Vital al máximo!")
-                        .append(Component.literal(" Tu Espíritu Protector ha condensado " + seedLabel
-                                + " y la dejó caer a tu lado. Plántala en tierra arada para cultivar la Flor de la Vida.")
-                                .withStyle(ChatFormatting.GREEN)));
+                if (seedsDropped == 1) {
+                    owner.sendSystemMessage(Component.translatable("tenseicraft.guardian.vital_max.single", guardianName));
+                } else {
+                    owner.sendSystemMessage(Component.translatable("tenseicraft.guardian.vital_max.multi", guardianName, seedsDropped));
+                }
                 owner.sendSystemMessage(Component.empty());
 
-                owner.displayClientMessage(Component.literal(
-                        "§a✦ ¡" + guardianName + " soltó " + seedLabel + "! §8(§e"
-                                + data.getGuardianVitalEnergy() + "§7/" + PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY + "§8)"),
-                        true);
+                if (seedsDropped == 1) {
+                    owner.displayClientMessage(
+                            Component.translatable("tenseicraft.guardian.vital_dropped.single",
+                                    guardianName, data.getGuardianVitalEnergy(), PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY),
+                            true);
+                } else {
+                    owner.displayClientMessage(
+                            Component.translatable("tenseicraft.guardian.vital_dropped.multi",
+                                    guardianName, seedsDropped, data.getGuardianVitalEnergy(), PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY),
+                            true);
+                }
             } else {
-                owner.displayClientMessage(Component.literal(
-                        "§a✦ §d" + guardianName + " §7recolectó §a+" + energyGain + " Energía Vital §8(§e"
-                                + data.getGuardianVitalEnergy() + "§7/" + PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY + "§8)"),
+                owner.displayClientMessage(
+                        Component.translatable("tenseicraft.guardian.vital_collected",
+                                guardianName, energyGain, data.getGuardianVitalEnergy(), PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY),
                         true);
             }
         }
@@ -188,10 +193,10 @@ public class GuardianVitalEnergyEvents {
         level.addFreshEntity(item);
     }
 
-    private static String resolveGuardianName(TamableAnimal guardian) {
-        if (guardian instanceof StarryEntity) return "Starry";
-        if (guardian instanceof ChubbyEntity) return "Chubby";
-        if (guardian instanceof BrambiEntity) return "Brambi";
-        return guardian.getName().getString();
+    private static Component resolveGuardianName(TamableAnimal guardian) {
+        if (guardian instanceof StarryEntity) return Component.translatable("entity.tenseicraft.starry");
+        if (guardian instanceof ChubbyEntity) return Component.translatable("entity.tenseicraft.chubby");
+        if (guardian instanceof BrambiEntity) return Component.translatable("entity.tenseicraft.brambi");
+        return guardian.getName();
     }
 }

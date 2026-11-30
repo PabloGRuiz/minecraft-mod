@@ -268,4 +268,20 @@ public class ModItems {
                     0x2B2321, // Marrón carbón oscuro
                     0x55C271, // Verde jade
                     new Item.Properties()));
+
+    // Grimorio Personal de los Hechiceros de la Corte (estilo Black Clover)
+    public static final DeferredItem<Item> COURT_GRIMOIRE = ITEMS.register("court_grimoire",
+            CourtGrimoireItem::new);
+
+    // Huevo generador del Hechicero Anciano (Torre de los Grimorios)
+    public static final DeferredItem<Item> ELDER_WIZARD_SPAWN_EGG = ITEMS.register("elder_wizard_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.ELDER_WIZARD,
+                    0x2E1A47, // Púrpura arcano
+                    0xF4D03F, // Dorado runa
+                    new Item.Properties()));
+
+    // Manto de Caballero Mágico (estilo Toros Negros)
+    public static final DeferredItem<Item> MAGIC_KNIGHT_MANTLE = ITEMS.register("magic_knight_mantle",
+            MagicKnightMantleItem::new);
 }

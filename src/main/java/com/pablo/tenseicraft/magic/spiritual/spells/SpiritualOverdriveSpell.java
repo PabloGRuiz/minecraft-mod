@@ -128,8 +128,8 @@ public class SpiritualOverdriveSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         return List.of(
                 Component.translatable("tenseicraft.spiritual_sword.release.overdrive"),
-                Component.literal("§7Tipo: §6Habilidad Despertada Innata"),
-                Component.literal("§eSobrecarga: §fReduce coste de MP un 50% y potencia capacidades")
+                Component.translatable("ui.tenseicraft.spell_info.innate_awakened_type"),
+                Component.translatable("ui.tenseicraft.spell_info.overdrive_effect")
         );
     }
 }

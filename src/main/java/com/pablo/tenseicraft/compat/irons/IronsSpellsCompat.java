@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -35,8 +36,30 @@ public class IronsSpellsCompat {
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "stat_spirit_mana_regen");
     private static final ResourceLocation MOD_SPIRIT_GENERAL_SPELL_POWER =
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "stat_spirit_general_spell_power");
+    private static final ResourceLocation MOD_DEX_CAST_TIME_REDUCTION =
+            ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "stat_dex_cast_time_reduction");
+    private static final ResourceLocation MOD_DEX_COOLDOWN_REDUCTION =
+            ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "stat_dex_cooldown_reduction");
     private static final ResourceLocation MOD_SOUL_DENSITY_IRONS_SPELL_PENALTY =
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "soul_density_irons_spell_penalty");
+    private static final ResourceLocation MOD_BOSS_RANK_A_SPELL_POWER =
+            ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "boss_rank_a_spell_power");
+
+    public static void boostBossSpellPower(LivingEntity entity, double bonusSpellPower) {
+        if (!isLoaded() || entity == null || entity.level().isClientSide() || bonusSpellPower <= 0.0) return;
+        try {
+            AttributeInstance inst = entity.getAttribute(AttributeRegistry.SPELL_POWER);
+            if (inst == null) return;
+            AttributeModifier existing = inst.getModifier(MOD_BOSS_RANK_A_SPELL_POWER);
+            if (existing != null) {
+                if (Math.abs(existing.amount() - bonusSpellPower) < 0.0001) return;
+                inst.removeModifier(MOD_BOSS_RANK_A_SPELL_POWER);
+            }
+            inst.addTransientModifier(new AttributeModifier(
+                    MOD_BOSS_RANK_A_SPELL_POWER, bonusSpellPower, AttributeModifier.Operation.ADD_VALUE));
+        } catch (Throwable ignored) {
+        }
+    }
 
     private static Boolean ironsLoaded = null;
 
@@ -114,6 +137,12 @@ public class IronsSpellsCompat {
     }
 
     public static void applySpiritModifiers(Player player, int spirit, int channelTier, boolean spiritSurge) {
+        double fallbackSpellPower = Math.max(0.0, (spirit - 5) * 0.020);
+        applySpiritModifiers(player, spirit, channelTier, spiritSurge, fallbackSpellPower, 0.0, 0.0);
+    }
+
+    public static void applySpiritModifiers(Player player, int spirit, int channelTier, boolean spiritSurge,
+                                            double magicSpellPowerBonus, double castTimeReduction, double cooldownReduction) {
         if (!isLoaded() || player == null || player.level().isClientSide()) return;
         try {
             AttributeInstance maxManaInst = player.getAttribute(AttributeRegistry.MAX_MANA);
@@ -135,8 +164,10 @@ public class IronsSpellsCompat {
 
             applyModifier(player, AttributeRegistry.MAX_MANA, MOD_SPIRIT_MAX_MANA, bonusMax, AttributeModifier.Operation.ADD_VALUE);
 
-            double bonusSpellPower = (spirit - 5) * 0.015; // +/- 1.5% Poder de Hechizo general en Iron's Spells respecto a base 5
-            applyModifier(player, AttributeRegistry.SPELL_POWER, MOD_SPIRIT_GENERAL_SPELL_POWER, bonusSpellPower, AttributeModifier.Operation.ADD_VALUE);
+            // Poder Mágico general en Iron's Spells escalado por relación Espíritu + Destreza
+            applyModifier(player, AttributeRegistry.SPELL_POWER, MOD_SPIRIT_GENERAL_SPELL_POWER, magicSpellPowerBonus, AttributeModifier.Operation.ADD_VALUE);
+            applyModifier(player, AttributeRegistry.CAST_TIME_REDUCTION, MOD_DEX_CAST_TIME_REDUCTION, castTimeReduction, AttributeModifier.Operation.ADD_VALUE);
+            applyModifier(player, AttributeRegistry.COOLDOWN_REDUCTION, MOD_DEX_COOLDOWN_REDUCTION, cooldownReduction, AttributeModifier.Operation.ADD_VALUE);
 
             PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
             double soulPenalty = (rpgData != null) ? (rpgData.getTechniqueEffectivenessMultiplier() - 1.0) : 0.0;
@@ -191,15 +222,51 @@ public class IronsSpellsCompat {
 
     public static class IronsSpellsEvents {
         @SubscribeEvent
+        public void onCurioCanEquip(top.theillusivec4.curios.api.event.CurioCanEquipEvent event) {
+            if (!(event.getEntity() instanceof Player player)) return;
+            ItemStack stack = event.getStack();
+            if (!(stack.getItem() instanceof io.redspace.ironsspellbooks.item.SpellBook)) return;
+
+            if (!stack.is(com.pablo.tenseicraft.items.ModItems.COURT_GRIMOIRE.get())) {
+                event.setEquipResult(net.neoforged.neoforge.common.util.TriState.FALSE);
+                if (!player.level().isClientSide()) {
+                    player.displayClientMessage(
+                            Component.translatable("tenseicraft.irons.common_grimoires_sealed"),
+                            true
+                    );
+                }
+                return;
+            }
+
+            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data == null || !data.hasCourtGrimoire() || !data.isGrimoireSummoned()) {
+                event.setEquipResult(net.neoforged.neoforge.common.util.TriState.FALSE);
+            } else {
+                event.setEquipResult(net.neoforged.neoforge.common.util.TriState.TRUE);
+            }
+        }
+
+        @SubscribeEvent
+        public void onCurioCanUnequip(top.theillusivec4.curios.api.event.CurioCanUnequipEvent event) {
+            if (!(event.getEntity() instanceof Player player)) return;
+            if (!event.getStack().is(com.pablo.tenseicraft.items.ModItems.COURT_GRIMOIRE.get())) return;
+            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null && data.isGrimoireSummoned()) {
+                event.setUnequipResult(net.neoforged.neoforge.common.util.TriState.FALSE);
+            }
+        }
+
+        @SubscribeEvent
         public void onSpellPreCast(SpellPreCastEvent event) {
             Player player = event.getEntity();
             if (player == null) return;
 
             PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
-            if (data == null || !data.hasSkill(MagicAdvancementEvents.SKILL_ID)) {
+            boolean hasMagicOrGrimoire = data != null && (data.hasSkill(MagicAdvancementEvents.SKILL_ID) || data.hasCourtGrimoire());
+            if (!hasMagicOrGrimoire) {
                 event.setCanceled(true);
                 player.displayClientMessage(
-                        Component.literal("§5§k??? §c¡Los sellos arcanos no responden a tu espíritu sin [Afinidad Mágica]! §5§k???")
+                        Component.translatable("tenseicraft.irons.need_magic_or_grimoire")
                                 .withStyle(ChatFormatting.RED),
                         true
                 );
@@ -214,13 +281,51 @@ public class IronsSpellsCompat {
                 return;
             }
 
+            io.redspace.ironsspellbooks.api.spells.SchoolType spellSchool = event.getSchoolType();
+            io.redspace.ironsspellbooks.api.spells.SchoolType spiritualSchool = com.pablo.tenseicraft.magic.spiritual.SpiritualSchool.SPIRITUAL.get();
+
+            // Bloquear lanzamiento desde Grimorios comunes / Grimorio del Segador o sin Grimorio Personal invocado [X]
+            if (event.getCastSource() == io.redspace.ironsspellbooks.api.spells.CastSource.SPELLBOOK) {
+                ItemStack equippedBook = io.redspace.ironsspellbooks.api.util.Utils.getPlayerSpellbookStack(player);
+                if (equippedBook == null || !equippedBook.is(com.pablo.tenseicraft.items.ModItems.COURT_GRIMOIRE.get()) || !data.isGrimoireSummoned()) {
+                    event.setCanceled(true);
+                    player.displayClientMessage(
+                            Component.translatable("tenseicraft.irons.summon_personal_grimoire"),
+                            true
+                    );
+                    return;
+                }
+                if (spellSchool == spiritualSchool) {
+                    event.setCanceled(true);
+                    player.displayClientMessage(
+                            Component.translatable("tenseicraft.irons.spiritual_tech_sword_only"),
+                            true
+                    );
+                    return;
+                }
+            }
+
+            // Restricción elemental estricta: en magia de ISB/Grimorio solo puedes lanzar hechizos de tu Elemento Espiritual
+            if (spellSchool != null && spellSchool != spiritualSchool) {
+                com.pablo.tenseicraft.items.SpiritualSwordItem.BladeElement playerElement =
+                        com.pablo.tenseicraft.magic.GrimoireElementHelper.resolvePlayerElement(player, data);
+                if (!com.pablo.tenseicraft.magic.GrimoireElementHelper.isSchoolAllowed(playerElement, spellSchool)) {
+                    event.setCanceled(true);
+                    player.displayClientMessage(
+                            Component.translatable("tenseicraft.irons.wrong_element"),
+                            true
+                    );
+                    return;
+                }
+            }
+
             if (data.isDenseSoul()) {
                 String resId = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_RESONANCE.get().getSpellId();
                 if (resId.equals(event.getSpellId())) {
                     event.setCanceled(true);
                     if (!player.level().isClientSide()) {
                         player.displayClientMessage(
-                                Component.literal("§cTu alma densa rechaza la Resonancia Espiritual; canaliza tu Furia Primordial en su lugar."),
+                                Component.translatable("tenseicraft.irons.dense_soul_no_resonance"),
                                 true
                         );
                         player.level().playSound(
@@ -248,8 +353,8 @@ public class IronsSpellsCompat {
                         if (magicData.getMana() < requiredTotal) {
                             event.setCanceled(true);
                             player.displayClientMessage(
-                                    Component.literal("§c¡Tu alma densa exige más energía! Requiere §b"
-                                            + (int) Math.ceil(requiredTotal) + " MP"),
+                                    Component.translatable("tenseicraft.irons.dense_soul_insufficient_mana",
+                                            (int) Math.ceil(requiredTotal)),
                                     true
                             );
                             player.level().playSound(
@@ -286,7 +391,7 @@ public class IronsSpellsCompat {
                                 0.85f
                         );
                         player.displayClientMessage(
-                                Component.literal("§c⚡ ¡Tu inmensa energía espiritual se descontroló y el hechizo falló!"),
+                                Component.translatable("tenseicraft.irons.dense_soul_spell_failed"),
                                 true
                         );
                     }
@@ -314,16 +419,11 @@ public class IronsSpellsCompat {
             if (player.containerMenu instanceof InscriptionTableMenu menu) {
                 ItemStack bookSlotItem = menu.getSpellBookSlot().getItem();
 
-                // 1. Desbloqueo preventivo automático del Grimorio del Segador para permitir intercambios
-                if (bookSlotItem.is(com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SPELLBOOK.get())) {
-                    ensureSpiritualSpellbookUnlocked(bookSlotItem);
-                }
-
-                // 2. La Espada Espiritual NUNCA admite grabados manuales externos: su técnica es innata y eterna
+                // 1. La Espada Espiritual y todos los grimorios están bloqueados en la Mesa de Inscripción
                 if (bookSlotItem.is(com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SWORD.get())) {
                     event.setCanceled(true);
                     player.displayClientMessage(
-                            Component.literal("§c[✦] ¡La Espada Espiritual alberga un alma única! Sus habilidades despertadas son innatas y no pueden ser alteradas en la mesa de inscripción.")
+                            Component.translatable("tenseicraft.irons.inscribe_sword_blocked")
                                     .withStyle(ChatFormatting.RED),
                             true
                     );
@@ -338,25 +438,22 @@ public class IronsSpellsCompat {
                     return;
                 }
 
-                // 3. Restricción: Las Técnicas Espirituales NO pueden grabarse en libros arcanos comunes
-                if (event.getSpellData().getSpell().getSchoolType() == com.pablo.tenseicraft.magic.spiritual.SpiritualSchool.SPIRITUAL.get()) {
-                    boolean isGrimorio = bookSlotItem.is(com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SPELLBOOK.get());
-                    if (!isGrimorio) {
-                        event.setCanceled(true);
-                        player.displayClientMessage(
-                                Component.literal("§c[✦] ¡Las Técnicas Espirituales son artes marciales del alma! Solo pueden grabarse en el Grimorio del Segador (3 ranuras).")
-                                        .withStyle(ChatFormatting.RED),
-                                true
-                        );
-                        player.level().playSound(
-                                null,
-                                player.getX(), player.getY(), player.getZ(),
-                                SoundEvents.SHIELD_BLOCK,
-                                SoundSource.PLAYERS,
-                                1.0f,
-                                0.8f
-                        );
-                    }
+                if (bookSlotItem.getItem() instanceof io.redspace.ironsspellbooks.item.SpellBook) {
+                    event.setCanceled(true);
+                    player.displayClientMessage(
+                            Component.translatable("tenseicraft.irons.inscribe_grimoire_blocked")
+                                    .withStyle(ChatFormatting.RED),
+                            true
+                    );
+                    player.level().playSound(
+                            null,
+                            player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.SHIELD_BLOCK,
+                            SoundSource.PLAYERS,
+                            1.0f,
+                            0.8f
+                    );
+                    return;
                 }
             }
         }

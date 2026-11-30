@@ -93,7 +93,7 @@ public class SenbonzakuraChireSpell extends AbstractSpell {
                 spirit = data.getTotalStatPoints(player, StatType.SPIRIT);
                 dex = data.getTotalStatPoints(player, StatType.DEXTERITY);
             }
-            player.displayClientMessage(Component.literal("§d✦ « Dispersa... Senbonzakura » ✦"), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.spell.senbonzakura_chire.cast_msg"), true);
         }
 
         Vec3 look = entity.getLookAngle().normalize();
@@ -157,8 +157,8 @@ public class SenbonzakuraChireSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         float power = (float) getSpellPower(spellLevel, caster);
         return List.of(
-                Component.literal("§d✦ Daño de Pétalos: §f" + String.format("%.1f", power)),
-                Component.literal("§d✦ Alcance Frontal: §f" + String.format("%.1f", 14.0 + (spellLevel * 1.5)) + " bloques §7(Cono en Área)")
+                Component.translatable("ui.tenseicraft.spell_info.petal_damage", String.format(java.util.Locale.ROOT, "%.1f", power)),
+                Component.translatable("ui.tenseicraft.spell_info.frontal_cone_range", String.format(java.util.Locale.ROOT, "%.1f", 14.0 + (spellLevel * 1.5)))
         );
     }
 }

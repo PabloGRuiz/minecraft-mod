@@ -54,7 +54,7 @@ public class AdventurerCardItem extends Item {
         CompoundTag tag = buildOwnerSnapshot(player, data, true);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         stack.set(DataComponents.CUSTOM_NAME,
-                Component.literal("Tarjeta de Aventurero de " + player.getName().getString())
+                Component.translatable("item.tenseicraft.adventurer_card.named", player.getName())
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
         );
         return stack;
@@ -86,7 +86,7 @@ public class AdventurerCardItem extends Item {
         CompoundTag tag = buildOwnerSnapshot(owner, data, true);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         stack.set(DataComponents.CUSTOM_NAME,
-                Component.literal("Tarjeta de Aventurero de " + owner.getName().getString())
+                Component.translatable("item.tenseicraft.adventurer_card.named", owner.getName())
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
         );
     }
@@ -94,7 +94,8 @@ public class AdventurerCardItem extends Item {
     public static String getOwnerName(ItemStack stack) {
         CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag tag = customData.copyTag();
-        return tag.contains(TAG_OWNER_NAME) ? tag.getString(TAG_OWNER_NAME) : "Aventurero Anónimo";
+        return tag.contains(TAG_OWNER_NAME) ? tag.getString(TAG_OWNER_NAME)
+                : Component.translatable("item.tenseicraft.adventurer_card.anonymous").getString();
     }
 
     public static String getRankName(ItemStack stack) {
@@ -181,10 +182,16 @@ public class AdventurerCardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("§6══════ [ Tarjeta de Aventurero ] ══════"));
-        tooltip.add(Component.literal("§7Titular: §f" + getOwnerName(stack)));
-        tooltip.add(Component.literal("§7Rango de Gremio: §eRango " + getRankName(stack)));
-        tooltip.add(Component.literal("§8Clic derecho para inspeccionar la ficha oficial."));
+        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        CompoundTag tag = customData.copyTag();
+        Component ownerComp = tag.contains(TAG_OWNER_NAME)
+                ? Component.literal(tag.getString(TAG_OWNER_NAME))
+                : Component.translatable("item.tenseicraft.adventurer_card.anonymous");
+
+        tooltip.add(Component.translatable("item.tenseicraft.adventurer_card.tooltip.header"));
+        tooltip.add(Component.translatable("item.tenseicraft.adventurer_card.tooltip.holder", ownerComp));
+        tooltip.add(Component.translatable("item.tenseicraft.adventurer_card.tooltip.rank", getRankName(stack)));
+        tooltip.add(Component.translatable("item.tenseicraft.adventurer_card.tooltip.inspect"));
         super.appendHoverText(stack, context, tooltip, flag);
     }
 }

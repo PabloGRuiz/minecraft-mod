@@ -1,6 +1,8 @@
 package com.pablo.tenseicraft.quests;
 
 import com.pablo.tenseicraft.data.AdventurerRank;
+import com.pablo.tenseicraft.data.FactionType;
+import com.pablo.tenseicraft.items.ModItems;
 import net.minecraft.world.item.Items;
 
 import java.util.*;
@@ -75,13 +77,23 @@ public class QuestRegistry {
             "alice_spiritual_trial",
             "tenseicraft.quest.alice_trial.title",
             "tenseicraft.quest.alice_trial.desc",
+            null,
             AdventurerRank.F,
             QuestType.KILL_MOBS_BY_RANK,
             5,
             2, // Rank D or higher (Brujas, Hoglins, Ahogados con tridente, etc.)
             500,
-            com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SWORD.get(),
-            1
+            ModItems.SPIRITUAL_SWORD.get(),
+            1,
+            0,
+            null,
+            false,
+            false,
+            null,
+            FactionType.SPIRITUAL_REAPERS,
+            25,
+            null,
+            false
     ));
 
     public static final Quest NOVICE_HUNT = register(new Quest(
@@ -153,13 +165,135 @@ public class QuestRegistry {
             "alice_cultist_hunt",
             "tenseicraft.quest.cultist_hunt.title",
             "tenseicraft.quest.cultist_hunt.desc",
+            null,
             AdventurerRank.B,
             QuestType.KILL_SPECIFIC_MOB,
             1,
             0,
             2500,
-            com.pablo.tenseicraft.items.ModItems.CULTIST_SPIRITUAL_SWORD.get(),
-            1
+            ModItems.CULTIST_SPIRITUAL_SWORD.get(),
+            1,
+            0,
+            null,
+            false,
+            false,
+            null,
+            FactionType.SPIRITUAL_REAPERS,
+            50,
+            null,
+            false
+    ));
+
+    // =========================================================================
+    // MISIONES DE FACCIÓN: SEGADORES ESPIRITUALES (Alice — Rango A, Abismo)
+    // =========================================================================
+
+    public static final Quest REAPER_ABYSS_VOIDBORN_SWEEP = register(Quest.factionQuest(
+            "reaper_abyss_voidborn_sweep",
+            "tenseicraft.quest.reaper_abyss_voidborn_sweep.title",
+            "tenseicraft.quest.reaper_abyss_voidborn_sweep.desc",
+            FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
+            6, "any_voidborn", 1800, Items.EMERALD, 6, 30, true
+    ));
+
+    public static final Quest REAPER_ABYSS_ELITE_HUNT = register(Quest.factionQuest(
+            "reaper_abyss_elite_hunt",
+            "tenseicraft.quest.reaper_abyss_elite_hunt.title",
+            "tenseicraft.quest.reaper_abyss_elite_hunt.desc",
+            FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
+            3, "elite_voidborn", 2800, ModItems.RADIANT_SOUL_GEM.get(), 1, 45, true
+    ));
+
+    public static final Quest REAPER_ABYSS_COLOSSAL_PURGE = register(Quest.factionQuest(
+            "reaper_abyss_colossal_purge",
+            "tenseicraft.quest.reaper_abyss_colossal_purge.title",
+            "tenseicraft.quest.reaper_abyss_colossal_purge.desc",
+            FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
+            1, "boss_voidborn", 4500, Items.EMERALD, 12, 70, true
+    ));
+
+    // =========================================================================
+    // MISIONES DE FACCIÓN: MAGOS DE LA CORTE (Hechicero Anciano — Magos Fugitivos ISB)
+    // =========================================================================
+
+    public static final Quest COURT_FUGITIVE_ANY = register(Quest.factionQuest(
+            "court_fugitive_any",
+            "tenseicraft.quest.court_fugitive_any.title",
+            "tenseicraft.quest.court_fugitive_any.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            2, "any_isb_boss", 2600, Items.EMERALD, 10, 55, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_PYROMANCER = register(Quest.factionQuest(
+            "court_fugitive_pyromancer",
+            "tenseicraft.quest.court_fugitive_pyromancer.title",
+            "tenseicraft.quest.court_fugitive_pyromancer.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "pyromancer", 1600, Items.EMERALD, 6, 35, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_CRYOMANCER = register(Quest.factionQuest(
+            "court_fugitive_cryomancer",
+            "tenseicraft.quest.court_fugitive_cryomancer.title",
+            "tenseicraft.quest.court_fugitive_cryomancer.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "cryomancer", 1600, Items.EMERALD, 6, 35, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_ARCHEVOKER = register(Quest.factionQuest(
+            "court_fugitive_archevoker",
+            "tenseicraft.quest.court_fugitive_archevoker.title",
+            "tenseicraft.quest.court_fugitive_archevoker.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "archevoker", 1800, Items.EMERALD, 8, 40, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_APOTHECARIST = register(Quest.factionQuest(
+            "court_fugitive_apothecarist",
+            "tenseicraft.quest.court_fugitive_apothecarist.title",
+            "tenseicraft.quest.court_fugitive_apothecarist.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "apothecarist", 1600, Items.EMERALD, 6, 35, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_NECROMANCER = register(Quest.factionQuest(
+            "court_fugitive_necromancer",
+            "tenseicraft.quest.court_fugitive_necromancer.title",
+            "tenseicraft.quest.court_fugitive_necromancer.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "necromancer", 1800, Items.EMERALD, 8, 40, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_CULTIST = register(Quest.factionQuest(
+            "court_fugitive_cultist",
+            "tenseicraft.quest.court_fugitive_cultist.title",
+            "tenseicraft.quest.court_fugitive_cultist.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "cultist", 1800, Items.EMERALD, 8, 40, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_KEEPER = register(Quest.factionQuest(
+            "court_fugitive_keeper",
+            "tenseicraft.quest.court_fugitive_keeper.title",
+            "tenseicraft.quest.court_fugitive_keeper.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "citadel_keeper", 2400, Items.EMERALD, 10, 50, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_DEAD_KING = register(Quest.factionQuest(
+            "court_fugitive_dead_king",
+            "tenseicraft.quest.court_fugitive_dead_king.title",
+            "tenseicraft.quest.court_fugitive_dead_king.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "dead_king", 4000, Items.EMERALD, 16, 80, true
+    ));
+
+    public static final Quest COURT_FUGITIVE_FIRE_BOSS = register(Quest.factionQuest(
+            "court_fugitive_fire_boss",
+            "tenseicraft.quest.court_fugitive_fire_boss.title",
+            "tenseicraft.quest.court_fugitive_fire_boss.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
+            1, "fire_boss", 4200, Items.EMERALD, 16, 85, true
     ));
 
     public static Quest register(Quest quest) {
@@ -188,7 +322,22 @@ public class QuestRegistry {
     public static List<Quest> getQuestsForRank(AdventurerRank rank) {
         List<Quest> result = new ArrayList<>();
         for (Quest q : QUESTS.values()) {
-            if (!q.isMain() && !q.isDaily() && rank.getIndex() >= q.requiredRank().getIndex()) {
+            if (!q.isMain() && !q.isDaily()
+                    && q.faction() != FactionType.SPIRITUAL_REAPERS
+                    && q.faction() != FactionType.COURT_MAGES
+                    && rank.getIndex() >= q.requiredRank().getIndex()) {
+                result.add(q);
+            }
+        }
+        return result;
+    }
+
+    public static List<Quest> getQuestsForFaction(FactionType faction) {
+        List<Quest> result = new ArrayList<>();
+        for (Quest q : QUESTS.values()) {
+            if (!q.isMain() && !q.isDaily() && q.faction() == faction
+                    && !"alice_spiritual_trial".equals(q.id())
+                    && !"alice_cultist_hunt".equals(q.id())) {
                 result.add(q);
             }
         }

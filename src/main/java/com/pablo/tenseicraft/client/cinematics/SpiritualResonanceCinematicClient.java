@@ -194,18 +194,18 @@ public class SpiritualResonanceCinematicClient {
 
         // Título cinematográfico de la transformación (aparece a partir del tick 20)
         if (currentTick >= 20 && currentTick <= totalTicks - 5) {
-            String titleText = isHoldingSenbonzakura
-                    ? "✦ RESONANCIA ESPIRITUAL: SENBONZAKURA ✦"
-                    : "✦ RESONANCIA ESPIRITUAL ✦";
-            String subText = isHoldingSenbonzakura
-                    ? "« Dispersa en un millón de filos... Danza de pétalos celestiales »"
-                    : "« El alma y la hoja se vuelven uno... ¡Poder desatado al 200%! »";
+            Component titleComp = Component.translatable(isHoldingSenbonzakura
+                    ? "tenseicraft.cinematic.resonance.senbonzakura.title"
+                    : "tenseicraft.cinematic.resonance.title");
+            Component subComp = Component.translatable(isHoldingSenbonzakura
+                    ? "tenseicraft.cinematic.resonance.senbonzakura.sub"
+                    : "tenseicraft.cinematic.resonance.sub");
 
             int titleColor = isHoldingSenbonzakura ? 0xFFFFB7C5 : 0xFFFFD700;
             int subColor = 0xFFE0E0E0;
 
-            int titleW = font.width(titleText);
-            int subW = font.width(subText);
+            int titleW = font.width(titleComp);
+            int subW = font.width(subComp);
 
             int titleX = (screenW - titleW) / 2;
             int subX = (screenW - subW) / 2;
@@ -214,8 +214,8 @@ public class SpiritualResonanceCinematicClient {
             int titleY = Math.max(6, (iBarH - 24) / 2);
             int subY = titleY + 13;
 
-            g.drawString(font, Component.literal(titleText), titleX, titleY, titleColor, true);
-            g.drawString(font, Component.literal(subText), subX, subY, subColor, true);
+            g.drawString(font, titleComp, titleX, titleY, titleColor, true);
+            g.drawString(font, subComp, subX, subY, subColor, true);
         }
     }
 }

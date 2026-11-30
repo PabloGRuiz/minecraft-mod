@@ -145,14 +145,13 @@ public class IrregularMobHandler {
         if (mob instanceof com.pablo.tenseicraft.entities.BanditEntity bandit) {
             bandit.updateMeasuredRankAndTitle();
         } else {
-            String originalName = mob.getType().getDescription().getString();
             com.pablo.tenseicraft.data.ThreatLevel threat = com.pablo.tenseicraft.data.ThreatLevel.determineThreatLevel(mob);
-            String badgePrefix = switch (threat) {
-                case HAZARD -> "§6[Hazard] §c";
-                case A -> "§d[Rango A] §c";
-                default -> "§5[Rango B] §c";
+            String key = switch (threat) {
+                case HAZARD -> "tenseicraft.mob.irregular.hazard";
+                case A -> "tenseicraft.mob.irregular.rank_a";
+                default -> "tenseicraft.mob.irregular.rank_b";
             };
-            mob.setCustomName(Component.literal(badgePrefix + originalName + " Irregular"));
+            mob.setCustomName(Component.translatable(key, mob.getType().getDescription()));
             mob.setCustomNameVisible(true);
         }
     }

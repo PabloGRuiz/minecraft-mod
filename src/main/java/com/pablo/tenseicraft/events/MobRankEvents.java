@@ -139,6 +139,15 @@ public class MobRankEvents {
 
         int baseExp = event.getDroppedExperience();
 
+        if (com.pablo.tenseicraft.mobs.BossScalingHandler.isIronsSpellbooksBoss(entity)) {
+            net.minecraft.resources.ResourceLocation loc = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+            String path = (loc != null) ? loc.getPath() : "";
+            boolean isMajorBoss = "dead_king".equals(path) || "fire_boss".equals(path);
+            int boostedExp = isMajorBoss ? Math.max(baseExp * 5, 650) : Math.max(baseExp * 6, 320);
+            event.setDroppedExperience(boostedExp);
+            return;
+        }
+
         // Irregular mobs drop 4x experience upon death (balanceado)
         if (IrregularMobHandler.isIrregular(entity)) {
             event.setDroppedExperience(Math.min(250, Math.max(25, baseExp * 4)));

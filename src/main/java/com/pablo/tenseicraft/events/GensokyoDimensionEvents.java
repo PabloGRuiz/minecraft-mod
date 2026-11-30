@@ -181,7 +181,7 @@ public class GensokyoDimensionEvents {
     private static void enterGensokyo(ServerPlayer player) {
         ServerLevel gensokyo = player.getServer().getLevel(ModDimensions.GENSOKYO_LEVEL);
         if (gensokyo == null) {
-            player.sendSystemMessage(Component.literal("§cLa dimensión El Gensokyo no está disponible en este mundo."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.gensokyo.unavailable"));
             return;
         }
 
@@ -245,11 +245,11 @@ public class GensokyoDimensionEvents {
         gensokyo.sendParticles(ParticleTypes.CHERRY_LEAVES, 0.5, SURFACE_Y + 1.5, -3.5, 60, 1.5, 1.0, 1.5, 0.1);
 
         player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§c§lEL GENSOKYO")));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("§dSantuario Hakurei entre los Cerezos Eternos")));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.gensokyo.enter.title")));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.gensokyo.enter.subtitle")));
 
-        player.sendSystemMessage(Component.literal("§d✦ §l[CONECTAR REALIDADES] §fHas cruzado la Gran Barrera Hakurei hacia §cEl Gensokyo§f."));
-        player.sendSystemMessage(Component.literal("§7Lanza §dConectar Realidades §7en cualquier momento aquí dentro para regresar a tu mundo."));
+        player.sendSystemMessage(Component.translatable("tenseicraft.gensokyo.enter.chat1"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.gensokyo.enter.chat2"));
     }
 
     private static void exitGensokyo(ServerPlayer player) {
@@ -282,8 +282,8 @@ public class GensokyoDimensionEvents {
         overworld.sendParticles(ParticleTypes.CHERRY_LEAVES, rx, ry + 1.0, rz, 40, 1.0, 0.8, 1.0, 0.08);
 
         player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§a§lRETORNO AL OVERWORLD")));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("§7Has atravesado de vuelta la Gran Barrera")));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("tenseicraft.gensokyo.exit.title")));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("tenseicraft.gensokyo.exit.subtitle")));
     }
 
     private static void prepareBattleClearing(ServerLevel level) {

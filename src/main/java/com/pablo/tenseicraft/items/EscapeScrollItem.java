@@ -57,7 +57,7 @@ public class EscapeScrollItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (!level.isClientSide() && entity instanceof ServerPlayer player) {
             AbyssTeleportHelper.exitAbyssRift(player);
-            player.sendSystemMessage(Component.literal("§d✦ ¡Pergamino de Escape activado! Has regresado a salvo con tus tesoros."));
+            player.sendSystemMessage(Component.translatable("item.tenseicraft.escape_scroll.activated"));
             if (!player.isCreative()) {
                 stack.shrink(1);
             }

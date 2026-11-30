@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:obtain_spiritual_sword",
     "display":  {
                     "description":  {
-                                        "text":  "Nombra tu Espada Espiritual en un yunque y canaliza 200 de Maná para forjar un vínculo eterno con tu alma."
+                                        "translate":  "advancement.tenseicraft.forge_soul_bond.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Vínculo Maestro-Arma"
+                                  "translate":  "advancement.tenseicraft.forge_soul_bond.title"
                               },
                     "frame":  "goal"
                 },

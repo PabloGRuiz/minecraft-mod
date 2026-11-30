@@ -73,6 +73,13 @@ public class ModKeyMappings {
             CATEGORY_RPG
     ));
 
+    public static final Lazy<KeyMapping> SUMMON_GRIMOIRE_KEY = Lazy.of(() -> new KeyMapping(
+            "key.tenseicraft.summon_grimoire",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_X,
+            CATEGORY_RPG
+    ));
+
     public static final Lazy<KeyMapping> MAGIC_MODIFIER_KEY = Lazy.of(() -> new KeyMapping(
             "key.tenseicraft.magic_modifier",
             InputConstants.Type.KEYSYM,
@@ -90,6 +97,7 @@ public class ModKeyMappings {
         event.register(DASH_KEY.get());
         event.register(RELEASE_SWORD_KEY.get());
         event.register(SUMMON_GUARDIAN_KEY.get());
+        event.register(SUMMON_GRIMOIRE_KEY.get());
         event.register(MAGIC_MODIFIER_KEY.get());
     }
 }

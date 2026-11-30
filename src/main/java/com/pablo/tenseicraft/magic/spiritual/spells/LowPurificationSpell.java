@@ -106,8 +106,8 @@ public class LowPurificationSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         return List.of(
                 Component.translatable("ui.tenseicraft.technique_chant", "«Anima Purgatio Dubia!»"),
-                Component.translatable("ui.tenseicraft.tier_info", "Principiante - Ingeniero"),
-                Component.literal("§bPurifica: Efectos nocivos y venenos")
+                Component.translatable("ui.tenseicraft.tier_info", Component.translatable("ui.tenseicraft.tier.beginner_engineer")),
+                Component.translatable("ui.tenseicraft.spell_info.purifies_harmful")
         );
     }
 }

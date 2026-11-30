@@ -46,50 +46,8 @@ public class AliceVisitingSpawner {
      */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        try {
-            ServerLevel overworld = event.getServer().overworld();
-            long gameTime = overworld.getGameTime();
-
-            if (gameTime % 2400 != 0) {
-                return;
-            }
-
-            for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-                if (player.isSpectator() || !player.isAlive()) continue;
-                if (player.level().dimension() != Level.OVERWORLD) continue;
-
-                // Cooldown por jugador
-                long lastVisit = player.getPersistentData().getLong(TAG_LAST_VISIT);
-                if (lastVisit > 0 && (gameTime - lastVisit) < VISIT_COOLDOWN_TICKS) {
-                    continue;
-                }
-
-                // Evitar duplicados si ya hay una Alice en 80 bloques
-                List<AliceNpcEntity> nearbyAlices = player.serverLevel().getEntitiesOfClass(
-                        AliceNpcEntity.class,
-                        player.getBoundingBox().inflate(80, 24, 80)
-                );
-                if (!nearbyAlices.isEmpty()) {
-                    player.getPersistentData().putLong(TAG_LAST_VISIT, gameTime);
-                    continue;
-                }
-
-                PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
-                boolean hasSword = data != null && data.hasReceivedSpiritualSword();
-
-                // Probabilidad balanceada: 20% si no tiene espada; 5% si ya la tiene
-                float spawnChance = hasSword ? 0.05f : 0.20f;
-                if (player.getRandom().nextFloat() > spawnChance) {
-                    // Reintentar tras 15 minutos en vez de saturar
-                    player.getPersistentData().putLong(TAG_LAST_VISIT, gameTime - VISIT_COOLDOWN_TICKS + 18000L);
-                    continue;
-                }
-
-                trySpawnAliceNearPlayer(player, false);
-            }
-        } catch (Throwable t) {
-            TenseiCraftMod.LOGGER.error("Error en AliceVisitingSpawner onServerTick: ", t);
-        }
+        // Alice ahora habita permanentemente en el Distrito de las Sombras de la Capital Real.
+        // Mantenemos el método trySpawnAliceNearPlayer disponible para invocaciones explícitas si hiciera falta.
     }
 
     /**
@@ -143,9 +101,9 @@ public class AliceVisitingSpawner {
 
         // 6. Mensaje en chat al jugador
         player.sendSystemMessage(Component.empty());
-        player.sendSystemMessage(Component.literal("§5[✦] §dUna misteriosa viajera de los Segadores Espirituales ha llegado cerca de tu base...")
+        player.sendSystemMessage(Component.translatable("tenseicraft.spawner.alice.arrival")
                 .withStyle(ChatFormatting.ITALIC));
-        player.sendSystemMessage(Component.literal(" §7«Busca a Alice para conocer los secretos de las Espadas Espirituales.»")
+        player.sendSystemMessage(Component.translatable("tenseicraft.spawner.alice.hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
         player.sendSystemMessage(Component.empty());
 

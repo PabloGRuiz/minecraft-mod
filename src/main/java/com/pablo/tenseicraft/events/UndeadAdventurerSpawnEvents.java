@@ -78,8 +78,8 @@ public class UndeadAdventurerSpawnEvents {
                         level.playSound(null, spawnPos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.6F, 0.75F);
                         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, spawnPos.getX() + 0.5, spawnPos.getY() + 1.0, spawnPos.getZ() + 0.5, 1, 0, 0, 0, 0);
 
-                        player.sendSystemMessage(Component.literal("§4§l[!] Un aura sepulcral desciende sobre la tierra..."));
-                        player.sendSystemMessage(Component.literal("§5§l[Undead Adventurer]: §c\"¡Siento el poder de un mortal que ha alcanzado la cúspide... Veamos si eres digno de conservar tu alma!\""));
+                        player.sendSystemMessage(Component.translatable("tenseicraft.undead_boss.spawn.aura"));
+                        player.sendSystemMessage(Component.translatable("tenseicraft.undead_boss.spawn.quote"));
                     }
                 }
             } else {

@@ -170,8 +170,8 @@ public class SoulVortexSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         return List.of(
                 Component.translatable("tenseicraft.spiritual_sword.release.vortex"),
-                Component.literal("§7Tipo: §6Habilidad Despertada Innata"),
-                Component.literal("§bRadio: §f6 Bloques (Atracción y Detonación)")
+                Component.translatable("ui.tenseicraft.spell_info.innate_awakened_type"),
+                Component.translatable("ui.tenseicraft.spell_info.soul_vortex_radius")
         );
     }
 }

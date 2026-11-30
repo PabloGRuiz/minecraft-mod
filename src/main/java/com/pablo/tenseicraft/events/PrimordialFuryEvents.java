@@ -63,14 +63,14 @@ public class PrimordialFuryEvents {
         if (data == null || !data.isDenseSoul() || !data.isPrimordialFuryTrained()) return;
 
         if (data.isPrimordialFuryActive()) {
-            player.displayClientMessage(Component.literal("§f✦ Furia Primordial ya está activa (§e"
-                    + Math.round(data.getPrimordialFuryCharge()) + "% §frestante)."), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.fury.already_active",
+                    Math.round(data.getPrimordialFuryCharge())), true);
             return;
         }
 
         if (data.getPrimordialFuryCharge() < 100.0f) {
-            player.displayClientMessage(Component.literal("§cFuria Primordial insuficiente (§e"
-                    + Math.round(data.getPrimordialFuryCharge()) + "%§c/100%). Pelea con tu Espada Espiritual para cargarla."), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.fury.insufficient_charge",
+                    Math.round(data.getPrimordialFuryCharge())), true);
             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.7f, 1.3f);
             return;
@@ -110,8 +110,8 @@ public class PrimordialFuryEvents {
             target.hurtMarked = true;
         }
 
-        player.displayClientMessage(Component.literal("§f§l✦ ¡FURIA PRIMORDIAL DESATADA! ✦ §e(Manto Celestial Activo)"), true);
-        player.sendSystemMessage(Component.literal("§f§l[✦] §6¡FURIA PRIMORDIAL ACTIVA! §7Tus combos destructivos con la espada sellada están desatados."));
+        player.displayClientMessage(Component.translatable("tenseicraft.fury.unleashed.actionbar"), true);
+        player.sendSystemMessage(Component.translatable("tenseicraft.fury.unleashed.chat"));
     }
 
     @SubscribeEvent
@@ -183,7 +183,7 @@ public class PrimordialFuryEvents {
             ServerLevel sl = player.serverLevel();
             sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.9f, 1.1f);
             sl.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.5, 0.5, 0.5, 0.04);
-            player.displayClientMessage(Component.literal("§7Tu Furia Primordial se apaga... Vuelve a pelear para cargar la barra."), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.fury.ended"), true);
         }
     }
 
@@ -254,7 +254,7 @@ public class PrimordialFuryEvents {
             sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.9f, 1.4f);
             sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.3f);
             sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1, player.getZ(), 20, 0.4, 0.5, 0.4, 0.08);
-            player.displayClientMessage(Component.literal("§f§l✦ ¡FURIA PRIMORDIAL AL 100%! §ePresiona [Z] para desatar el Manto Celestial."), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.fury.ready"), true);
         }
     }
 
@@ -396,7 +396,7 @@ public class PrimordialFuryEvents {
         }
 
         player.swing(player.getUsedItemHand(), true);
-        player.displayClientMessage(Component.literal("§f§l✦ ¡GOLPE SÍSMICO!"), true);
+        player.displayClientMessage(Component.translatable("tenseicraft.fury.combo.seismic_slam"), true);
     }
 
     /**
@@ -452,7 +452,7 @@ public class PrimordialFuryEvents {
             target.hurtMarked = true;
         }
 
-        player.displayClientMessage(Component.literal("§f§l✦ ¡CAÍDA DESTRUCTIVA!"), true);
+        player.displayClientMessage(Component.translatable("tenseicraft.fury.combo.aerial_drop"), true);
     }
 
     /**
@@ -490,7 +490,7 @@ public class PrimordialFuryEvents {
         player.hurtMarked = true;
         player.fallDistance = 0.0F;
         player.swing(player.getUsedItemHand(), true);
-        player.displayClientMessage(Component.literal("§f§l✦ ¡TAJO ASCENDENTE!"), true);
+        player.displayClientMessage(Component.translatable("tenseicraft.fury.combo.ascending_slash"), true);
     }
 
     private static <T extends net.minecraft.core.particles.ParticleOptions> void spawnShockwaveRing(

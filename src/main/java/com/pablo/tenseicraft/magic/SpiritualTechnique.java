@@ -180,8 +180,14 @@ public enum SpiritualTechnique {
     }
 
     public String getId() { return id; }
-    public String getDisplayName() { return displayName; }
-    public String getTier() { return tier; }
+    public net.minecraft.network.chat.MutableComponent getDisplayNameComponent() {
+        return net.minecraft.network.chat.Component.translatable("tenseicraft.technique." + id + ".name");
+    }
+    public String getDisplayName() { return getDisplayNameComponent().getString(); }
+    public net.minecraft.network.chat.MutableComponent getTierComponent() {
+        return net.minecraft.network.chat.Component.translatable("tenseicraft.technique." + id + ".tier");
+    }
+    public String getTier() { return getTierComponent().getString(); }
     public List<Integer> getSequence() { return sequence; }
     public String getSequenceDisplay() { return sequenceDisplay; }
     public float getManaCost() { return manaCost; }
@@ -190,7 +196,10 @@ public enum SpiritualTechnique {
     public int getEmeraldCost() { return emeraldCost; }
     public String getChant() { return chant; }
     public ChatFormatting getColor() { return color; }
-    public String getDescription() { return description; }
+    public net.minecraft.network.chat.MutableComponent getDescriptionComponent() {
+        return net.minecraft.network.chat.Component.translatable("tenseicraft.technique." + id + ".desc");
+    }
+    public String getDescription() { return getDescriptionComponent().getString(); }
 
     public static SpiritualTechnique byId(String id) {
         if (id == null) return null;
@@ -213,25 +222,29 @@ public enum SpiritualTechnique {
     /**
      * Resuelve el nombre dinámico de Elemental Ball según el elemento de la espada sostenida o vinculada.
      */
-    public static String getDynamicElementalBallName(Player player) {
+    public static net.minecraft.network.chat.MutableComponent getDynamicElementalBallNameComponent(Player player) {
         if (player != null) {
             ItemStack main = player.getMainHandItem();
             if (main.getItem() instanceof SpiritualSwordItem && SpiritualSwordItem.isSenbonzakura(main)) {
-                return "Técnica Espiritual Nro. 5: Senbonzakura (Pétalos de Reiryoku)";
+                return net.minecraft.network.chat.Component.translatable("tenseicraft.technique.elemental_ball.senbonzakura");
             }
             ItemStack off = player.getOffhandItem();
             if (off.getItem() instanceof SpiritualSwordItem && SpiritualSwordItem.isSenbonzakura(off)) {
-                return "Técnica Espiritual Nro. 5: Senbonzakura (Pétalos de Reiryoku)";
+                return net.minecraft.network.chat.Component.translatable("tenseicraft.technique.elemental_ball.senbonzakura");
             }
         }
         SpiritualSwordItem.BladeElement elem = getPlayerElement(player);
         return switch (elem) {
-            case IGNIS -> "Técnica Espiritual Nro. 5: Fire Ball";
-            case GLACIES -> "Técnica Espiritual Nro. 5: Ice Ball";
-            case FULGUR -> "Técnica Espiritual Nro. 5: Lightning Ball";
-            case UMBRA -> "Técnica Espiritual Nro. 5: Shadow Ball";
-            default -> "Técnica Espiritual Nro. 5: Energy Ball";
+            case IGNIS -> net.minecraft.network.chat.Component.translatable("tenseicraft.technique.elemental_ball.ignis");
+            case GLACIES -> net.minecraft.network.chat.Component.translatable("tenseicraft.technique.elemental_ball.glacies");
+            case FULGUR -> net.minecraft.network.chat.Component.translatable("tenseicraft.technique.elemental_ball.fulgur");
+            case UMBRA -> net.minecraft.network.chat.Component.translatable("tenseicraft.technique.elemental_ball.umbra");
+            default -> net.minecraft.network.chat.Component.translatable("tenseicraft.technique.elemental_ball.default");
         };
+    }
+
+    public static String getDynamicElementalBallName(Player player) {
+        return getDynamicElementalBallNameComponent(player).getString();
     }
 
     public static SpiritualSwordItem.BladeElement getPlayerElement(Player player) {

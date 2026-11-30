@@ -71,7 +71,7 @@ public class RpgExperienceBottleItem extends Item {
         if (data == null || !data.hasDivineBlessingUnlocked()) {
             if (player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.displayClientMessage(
-                        Component.literal("§cDebes recibir primero tu Bendición Divina en el Espacio Astral para absorber XP RPG."),
+                        Component.translatable("item.tenseicraft.rpg_experience_bottle.no_blessing"),
                         true);
                 serverPlayer.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.9F, 1.0F);
             }
@@ -81,8 +81,7 @@ public class RpgExperienceBottleItem extends Item {
         if (data.isAtMilestoneCap()) {
             if (player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.displayClientMessage(
-                        Component.literal("§eYa alcanzaste el Hito de Nivel " + data.getCurrentMilestoneCap()
-                                + ". Duerme en una cama para ascender en el Espacio Astral."),
+                        Component.translatable("item.tenseicraft.rpg_experience_bottle.at_milestone_cap", data.getCurrentMilestoneCap()),
                         true);
                 serverPlayer.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.9F, 1.1F);
             }
@@ -116,7 +115,7 @@ public class RpgExperienceBottleItem extends Item {
                     12, 0.3D, 0.4D, 0.3D, 0.08D);
 
             serverPlayer.displayClientMessage(
-                    Component.literal("§b✦ +" + xpGrant + " XP RPG §7(Equivalente a Amenaza §e" + higherThreat.getId() + "§7)"),
+                    Component.translatable("item.tenseicraft.rpg_experience_bottle.xp_granted", xpGrant, higherThreat.getId()),
                     true);
 
             CriteriaTriggers.CONSUME_ITEM.trigger(serverPlayer, stack);

@@ -55,7 +55,7 @@ public class ReputationEvents {
         ChatFormatting color = (amount > 0) ? ChatFormatting.GREEN : ChatFormatting.RED;
         String sign = (amount > 0) ? "+" : "";
         Component msg = Component.literal("§8[⚖] ")
-                .append(Component.literal(sign + amount + " Reputación ").withStyle(color, ChatFormatting.BOLD))
+                .append(Component.translatable("tenseicraft.reputation.actionbar_delta", sign + amount).withStyle(color, ChatFormatting.BOLD))
                 .append(Component.literal("(" + data.getReputationScore() + "/100) ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal("• ").withStyle(ChatFormatting.DARK_GRAY))
                 .append(Component.translatable(reasonKey, args).withStyle(ChatFormatting.YELLOW));

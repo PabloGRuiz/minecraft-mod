@@ -61,7 +61,7 @@ public class WindMasterNpcEntity extends PathfinderMob {
                     serverLevel.playSound(null, this.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.NEUTRAL, 1.0F, 1.4F);
                     for (Player p : serverLevel.players()) {
                         if (p.distanceToSqr(this) <= 1024.0) {
-                            p.sendSystemMessage(Component.literal("§a[✦] §7Kaelen ha saltado hacia el horizonte siguiendo el fluir del viento."));
+                            p.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.departed"));
                         }
                     }
                 }
@@ -135,9 +135,9 @@ public class WindMasterNpcEntity extends PathfinderMob {
         }
 
         if (hasDash) {
-            player.sendSystemMessage(Component.literal("§c§l[DESAFÍO ACEPTADO] §fKaelen: §e\"¿Así que buscas un verdadero desafío? ¡Esta vez no será tan sencillo!\"").withStyle(ChatFormatting.RED));
+            player.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.rematch_empowered").withStyle(ChatFormatting.RED));
         } else {
-            player.sendSystemMessage(Component.literal("§c§l[¡DUELO INICIADO!] §fKaelen: §e\"¡Prepárate! ¡Veamos si tienes los reflejos para merecer la técnica del viento!\"").withStyle(ChatFormatting.RED));
+            player.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.duel_started").withStyle(ChatFormatting.RED));
         }
 
         WindMasterBossEntity boss = ModEntities.WIND_MASTER.get().create(this.level());
@@ -184,20 +184,20 @@ public class WindMasterNpcEntity extends PathfinderMob {
                         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, serverPlayer.getX(), serverPlayer.getY() + 1.0, serverPlayer.getZ(), 30, 0.4, 0.6, 0.4, 0.15);
                     }
 
-                    serverPlayer.sendSystemMessage(Component.literal("§b§l[¡HABILIDAD APRENDIDA!] §fHas aprendido el §b§lDash Nivel 1§f.").withStyle(ChatFormatting.AQUA));
-                    serverPlayer.sendSystemMessage(Component.literal("§7(Presiona la tecla [Left Alt] para dashear en 360° en el plano horizontal).").withStyle(ChatFormatting.GRAY));
-                    serverPlayer.sendSystemMessage(Component.literal("§a[Kaelen] §f\"¡Excelente combate! Hacía mucho tiempo que nadie resistía mis flechas y mi frenesí. Reconozco tu destreza. Te he enseñado los fundamentos del viento: el Impulso Táctico (Dash Nivel 1). Practícalo en combate, ¡y regresa cuando quieras dominar técnicas más avanzadas!\"").withStyle(ChatFormatting.WHITE));
+                    serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.skill_learned_1").withStyle(ChatFormatting.AQUA));
+                    serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.skill_learned_2").withStyle(ChatFormatting.GRAY));
+                    serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.skill_learned_3").withStyle(ChatFormatting.WHITE));
                 } else {
                     // Has not defeated her in duel yet: Challenge the player!
                     serverPlayer.serverLevel().playSound(null, this.getX(), this.getY(), this.getZ(),
                             SoundEvents.VILLAGER_TRADE, SoundSource.NEUTRAL, 1.0F, 1.0F);
-                    serverPlayer.sendSystemMessage(Component.literal("§a[Kaelen] §f\"¡Saludos! Soy Kaelen, maestra del viento y del impulso táctico. Si deseas aprender el secreto del Dash, ¡primero debes demostrarme tu valor en un duelo! Golpéame cuando estés listo para comenzar.\"").withStyle(ChatFormatting.WHITE));
+                    serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.challenge_prompt").withStyle(ChatFormatting.WHITE));
                 }
             } else {
                 // Already learned Dash
                 serverPlayer.serverLevel().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.1F);
-                serverPlayer.sendSystemMessage(Component.literal("§a[Kaelen] §f\"¡Saludos, camarada! Veo que estás dominando el Dash. Si buscas un verdadero desafío para ponerte a prueba, ¡golpéame para un combate con todo mi poder!\"").withStyle(ChatFormatting.WHITE));
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.npc.wind_master.rematch_prompt").withStyle(ChatFormatting.WHITE));
             }
         }
 

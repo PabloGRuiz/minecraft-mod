@@ -50,18 +50,18 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
 
             ItemStack stack = findHeldSpiritualSword(player);
             if (stack == null || stack.isEmpty()) {
-                player.displayClientMessage(Component.literal("§7Debes empuñar tu Espada Espiritual para canalizar su liberación."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.must_hold"), true);
                 return;
             }
 
             if (!SpiritualSwordItem.isSoulBound(stack)) {
-                player.displayClientMessage(Component.literal("§cLa espada aún no tiene vínculo forjado. Nómbrala y canaliza 200 de Maná."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.not_soul_bound"), true);
                 return;
             }
 
             String ownerUuid = SpiritualSwordItem.getOwnerUUID(stack);
             if (!ownerUuid.isEmpty() && !ownerUuid.equals(player.getUUID().toString())) {
-                player.displayClientMessage(Component.literal("§cEsta espada espiritual está vinculada al alma de " + SpiritualSwordItem.getOwnerName(stack) + " y rechaza tu control."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.wrong_owner", SpiritualSwordItem.getOwnerName(stack)), true);
                 return;
             }
 
@@ -76,9 +76,9 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
 
                 if (rpgData.isSwordRejectionTriggered()) {
                     if (!rpgData.isAliceSentToRedfox()) {
-                        player.displayClientMessage(Component.literal("§cLa espada se niega a abrirse ante ti... Habla con §dAlice§c."), true);
+                        player.displayClientMessage(Component.translatable("tenseicraft.sword_release.rejected_talk_alice"), true);
                     } else {
-                        player.displayClientMessage(Component.literal("§eTu espada no puede liberarse. Busca a §6Redfox §epara aprender otro camino."), true);
+                        player.displayClientMessage(Component.translatable("tenseicraft.sword_release.rejected_seek_redfox"), true);
                     }
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8f, 0.8f);
                     return;
@@ -87,13 +87,13 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
                 // Si llegó a 100 de afinidad y Alice le dio luz verde para la prueba -> ¡RECHAZO DE LA ESPADA!
                 int affinity = SpiritualSwordItem.getAffinity(stack);
                 if (affinity < 100) {
-                    player.displayClientMessage(Component.literal("§cTu afinidad con la espada es de " + affinity + "/100. Necesitas alcanzar 100 de afinidad antes de la prueba."), true);
+                    player.displayClientMessage(Component.translatable("tenseicraft.sword_release.affinity_too_low", affinity), true);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 1.0f);
                     return;
                 }
 
                 if (!SpiritualSwordItem.isTrialReady(stack)) {
-                    player.displayClientMessage(Component.literal("§dTu espada vibra con máxima afinidad. Habla primero con §bAlice §dpara recibir sus instrucciones."), true);
+                    player.displayClientMessage(Component.translatable("tenseicraft.sword_release.talk_alice_first"), true);
                     player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VILLAGER_YES, SoundSource.PLAYERS, 0.8f, 1.2f);
                     return;
                 }
@@ -110,11 +110,11 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
                 sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.5f, 1.4f);
 
                 player.sendSystemMessage(Component.empty());
-                player.sendSystemMessage(Component.literal("§c§l[✦] ¡La Espada Espiritual vibra violentamente y se niega a ser liberada!"));
-                player.sendSystemMessage(Component.literal("§7«La hoja rechaza tu llamado... Tu espíritu es demasiado salvaje para quedar encerrado en el acero.»"));
-                player.sendSystemMessage(Component.literal("§eVuelve a hablar con §dAlice §epara contarle lo sucedido."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.rejection.line1"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.rejection.line2"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.rejection.line3"));
                 player.sendSystemMessage(Component.empty());
-                player.displayClientMessage(Component.literal("§c¡La espada rechaza abrirse ante ti! Habla con §dAlice§c."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.rejection.actionbar"), true);
                 return;
             }
 
@@ -133,8 +133,7 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
                     float curMana = data.getCurrentMana(player);
                     if (curMana < activationCost) {
                         player.displayClientMessage(
-                                Component.literal("§c¡Tu energía espiritual es insuficiente para desatar la Primera Liberación! Requiere §e"
-                                        + (int) Math.ceil(activationCost) + " MP §c(Tienes: " + (int) curMana + " MP)."),
+                                Component.translatable("tenseicraft.sword_release.no_mana", (int) Math.ceil(activationCost), (int) curMana),
                                 true
                         );
                         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8f, 1.4f);
@@ -169,24 +168,24 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
                         sl.sendParticles(ParticleTypes.CHERRY_LEAVES, player.getX(), player.getY() + 1.0, player.getZ(), 80, 0.6, 0.8, 0.6, 0.15);
                         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CHERRY_WOOD_BREAK, SoundSource.PLAYERS, 1.3f, 1.0f);
                         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.4f, 1.2f);
-                        player.displayClientMessage(Component.literal("§d✦ §l« Dispersa... Senbonzakura » §e(+50% Poder General)"), true);
+                        player.displayClientMessage(Component.translatable("tenseicraft.sword_release.senbonzakura.activated"), true);
                     } else {
                         SpiritualSwordItem.BladeElement elem = SpiritualSwordItem.getBladeElement(stack);
                         SpiritualSwordItem.spawnHeldElementalAura(sl, player, elem);
                         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(), 35, 0.4, 0.5, 0.4, 0.15);
                         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.PLAYERS, 1.0f, 1.2f);
                         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.4f);
-                        player.displayClientMessage(Component.literal("§d✦ §l¡Primera Liberación Activada! §e(+50% Poder General: Daño, Atributos y Hechizos)"), true);
+                        player.displayClientMessage(Component.translatable("tenseicraft.sword_release.activated"), true);
                     }
                     com.pablo.tenseicraft.advancements.ModAdvancements.award(player, com.pablo.tenseicraft.advancements.ModAdvancements.FIRST_RELEASE);
                 } else {
                     if (SpiritualSwordItem.isSenbonzakura(stack)) {
                         sl.sendParticles(ParticleTypes.CHERRY_LEAVES, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.3, 0.4, 0.3, 0.05);
                         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 1.0f, 1.0f);
-                        player.displayClientMessage(Component.literal("§7Senbonzakura se recompone en su vaina."), true);
+                        player.displayClientMessage(Component.translatable("tenseicraft.sword_release.senbonzakura.deactivated"), true);
                     } else {
                         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 1.0f, 1.0f);
-                        player.displayClientMessage(Component.literal("§7Primera Liberación desactivada."), true);
+                        player.displayClientMessage(Component.translatable("tenseicraft.sword_release.deactivated"), true);
                     }
                 }
                 return;
@@ -195,13 +194,13 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
             // 2. Si aún NO está desbloqueada: Comprobar requisitos para el Duelo contra el Espíritu
             int affinity = SpiritualSwordItem.getAffinity(stack);
             if (affinity < 100) {
-                player.displayClientMessage(Component.literal("§cTu afinidad con la espada es de " + affinity + "/100. Necesitas alcanzar 100 de afinidad antes de la prueba."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.affinity_too_low", affinity), true);
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 1.0f);
                 return;
             }
 
             if (!SpiritualSwordItem.isTrialReady(stack)) {
-                player.displayClientMessage(Component.literal("§dTu espada vibra con máxima afinidad. Habla primero con §bAlice §dpara recibir sus instrucciones."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.talk_alice_first"), true);
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VILLAGER_YES, SoundSource.PLAYERS, 0.8f, 1.2f);
                 return;
             }
@@ -215,12 +214,12 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
                 player.getPersistentData().putLong("SwordSpiritTrialConfirmUntil", gameTime + 200L); // 10s
 
                 player.sendSystemMessage(Component.empty());
-                player.sendSystemMessage(Component.literal("§c§l[ADVERTENCIA] ¿Estás verdaderamente preparado para desafiar al Espíritu de tu Espada?"));
-                player.sendSystemMessage(Component.literal("§eAsegúrate de estar en una zona despejada y con tu mejor equipo."));
-                player.sendSystemMessage(Component.literal("§6Presiona §e[Z] §6nuevamente en los próximos §c10 segundos §6para iniciar el combate a muerte."));
+                player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.trial.confirm_title"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.trial.confirm_prep"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.trial.confirm_prompt"));
                 player.sendSystemMessage(Component.empty());
 
-                player.displayClientMessage(Component.literal("§c¿Listo para el combate? §ePresiona [Z] de nuevo para confirmar."), true);
+                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.trial.confirm_actionbar"), true);
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.7f, 1.4f);
             } else {
                 // Segundo toque dentro de 10 segundos: ¡Invocar al Espíritu de la Espada!
@@ -242,8 +241,8 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
                     sl.playSound(null, spawnPos.x, player.getY(), spawnPos.z, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.0f, 0.9f);
 
                     player.sendSystemMessage(Component.empty());
-                    player.sendSystemMessage(Component.literal("§5§l[✦] ¡El Espíritu de tu Espada se ha materializado ante ti!"));
-                    player.sendSystemMessage(Component.literal("§dDerroca a tu propio reflejo para obtener tu §6Primera Liberación§d."));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.trial.spawned_title"));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.sword_release.trial.spawned_desc"));
                     player.sendSystemMessage(Component.empty());
                 }
             }

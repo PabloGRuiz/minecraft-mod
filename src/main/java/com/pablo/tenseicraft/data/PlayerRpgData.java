@@ -15,6 +15,7 @@ import top.theillusivec4.curios.api.CuriosApi;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -40,8 +41,17 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     private boolean birthStatsRolled = false;
 
     // Divine Blessing (Falna) & Independent RPG Level Progression
+    public static final int DIVINE_AFFINITY_TIER1 = 100;
+    public static final int DIVINE_AFFINITY_TIER2 = 200;
+    public static final int MAX_DIVINE_AFFINITY = 200;
+    public static final int MAX_FACTION_STANDING = 500;
     private boolean divineBlessingUnlocked = false;
     private String patronGodId = "";
+    private int divineAffinity = 0;
+    private int guildFactionStanding = 0;
+    private int reaperFactionStanding = 0;
+    private int courtFactionStanding = 0;
+    private boolean hasSpawnedAtCapital = false;
     private int rpgLevel = 1;
     private int rpgXp = 0;
 
@@ -150,6 +160,12 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     private boolean primordialFuryTrained = false;
     private float primordialFuryCharge = 0.0f; // 0.0f a 100.0f
     private boolean primordialFuryActive = false;
+
+    // Grimorio Personal estilo Black Clover (Hechiceros de la Corte)
+    private boolean hasCourtGrimoire = false;
+    private boolean grimoireSummoned = false;
+    private boolean grimoireRankCSpellClaimed = false;
+    private final Map<String, Integer> unlockedGrimoireSpells = new LinkedHashMap<>();
 
     public PlayerRpgData() {
     }
@@ -413,7 +429,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         // Base 200 ticks (10s), reducido linealmente hasta un mínimo de 20 ticks (1s) al llegar a ~70 puntos de Destreza
         int reduction = (int) Math.round(Math.max(0, dexterity) * (180.0 / 70.0));
         int baseCd = Math.max(MIN_DASH_COOLDOWN_TICKS, BASE_DASH_COOLDOWN_TICKS - reduction);
-        if (this.divineBlessingUnlocked && getPatronGod() == GreekGod.HERMES) {
+        if (this.hasDivineGodBlessingUnlocked() && getPatronGod() == GreekGod.HERMES) {
             int tier = GreekGod.getBlessingTier(getRank());
             double mult = tier == 1 ? 0.80 : (tier == 2 ? 0.70 : 0.65);
             return Math.max(MIN_DASH_COOLDOWN_TICKS, (int) Math.round(baseCd * mult));
@@ -1076,6 +1092,61 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         return GreekGod.fromId(this.patronGodId);
     }
 
+    public int getDivineAffinity() {
+        return Math.max(0, Math.min(MAX_DIVINE_AFFINITY, divineAffinity));
+    }
+
+    public void setDivineAffinity(int value) {
+        this.divineAffinity = Math.max(0, Math.min(MAX_DIVINE_AFFINITY, value));
+    }
+
+    public int addDivineAffinity(int delta) {
+        setDivineAffinity(this.divineAffinity + delta);
+        return this.divineAffinity;
+    }
+
+    public boolean hasHeraldDoublePoints() {
+        return this.divineBlessingUnlocked && this.divineAffinity >= DIVINE_AFFINITY_TIER1;
+    }
+
+    public boolean hasDivineGodBlessingUnlocked() {
+        return this.divineBlessingUnlocked && this.divineAffinity >= DIVINE_AFFINITY_TIER2;
+    }
+
+    public int getFactionStanding(FactionType faction) {
+        if (faction == null) return 0;
+        return switch (faction) {
+            case ADVENTURERS_GUILD -> Math.max(0, Math.min(MAX_FACTION_STANDING, guildFactionStanding));
+            case SPIRITUAL_REAPERS -> Math.max(0, Math.min(MAX_FACTION_STANDING, reaperFactionStanding));
+            case COURT_MAGES -> Math.max(0, Math.min(MAX_FACTION_STANDING, courtFactionStanding));
+            case HERALDS_OF_GODS -> getDivineAffinity();
+        };
+    }
+
+    public void setFactionStanding(FactionType faction, int value) {
+        if (faction == null) return;
+        switch (faction) {
+            case ADVENTURERS_GUILD -> this.guildFactionStanding = Math.max(0, Math.min(MAX_FACTION_STANDING, value));
+            case SPIRITUAL_REAPERS -> this.reaperFactionStanding = Math.max(0, Math.min(MAX_FACTION_STANDING, value));
+            case COURT_MAGES -> this.courtFactionStanding = Math.max(0, Math.min(MAX_FACTION_STANDING, value));
+            case HERALDS_OF_GODS -> setDivineAffinity(value);
+        }
+    }
+
+    public int addFactionStanding(FactionType faction, int delta) {
+        if (faction == null) return 0;
+        setFactionStanding(faction, getFactionStanding(faction) + delta);
+        return getFactionStanding(faction);
+    }
+
+    public boolean hasSpawnedAtCapital() {
+        return hasSpawnedAtCapital;
+    }
+
+    public void setHasSpawnedAtCapital(boolean spawned) {
+        this.hasSpawnedAtCapital = spawned;
+    }
+
     public int getRpgLevel() {
         return Math.max(1, rpgLevel);
     }
@@ -1125,7 +1196,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
 
         int spirit = (player != null) ? getTotalStatPoints(player, StatType.SPIRIT) : 5;
         double spiritMult = 1.0 + (Math.max(0, spirit - 5) * 0.02);
-        if (this.divineBlessingUnlocked && getPatronGod() == GreekGod.ATHENA) {
+        if (this.hasDivineGodBlessingUnlocked() && getPatronGod() == GreekGod.ATHENA) {
             int tier = GreekGod.getBlessingTier(getRank());
             double athenaMult = tier == 1 ? 1.15 : (tier == 2 ? 1.20 : 1.25);
             spiritMult *= athenaMult;
@@ -1153,18 +1224,20 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         if (player != null) {
             if (leveledUp) {
                 int pending = getPendingPointsCount();
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "§6✦ §l[¡NIVEL RPG SUBIDO!] §eHas alcanzado el §fNivel " + this.rpgLevel
-                                + " §7(Puntos disponibles: §a" + pending + "§7 - Pulsa §b[K]§7)"));
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        "tenseicraft.rpg_level.up", this.rpgLevel, pending));
                 player.playNotifySound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.2f);
 
                 if (isAtMilestoneCap()) {
                     GreekGod god = getPatronGod();
-                    String godName = (god != null) ? god.getDisplayName() : "tu Dios";
+                    net.minecraft.network.chat.Component godComp = (god != null)
+                            ? god.getDisplayNameComponent()
+                            : net.minecraft.network.chat.Component.translatable("tenseicraft.god.fallback");
                     player.sendSystemMessage(net.minecraft.network.chat.Component.empty());
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§d⚡ « HITO DIVINO ALCANZADO (NIVEL " + cap + ") »").withStyle(net.minecraft.ChatFormatting.BOLD));
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§eHas alcanzado el límite mortal de tu rango actual."));
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§6Duerme en una cama §epara comparecer ante §b" + godName + " §een el §dEspacio Astral §ey recibir tu §6Ascensión de Rango§e."));
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("tenseicraft.milestone.cap_reached.title", cap)
+                            .withStyle(net.minecraft.ChatFormatting.BOLD));
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("tenseicraft.milestone.cap_reached.desc"));
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("tenseicraft.milestone.cap_reached.sleep", godComp));
                     player.sendSystemMessage(net.minecraft.network.chat.Component.empty());
                     player.playNotifySound(net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
                 }
@@ -1190,7 +1263,8 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         if (!this.divineBlessingUnlocked) {
             return this.bonusPendingPoints;
         }
-        return Math.max(0, this.rpgLevel - 1) + this.bonusPendingPoints;
+        int perLevel = hasHeraldDoublePoints() ? 2 : 1;
+        return Math.max(0, this.rpgLevel - 1) * perLevel + this.bonusPendingPoints;
     }
 
     public int getTotalEarnedPoints(int ignoredLevel) {
@@ -1346,6 +1420,38 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     }
 
     /**
+     * Calcula el bono multiplicativo de Poder Mágico (ISB + Técnicas Espirituales) según la relación
+     * entre Espíritu y Destreza del jugador. Base estándar en 5/5 = +0.0 (100% poder base).
+     */
+    public double getMagicRelationSpellPowerBonus(Player player) {
+        int rawSpirit = (player != null) ? getTotalStatPoints(player, StatType.SPIRIT) : 5;
+        int rawDex = (player != null) ? getTotalStatPoints(player, StatType.DEXTERITY) : 5;
+        double sDelta = (rawSpirit * powerOutputRatio) - 5.0;
+        double dDelta = (rawDex * powerOutputRatio) - 5.0;
+        double baseRelation = (sDelta * 0.020) + (dDelta * 0.012);
+        double synergy = (sDelta > 0.0 && dDelta > 0.0) ? Math.sqrt(sDelta * dDelta) * 0.013 : 0.0;
+        return Math.max(-0.25, baseRelation + synergy);
+    }
+
+    /**
+     * Reducción de tiempo de lanzamiento de hechizos (ISB) aportada por la Destreza.
+     */
+    public double getDexterityCastTimeReduction(Player player) {
+        int rawDex = (player != null) ? getTotalStatPoints(player, StatType.DEXTERITY) : 5;
+        double dDelta = (rawDex * powerOutputRatio) - 5.0;
+        return Math.min(0.45, Math.max(0.0, dDelta * 0.006));
+    }
+
+    /**
+     * Reducción de enfriamiento de hechizos (ISB) aportada por la Destreza.
+     */
+    public double getDexterityCooldownReduction(Player player) {
+        int rawDex = (player != null) ? getTotalStatPoints(player, StatType.DEXTERITY) : 5;
+        double dDelta = (rawDex * powerOutputRatio) - 5.0;
+        return Math.min(0.35, Math.max(0.0, dDelta * 0.005));
+    }
+
+    /**
      * Bonus damage granted to Spiritual Swords from the player's Spirit attribute.
      */
     public double getSpiritualSwordSpiritBonus(Player player) {
@@ -1362,7 +1468,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         int luck = (player != null) ? getTotalStatPoints(player, StatType.LUCK) : 5;
         int dex = (player != null) ? getTotalStatPoints(player, StatType.DEXTERITY) : 5;
         double chance = 5.0 + ((luck - 5) * 2.0) + (Math.max(0, dex - 5) * 0.5);
-        if (this.divineBlessingUnlocked && getPatronGod() == GreekGod.ARTEMIS) {
+        if (this.hasDivineGodBlessingUnlocked() && getPatronGod() == GreekGod.ARTEMIS) {
             int tier = GreekGod.getBlessingTier(getRank());
             chance += (tier == 1 ? 8.0 : (tier == 2 ? 12.0 : 15.0));
         }
@@ -1416,6 +1522,10 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.birthStatsRolled = false;
         this.divineBlessingUnlocked = false;
         this.patronGodId = "";
+        this.divineAffinity = 0;
+        this.guildFactionStanding = 0;
+        this.reaperFactionStanding = 0;
+        this.courtFactionStanding = 0;
         this.rpgLevel = 1;
         this.rpgXp = 0;
         this.channelMagicUses = 0;
@@ -1458,6 +1568,11 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.birthStatsRolled = other.birthStatsRolled;
         this.divineBlessingUnlocked = other.divineBlessingUnlocked;
         this.patronGodId = other.patronGodId;
+        this.divineAffinity = other.divineAffinity;
+        this.guildFactionStanding = other.guildFactionStanding;
+        this.reaperFactionStanding = other.reaperFactionStanding;
+        this.courtFactionStanding = other.courtFactionStanding;
+        this.hasSpawnedAtCapital = other.hasSpawnedAtCapital;
         this.rpgLevel = other.rpgLevel;
         this.rpgXp = other.rpgXp;
         this.channelMagicUses = other.channelMagicUses;
@@ -1507,6 +1622,11 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.primordialFuryTrained = other.primordialFuryTrained;
         this.primordialFuryCharge = other.primordialFuryCharge;
         this.primordialFuryActive = false;
+        this.hasCourtGrimoire = other.hasCourtGrimoire;
+        this.grimoireSummoned = false;
+        this.grimoireRankCSpellClaimed = other.grimoireRankCSpellClaimed;
+        this.unlockedGrimoireSpells.clear();
+        this.unlockedGrimoireSpells.putAll(other.unlockedGrimoireSpells);
     }
 
     @Override
@@ -1529,6 +1649,11 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         tag.putBoolean("BirthStatsRolled", birthStatsRolled);
         tag.putBoolean("DivineBlessingUnlocked", divineBlessingUnlocked);
         tag.putString("PatronGodId", getPatronGodId());
+        tag.putInt("DivineAffinity", getDivineAffinity());
+        tag.putInt("GuildFactionStanding", getFactionStanding(FactionType.ADVENTURERS_GUILD));
+        tag.putInt("ReaperFactionStanding", getFactionStanding(FactionType.SPIRITUAL_REAPERS));
+        tag.putInt("CourtFactionStanding", getFactionStanding(FactionType.COURT_MAGES));
+        tag.putBoolean("HasSpawnedAtCapital", hasSpawnedAtCapital);
         tag.putInt("RpgLevel", rpgLevel);
         tag.putInt("RpgXp", rpgXp);
         tag.putInt("ChannelMagicUses", channelMagicUses);
@@ -1586,6 +1711,18 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         tag.putBoolean("PrimordialFuryTrained", this.primordialFuryTrained);
         tag.putFloat("PrimordialFuryCharge", this.primordialFuryCharge);
         tag.putBoolean("PrimordialFuryActive", this.primordialFuryActive);
+        tag.putBoolean("HasCourtGrimoire", this.hasCourtGrimoire);
+        tag.putBoolean("GrimoireSummoned", this.grimoireSummoned);
+        tag.putBoolean("GrimoireRankCSpellClaimed", this.grimoireRankCSpellClaimed);
+
+        ListTag grimoireList = new ListTag();
+        for (Map.Entry<String, Integer> entry : unlockedGrimoireSpells.entrySet()) {
+            CompoundTag gTag = new CompoundTag();
+            gTag.putString("Id", entry.getKey());
+            gTag.putInt("Level", entry.getValue());
+            grimoireList.add(gTag);
+        }
+        tag.put("UnlockedGrimoireSpells", grimoireList);
 
         ListTag list = new ListTag();
         for (Map.Entry<Integer, StatType> entry : chosenMilestones.entrySet()) {
@@ -1826,6 +1963,18 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         if (tag.contains("PatronGodId", Tag.TAG_STRING)) {
             this.patronGodId = tag.getString("PatronGodId");
         }
+        if (tag.contains("DivineAffinity", Tag.TAG_INT)) {
+            this.divineAffinity = Math.max(0, Math.min(MAX_DIVINE_AFFINITY, tag.getInt("DivineAffinity")));
+        } else {
+            this.divineAffinity = 0;
+        }
+        this.guildFactionStanding = tag.contains("GuildFactionStanding", Tag.TAG_INT)
+                ? Math.max(0, Math.min(MAX_FACTION_STANDING, tag.getInt("GuildFactionStanding"))) : 0;
+        this.reaperFactionStanding = tag.contains("ReaperFactionStanding", Tag.TAG_INT)
+                ? Math.max(0, Math.min(MAX_FACTION_STANDING, tag.getInt("ReaperFactionStanding"))) : 0;
+        this.courtFactionStanding = tag.contains("CourtFactionStanding", Tag.TAG_INT)
+                ? Math.max(0, Math.min(MAX_FACTION_STANDING, tag.getInt("CourtFactionStanding"))) : 0;
+        this.hasSpawnedAtCapital = tag.getBoolean("HasSpawnedAtCapital");
         if (tag.contains("RpgLevel", Tag.TAG_INT)) {
             this.rpgLevel = Math.max(1, tag.getInt("RpgLevel"));
         }
@@ -1882,6 +2031,65 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         if (tag.contains("CurrentLocationName", Tag.TAG_STRING)) {
             this.currentLocationName = tag.getString("CurrentLocationName");
         }
+        if (tag.contains("HasCourtGrimoire", Tag.TAG_BYTE)) {
+            this.hasCourtGrimoire = tag.getBoolean("HasCourtGrimoire");
+        }
+        if (tag.contains("GrimoireSummoned", Tag.TAG_BYTE)) {
+            this.grimoireSummoned = tag.getBoolean("GrimoireSummoned");
+        }
+        if (tag.contains("GrimoireRankCSpellClaimed", Tag.TAG_BYTE)) {
+            this.grimoireRankCSpellClaimed = tag.getBoolean("GrimoireRankCSpellClaimed");
+        }
+        this.unlockedGrimoireSpells.clear();
+        if (tag.contains("UnlockedGrimoireSpells", Tag.TAG_LIST)) {
+            ListTag grimoireList = tag.getList("UnlockedGrimoireSpells", Tag.TAG_COMPOUND);
+            for (int i = 0; i < grimoireList.size(); i++) {
+                CompoundTag gTag = grimoireList.getCompound(i);
+                String id = gTag.getString("Id");
+                int lvl = Math.max(1, gTag.getInt("Level"));
+                if (!id.isEmpty()) {
+                    this.unlockedGrimoireSpells.put(id, lvl);
+                }
+            }
+        }
+    }
+
+    public boolean hasCourtGrimoire() {
+        return hasCourtGrimoire;
+    }
+
+    public void setHasCourtGrimoire(boolean hasCourtGrimoire) {
+        this.hasCourtGrimoire = hasCourtGrimoire;
+    }
+
+    public boolean isGrimoireSummoned() {
+        return grimoireSummoned;
+    }
+
+    public void setGrimoireSummoned(boolean grimoireSummoned) {
+        this.grimoireSummoned = grimoireSummoned;
+    }
+
+    public boolean isGrimoireRankCSpellClaimed() {
+        return grimoireRankCSpellClaimed;
+    }
+
+    public void setGrimoireRankCSpellClaimed(boolean grimoireRankCSpellClaimed) {
+        this.grimoireRankCSpellClaimed = grimoireRankCSpellClaimed;
+    }
+
+    public Map<String, Integer> getUnlockedGrimoireSpells() {
+        return Collections.unmodifiableMap(unlockedGrimoireSpells);
+    }
+
+    public void unlockGrimoireSpell(String spellId, int level) {
+        if (spellId == null || spellId.isEmpty()) return;
+        int clamped = Math.max(1, level);
+        this.unlockedGrimoireSpells.merge(spellId, clamped, Math::max);
+    }
+
+    public void clearGrimoireSpells() {
+        this.unlockedGrimoireSpells.clear();
     }
 
     public String getCurrentLocationName() {

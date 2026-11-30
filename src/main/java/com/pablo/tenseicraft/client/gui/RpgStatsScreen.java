@@ -55,11 +55,15 @@ public class RpgStatsScreen extends Screen {
         int rightX = leftPos + 122;
         int subY = topPos + 44;
         int subW = 84;
-        String[] subLabels = {"Atributos", "Bendición", "Equipo/Téc."};
-        for (int i = 0; i < subLabels.length; i++) {
+        String[] subKeys = {
+                "tenseicraft.gui.stats.tab.attributes",
+                "tenseicraft.gui.stats.tab.blessing",
+                "tenseicraft.gui.stats.tab.gear_tech"
+        };
+        for (int i = 0; i < subKeys.length; i++) {
             final int tabIdx = i;
             boolean active = (this.activeSubTab == tabIdx);
-            Button subBtn = Button.builder(Component.literal((active ? "§e§l" : "§7") + subLabels[i]), b -> {
+            Button subBtn = Button.builder(Component.literal(active ? "§e§l" : "§7").append(Component.translatable(subKeys[i])), b -> {
                 this.activeSubTab = tabIdx;
                 this.rebuildWidgets();
             }).bounds(rightX + i * (subW + 3), subY, subW, 16).build();
@@ -72,26 +76,26 @@ public class RpgStatsScreen extends Screen {
         int leftBtnY = topPos + GUI_HEIGHT - 26;
         int leftBtnW = 104;
         if (data != null && !data.hasDivineBlessingUnlocked()) {
-            this.addRenderableWidget(Button.builder(Component.literal("§5✦ Sin Bendición"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.stats.no_blessing_btn"), b -> {
                 if (this.minecraft != null && this.minecraft.player != null) {
                     this.minecraft.player.displayClientMessage(
-                            Component.literal("§d[Plano Astral] §eDerrota a tu primer enemigo y duerme en una cama para recibir tu Bendición Olímpica."),
+                            Component.translatable("tenseicraft.gui.stats.no_blessing_chat"),
                             false
                     );
                 }
             }).bounds(leftBtnX, leftBtnY, leftBtnW, 18)
-            .tooltip(Tooltip.create(Component.literal("§5[Progresión Bloqueada]\n§7Abate un enemigo y duerme en una cama para acudir al Plano Astral.")))
+            .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.stats.no_blessing_tooltip")))
             .build());
         } else if (data != null && data.isAtMilestoneCap()) {
-            this.addRenderableWidget(Button.builder(Component.literal("§d⚡ Ascender"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.stats.ascend_btn"), b -> {
                 if (this.minecraft != null && this.minecraft.player != null) {
                     this.minecraft.player.displayClientMessage(
-                            Component.literal("§d[Espacio Astral] §eAlcanzaste el Nivel " + data.getCurrentMilestoneCap() + ". Duerme en una cama para recibir tu Ascensión."),
+                            Component.translatable("tenseicraft.gui.stats.ascend_chat", data.getCurrentMilestoneCap()),
                             false
                     );
                 }
             }).bounds(leftBtnX, leftBtnY, leftBtnW, 18)
-            .tooltip(Tooltip.create(Component.literal("§d[Hito Alcanzado]\n§eDuerme en una cama para ascender de rango.")))
+            .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.stats.ascend_tooltip")))
             .build());
         } else {
             this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.back_inventory"), b -> {
@@ -168,16 +172,16 @@ public class RpgStatsScreen extends Screen {
         } else if (data != null && data.isGuildRegistered()) {
             rankOrThreatBadge = data.getRank().getBadge();
         } else {
-            rankOrThreatBadge = Component.literal("[Civil]").withStyle(ChatFormatting.DARK_GRAY);
+            rankOrThreatBadge = Component.translatable("tenseicraft.gui.stats.civilian_badge").withStyle(ChatFormatting.DARK_GRAY);
         }
 
-        String leftIdentity = rankOrThreatBadge.getString() + " §e" + player.getName().getString() + " §7(Nv. §f" + currentLevel + "§7)";
+        String leftIdentity = Component.translatable("tenseicraft.gui.stats.identity_line", rankOrThreatBadge, player.getName(), currentLevel).getString();
         guiGraphics.drawString(this.font, RpgUiHelper.clip(this.font, leftIdentity, 225), leftPos + 10, topPos + 31, 0xFFFFFFFF, false);
 
         GreekGod patronGod = (data != null && data.hasDivineBlessingUnlocked()) ? data.getPatronGod() : null;
         String godRight = (patronGod != null)
                 ? patronGod.getBadge().getString()
-                : "§8✦ Sin Bendición";
+                : Component.translatable("tenseicraft.gui.stats.no_blessing_header").getString();
         godRight = RpgUiHelper.clip(this.font, godRight, 138);
         guiGraphics.drawString(this.font, godRight, leftPos + GUI_WIDTH - 10 - this.font.width(godRight), topPos + 31, 0xFFFFFFFF, false);
 
@@ -224,18 +228,18 @@ public class RpgStatsScreen extends Screen {
 
     private void renderMilestoneBar(GuiGraphics g, PlayerRpgData data, int x, int y, int width) {
         if (data == null || !data.hasDivineBlessingUnlocked()) {
-            g.drawString(this.font, RpgUiHelper.clip(this.font, "§5🔒 Sueña tras cazar", width), x, y, 0xFFAA88FF, false);
+            g.drawString(this.font, RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.stats.milestone_locked_hint").getString(), width), x, y, 0xFFAA88FF, false);
             g.fill(x, y + 10, x + width, y + 14, 0xFF222530);
             g.renderOutline(x, y + 10, width, 4, 0xFF555555);
-            g.drawString(this.font, "§8Bloqueado", x, y + 16, 0xFF777777, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.locked"), x, y + 16, 0xFF777777, false);
             return;
         }
 
         if (data.isAtMilestoneCap()) {
-            g.drawString(this.font, "§d⚡ ¡Hito Nv." + data.getCurrentMilestoneCap() + "!", x, y, 0xFFFFAAFF, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.milestone_cap_reached", data.getCurrentMilestoneCap()), x, y, 0xFFFFAAFF, false);
             g.fillGradient(x, y + 10, x + width, y + 14, 0xFFFF55FF, 0xFF55FFFF);
             g.renderOutline(x, y + 10, width, 4, 0xFFFFDD33);
-            g.drawString(this.font, "§eDuerme para ascender", x, y + 16, 0xFFFFDD66, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.sleep_to_ascend"), x, y + 16, 0xFFFFDD66, false);
             return;
         }
 
@@ -244,7 +248,7 @@ public class RpgStatsScreen extends Screen {
         float progress = Math.min(1.0f, (float) curXp / reqXp);
         int cap = data.getCurrentMilestoneCap();
 
-        g.drawString(this.font, "§7Hito: §fNv." + cap + " §8(" + (int) (progress * 100) + "%)", x, y, 0xFFCCCCCC, false);
+        g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.milestone_progress", cap, (int) (progress * 100)), x, y, 0xFFCCCCCC, false);
         int barY = y + 10;
         g.fill(x, barY, x + width, barY + 4, 0xFF222530);
         int fillWidth = (int) (width * progress);
@@ -252,7 +256,7 @@ public class RpgStatsScreen extends Screen {
             g.fillGradient(x, barY, x + fillWidth, barY + 4, 0xFF55FF55, 0xFF00AA00);
         }
         g.renderOutline(x, barY, width, 4, 0xFF555555);
-        g.drawString(this.font, RpgUiHelper.clip(this.font, "§7XP: §f" + curXp + "§8/" + reqXp, width), x, y + 16, 0xFFAAAAAA, false);
+        g.drawString(this.font, RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.stats.xp_progress", curXp, reqXp).getString(), width), x, y + 16, 0xFFAAAAAA, false);
     }
 
     private List<Component> renderReputationBar(GuiGraphics g, PlayerRpgData data, int x, int y, int width, int mouseX, int mouseY) {
@@ -261,7 +265,7 @@ public class RpgStatsScreen extends Screen {
         String scoreStr = (score > 0 ? "+" : "") + score;
 
         Component repName = Component.translatable(tier.getTranslationKey()).withStyle(tier.getColor());
-        String labelText = "§7Moral: " + tier.getIcon() + " " + repName.getString();
+        String labelText = Component.translatable("tenseicraft.gui.stats.moral_label", tier.getIcon(), repName).getString();
         g.drawString(this.font, RpgUiHelper.clip(this.font, labelText, width), x, y, 0xFFD4D4D4, false);
 
         int barY = y + 10;
@@ -278,7 +282,7 @@ public class RpgStatsScreen extends Screen {
         } else if (score < 0 && fillLen > 0) {
             g.fillGradient(Math.max(x + 1, midX - fillLen), barY + 1, midX, barY + barH - 1, 0xFFFF3333, 0xFFAA0000);
         }
-        g.drawString(this.font, "§8Puntuación: §f" + scoreStr + "§8/100", x, barY + 7, 0xFF888888, false);
+        g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.moral_score_short", scoreStr), x, barY + 7, 0xFF888888, false);
 
         if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= barY + barH + 8) {
             List<Component> tooltip = new ArrayList<>();
@@ -287,10 +291,10 @@ public class RpgStatsScreen extends Screen {
             tooltip.add(Component.translatable("tenseicraft.gui.reputation_tooltip_desc." + tier.getId()).withStyle(ChatFormatting.GRAY));
             if (tier.getPriceModifier() < 0) {
                 int discount = Math.round(Math.abs(tier.getPriceModifier()) * 100);
-                tooltip.add(Component.literal("§a• Descuento comercial en aldeas: -" + discount + "%"));
+                tooltip.add(Component.translatable("tenseicraft.gui.stats.moral_discount", discount));
             } else if (tier.getPriceModifier() > 0) {
                 int penalty = Math.round(tier.getPriceModifier() * 100);
-                tooltip.add(Component.literal("§c• Inflación por infamia: +" + penalty + "%"));
+                tooltip.add(Component.translatable("tenseicraft.gui.stats.moral_penalty", penalty));
             }
             return tooltip;
         }
@@ -304,7 +308,7 @@ public class RpgStatsScreen extends Screen {
         if (pendingPoints > 0) {
             g.drawString(this.font, Component.translatable("tenseicraft.gui.unassigned_points", pendingPoints), startX, startY + 2, 0xFFFFFF55, true);
         } else {
-            g.drawString(this.font, "§7Atributos Principales §8(Pasa el cursor sobre cada ficha)", startX, startY + 2, 0xFFAAAAAA, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.main_attrs_hint"), startX, startY + 2, 0xFFAAAAAA, false);
         }
 
         int fortPerm = (data != null) ? data.getPermanentPoints(StatType.FORTITUDE) : 0;
@@ -351,17 +355,17 @@ public class RpgStatsScreen extends Screen {
         int y0 = cardStartY;
         boolean h0 = isHover(mouseX, mouseY, startX, y0, cardW, cardH);
         drawStatCard(g, startX, y0, cardW, cardH, h0,
-                "🛡️ §c§l" + Component.translatable("tenseicraft.stat.fortitude.name").getString() + ": §f" + fortTotal + " pts",
-                "§8★" + fortPerm + " +Nv" + fortActive + (fortCurios > 0 ? " +" + fortCurios : ""),
-                "§7Vida: §c" + (int) liveHealth + " HP §8| §7Armadura: §b" + String.format(Locale.ROOT, "%.1f", liveArmor),
-                "§7Desvío Proy.: §e" + String.format(Locale.ROOT, "%.1f", deflectChance) + "% §8| §7Mitigación: §a" + String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45)) + "%");
+                Component.translatable("tenseicraft.gui.stats.card_title", "🛡️ §c§l", Component.translatable("tenseicraft.stat.fortitude.name"), fortTotal).getString(),
+                formatStatBadge(fortPerm, fortActive, fortCurios),
+                Component.translatable("tenseicraft.gui.stats.fort.line1", (int) liveHealth, String.format(Locale.ROOT, "%.1f", liveArmor)).getString(),
+                Component.translatable("tenseicraft.gui.stats.fort.line2", String.format(Locale.ROOT, "%.1f", deflectChance), String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45))).getString());
         if (h0) {
             hovered = List.of(
-                    Component.literal("🛡️ §c§lFortaleza §7(" + fortTotal + " pts | Base = 5)"),
-                    Component.literal("§8Nacimiento: " + fortPerm + " | Nivel: +" + fortActive + (fortCurios > 0 ? " | Accesorios: +" + fortCurios : "")),
-                    Component.literal("§f• Vida Máxima: §c" + (hpDelta >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", hpDelta) + " HP (§e" + (int) (liveHealth / 2.0) + "♥§f)"),
-                    Component.literal("§f• Armadura Total: §b" + String.format(Locale.ROOT, "%.1f", liveArmor) + " §8| §fDaño (F+D): §c" + (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus)),
-                    Component.literal("§f• Desvío Proyectiles: §e" + String.format(Locale.ROOT, "%.1f", deflectChance) + "% §8| §fReducción Plana: §a" + String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45)) + "%")
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🛡️ §c§l", Component.translatable("tenseicraft.stat.fortitude.name"), fortTotal),
+                    formatBreakdownTooltip(fortPerm, fortActive, fortCurios),
+                    Component.translatable("tenseicraft.gui.stats.fort.tt1", (hpDelta >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", hpDelta), (int) (liveHealth / 2.0)),
+                    Component.translatable("tenseicraft.gui.stats.fort.tt2", String.format(Locale.ROOT, "%.1f", liveArmor), (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus)),
+                    Component.translatable("tenseicraft.gui.stats.fort.tt3", String.format(Locale.ROOT, "%.1f", deflectChance), String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45)))
             );
         }
 
@@ -371,17 +375,17 @@ public class RpgStatsScreen extends Screen {
         double dexPctAtk = (dexTotal - 5) * 2.5;
         float dexCdrPct = Math.min(60.0f, dexTotal * 1.2f);
         drawStatCard(g, startX, y1, cardW, cardH, h1,
-                "🎯 §b§l" + Component.translatable("tenseicraft.stat.dexterity.name").getString() + ": §f" + dexTotal + " pts",
-                "§8★" + dexPerm + " +Nv" + dexActive + (dexCurios > 0 ? " +" + dexCurios : ""),
-                "§7Vel. Atq.: §e" + (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk) + "% §8| §7Daño (F+D): §c" + (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", relDmgBonus),
-                "§7Parry: §e" + String.format(Locale.ROOT, "%.0f", Math.min(80.0, 15.0 + dexTotal * 1.2)) + "% §8| §7Red. Enfr.: §b-" + String.format(Locale.ROOT, "%.0f", dexCdrPct) + "%");
+                Component.translatable("tenseicraft.gui.stats.card_title", "🎯 §b§l", Component.translatable("tenseicraft.stat.dexterity.name"), dexTotal).getString(),
+                formatStatBadge(dexPerm, dexActive, dexCurios),
+                Component.translatable("tenseicraft.gui.stats.dex.line1", (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk), (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", relDmgBonus)).getString(),
+                Component.translatable("tenseicraft.gui.stats.dex.line2", String.format(Locale.ROOT, "%.0f", Math.min(80.0, 15.0 + dexTotal * 1.2)), String.format(Locale.ROOT, "%.0f", dexCdrPct)).getString());
         if (h1 && hovered == null) {
             hovered = List.of(
-                    Component.literal("🎯 §b§lDestreza §7(" + dexTotal + " pts | Base = 5)"),
-                    Component.literal("§8Nacimiento: " + dexPerm + " | Nivel: +" + dexActive + (dexCurios > 0 ? " | Accesorios: +" + dexCurios : "")),
-                    Component.literal("§f• Vel. Ataque: §e" + (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk) + "% §8| §fVelocidad: §a" + String.format(Locale.ROOT, "%.1f", (dexTotal - 5) * 1.2) + "%"),
-                    Component.literal("§f• Sinergia Daño (F+D): §c" + (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus) + " §8| §fSalto: §d" + (dexTotal - 5) + "%"),
-                    Component.literal("§f• Parry Base: §e" + String.format(Locale.ROOT, "%.1f", Math.min(80.0, 15.0 + dexTotal * 1.2)) + "% §8| §fCDR Técnicas: §b-" + String.format(Locale.ROOT, "%.1f", dexCdrPct) + "%")
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🎯 §b§l", Component.translatable("tenseicraft.stat.dexterity.name"), dexTotal),
+                    formatBreakdownTooltip(dexPerm, dexActive, dexCurios),
+                    Component.translatable("tenseicraft.gui.stats.dex.tt1", (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk), String.format(Locale.ROOT, "%.1f", (dexTotal - 5) * 1.2)),
+                    Component.translatable("tenseicraft.gui.stats.dex.tt2", (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus), (dexTotal - 5)),
+                    Component.translatable("tenseicraft.gui.stats.dex.tt3", String.format(Locale.ROOT, "%.1f", Math.min(80.0, 15.0 + dexTotal * 1.2)), String.format(Locale.ROOT, "%.1f", dexCdrPct))
             );
         }
 
@@ -389,17 +393,17 @@ public class RpgStatsScreen extends Screen {
         int y2 = cardStartY + cardStep * 2;
         boolean h2 = isHover(mouseX, mouseY, startX, y2, cardW, cardH);
         drawStatCard(g, startX, y2, cardW, cardH, h2,
-                "✨ §d§l" + Component.translatable("tenseicraft.stat.spirit.name").getString() + ": §f" + spiTotal + " pts",
-                "§8★" + spiPerm + " +Nv" + spiActive + (spiCurios > 0 ? " +" + spiCurios : ""),
-                "§7Maná: §b" + (int) curMana + "/" + (int) maxMana + " PM §8| §7Bono Esp. Espiritual: §d+" + String.format(Locale.ROOT, "%.1f", spiritSwordBonus),
-                "§7Regen. Maná: §3+" + String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f)) + "/s §8| §7Bono XP RPG: §a+" + String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0)) + "%");
+                Component.translatable("tenseicraft.gui.stats.card_title", "✨ §d§l", Component.translatable("tenseicraft.stat.spirit.name"), spiTotal).getString(),
+                formatStatBadge(spiPerm, spiActive, spiCurios),
+                Component.translatable("tenseicraft.gui.stats.spi.line1", (int) curMana, (int) maxMana, String.format(Locale.ROOT, "%.1f", spiritSwordBonus)).getString(),
+                Component.translatable("tenseicraft.gui.stats.spi.line2", String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f)), String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0))).getString());
         if (h2 && hovered == null) {
             hovered = List.of(
-                    Component.literal("✨ §d§lEspíritu §7(" + spiTotal + " pts | Base = 5)"),
-                    Component.literal("§8Nacimiento: " + spiPerm + " | Nivel: +" + spiActive + (spiCurios > 0 ? " | Accesorios: +" + spiCurios : "")),
-                    Component.literal("§f• Maná Máximo: §b" + (int) maxMana + " PM §8| §fRegen.: §3+" + String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f)) + " PM/s"),
-                    Component.literal("§f• Bono Espada Espiritual: §d+" + String.format(Locale.ROOT, "%.2f", spiritSwordBonus) + " daño"),
-                    Component.literal("§f• Multiplicador XP RPG: §a+" + String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0)) + "%")
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "✨ §d§l", Component.translatable("tenseicraft.stat.spirit.name"), spiTotal),
+                    formatBreakdownTooltip(spiPerm, spiActive, spiCurios),
+                    Component.translatable("tenseicraft.gui.stats.spi.tt1", (int) maxMana, String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f))),
+                    Component.translatable("tenseicraft.gui.stats.spi.tt2", String.format(Locale.ROOT, "%.2f", spiritSwordBonus)),
+                    Component.translatable("tenseicraft.gui.stats.spi.tt3", String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0)))
             );
         }
 
@@ -407,20 +411,31 @@ public class RpgStatsScreen extends Screen {
         int y3 = cardStartY + cardStep * 3;
         boolean h3 = isHover(mouseX, mouseY, startX, y3, cardW, cardH);
         drawStatCard(g, startX, y3, cardW, cardH, h3,
-                "🍀 §a§l" + Component.translatable("tenseicraft.stat.luck.name").getString() + ": §f" + luckTotal + " pts",
-                "§8★" + luckPerm + " +Nv" + luckActive + (luckCurios > 0 ? " +" + luckCurios : ""),
-                "§7Prob. Crítico: §e" + String.format(Locale.ROOT, "%.1f", critChance) + "% §8(§c" + String.format(Locale.ROOT, "%.2f", critMult) + "x§8)",
-                "§7Drops Raros: §a+" + (luckTotal * 3) + "% §8| §7Suerte Vanilla: §b" + String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2));
+                Component.translatable("tenseicraft.gui.stats.card_title", "🍀 §a§l", Component.translatable("tenseicraft.stat.luck.name"), luckTotal).getString(),
+                formatStatBadge(luckPerm, luckActive, luckCurios),
+                Component.translatable("tenseicraft.gui.stats.luck.line1", String.format(Locale.ROOT, "%.1f", critChance), String.format(Locale.ROOT, "%.2f", critMult)).getString(),
+                Component.translatable("tenseicraft.gui.stats.luck.line2", luckTotal * 3, String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2)).getString());
         if (h3 && hovered == null) {
             hovered = List.of(
-                    Component.literal("🍀 §a§lSuerte §7(" + luckTotal + " pts | Base = 5)"),
-                    Component.literal("§8Nacimiento: " + luckPerm + " | Nivel: +" + luckActive + (luckCurios > 0 ? " | Accesorios: +" + luckCurios : "")),
-                    Component.literal("§f• Crítico: §e" + String.format(Locale.ROOT, "%.1f", critChance) + "% §8| §fDaño Crítico: §c" + String.format(Locale.ROOT, "%.2f", critMult) + "x"),
-                    Component.literal("§f• Botín y Recompensas: §a+" + (luckTotal * 3) + "% §8| §fLuck Vanilla: §b" + String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2))
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🍀 §a§l", Component.translatable("tenseicraft.stat.luck.name"), luckTotal),
+                    formatBreakdownTooltip(luckPerm, luckActive, luckCurios),
+                    Component.translatable("tenseicraft.gui.stats.luck.tt1", String.format(Locale.ROOT, "%.1f", critChance), String.format(Locale.ROOT, "%.2f", critMult)),
+                    Component.translatable("tenseicraft.gui.stats.luck.tt2", luckTotal * 3, String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2))
             );
         }
 
         return hovered;
+    }
+
+    private String formatStatBadge(int perm, int active, int curios) {
+        String curiosSuffix = curios > 0 ? " +" + curios : "";
+        return Component.translatable("tenseicraft.gui.stats.card_badge_short", perm, active, curiosSuffix).getString();
+    }
+
+    private Component formatBreakdownTooltip(int perm, int active, int curios) {
+        return (curios > 0)
+                ? Component.translatable("tenseicraft.gui.stats.tooltip.breakdown_curios", perm, active, curios)
+                : Component.translatable("tenseicraft.gui.stats.tooltip.breakdown", perm, active);
     }
 
     private void drawStatCard(GuiGraphics g, int x, int y, int w, int h, boolean hover,
@@ -443,9 +458,9 @@ public class RpgStatsScreen extends Screen {
         g.renderOutline(x, y, w, godCardH, 0xFFD4AF37);
 
         if (data == null || !data.hasDivineBlessingUnlocked() || data.getPatronGod() == null) {
-            g.drawString(this.font, "§5✦ Bendición Divina Bloqueada", x + 7, y + 7, 0xFFFFFFFF, true);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.blessing_locked_title"), x + 7, y + 7, 0xFFFFFFFF, true);
             List<FormattedCharSequence> lines = this.font.split(
-                    Component.literal("§7Abate a tu primer enemigo y duerme en una cama para acudir al Espacio Astral. Un Dios Olímpico te otorgará su Bendición Única."),
+                    Component.translatable("tenseicraft.gui.stats.blessing_locked_desc"),
                     w - 14);
             int ly = y + 23;
             for (FormattedCharSequence line : lines) {
@@ -454,29 +469,45 @@ public class RpgStatsScreen extends Screen {
             }
         } else {
             GreekGod god = data.getPatronGod();
+            int affinity = data.getDivineAffinity();
             int tier = GreekGod.getBlessingTier(data.getRank());
             String roman = tier == 1 ? "I" : (tier == 2 ? "II" : "III");
 
             g.drawString(this.font, god.getBadge(), x + 7, y + 6, 0xFFFFFFFF, true);
-            String tierBadge = "§eNivel " + roman;
-            g.drawString(this.font, tierBadge, x + w - 7 - this.font.width(tierBadge), y + 6, 0xFFFFFFFF, false);
+            Component affBadge = Component.translatable("tenseicraft.gui.stats.affinity_label", affinity, PlayerRpgData.MAX_DIVINE_AFFINITY);
+            g.drawString(this.font, affBadge, x + w - 7 - this.font.width(affBadge), y + 6, 0xFFFFFFFF, false);
 
-            g.drawString(this.font, "§6✦ " + god.getBlessingName(), x + 7, y + 18, 0xFFFFDD66, true);
-            g.hLine(x + 6, x + w - 6, y + 29, 0xFF394058);
+            if (data.hasDivineGodBlessingUnlocked()) {
+                g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.blessing_active_header", god.getBlessingNameComponent(), roman), x + 7, y + 18, 0xFFFFDD66, true);
+                g.hLine(x + 6, x + w - 6, y + 29, 0xFF394058);
 
-            int textY = y + 33;
-            for (String detail : god.getBlessingDetails(tier)) {
-                for (FormattedCharSequence line : this.font.split(Component.literal("§f" + detail), w - 14)) {
-                    if (textY > y + godCardH - 18) break;
-                    g.drawString(this.font, line, x + 7, textY, 0xFFD8DEEE, false);
-                    textY += 9;
+                int textY = y + 33;
+                for (Component detail : god.getBlessingDetailsComponents(tier)) {
+                    for (FormattedCharSequence line : this.font.split(Component.literal("§f").append(detail), w - 14)) {
+                        if (textY > y + godCardH - 18) break;
+                        g.drawString(this.font, line, x + 7, textY, 0xFFD8DEEE, false);
+                        textY += 9;
+                    }
+                }
+                g.drawString(this.font, RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.stats.supreme_herald_footer").getString(), w - 14), x + 7, y + godCardH - 12, 0xFF88EE88, false);
+            } else {
+                String t1Status = Component.translatable(data.hasHeraldDoublePoints()
+                        ? "tenseicraft.gui.stats.milestone_100_active"
+                        : "tenseicraft.gui.stats.milestone_100_locked").getString();
+                g.drawString(this.font, RpgUiHelper.clip(this.font, t1Status, w - 14), x + 7, y + 19, 0xFFFFFFFF, false);
+                g.hLine(x + 6, x + w - 6, y + 30, 0xFF394058);
+
+                List<FormattedCharSequence> lines = this.font.split(
+                        Component.translatable("tenseicraft.gui.stats.milestone_200_desc",
+                                god.getBlessingNameComponent(), god.getDisplayNameComponent()),
+                        w - 14);
+                int textY = y + 35;
+                for (FormattedCharSequence line : lines) {
+                    if (textY > y + godCardH - 12) break;
+                    g.drawString(this.font, line, x + 7, textY, 0xFFCCCCCC, false);
+                    textY += 10;
                 }
             }
-
-            String scaleHint = (tier < 3)
-                    ? "§8Escala automáticamente al ascender a Rango D/C (II) y B/A (III)."
-                    : "§a✦ Poder divino en su máximo esplendor (Nivel III).";
-            g.drawString(this.font, RpgUiHelper.clip(this.font, scaleHint, w - 14), x + 7, y + godCardH - 12, 0xFF999999, false);
         }
 
         // Card Inferior: Guardián Espiritual & Energía Vital
@@ -487,25 +518,25 @@ public class RpgStatsScreen extends Screen {
 
         String summonKey = ModKeyMappings.SUMMON_GUARDIAN_KEY.get().getTranslatedKeyMessage().getString();
         if (data == null || !data.hasChosenGuardian()) {
-            g.drawString(this.font, "§d✦ Guardián Espiritual", x + 7, guardY + 7, 0xFFFFFFFF, true);
-            g.drawString(this.font, "§7Se desbloquea al ascender a Rango B en el Plano Astral.", x + 7, guardY + 21, 0xFFAAAAAA, false);
-            g.drawString(this.font, "§8Al invocarlo [" + summonKey + "] reunirá Energía Vital para ti.", x + 7, guardY + 34, 0xFF888888, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.guardian_title"), x + 7, guardY + 7, 0xFFFFFFFF, true);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.guardian_unlock_hint"), x + 7, guardY + 21, 0xFFAAAAAA, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.guardian_summon_locked_hint", summonKey), x + 7, guardY + 34, 0xFF888888, false);
         } else {
             String gId = data.getChosenGuardian();
-            String gName = switch (gId) {
-                case "starry" -> "Starry (Espíritu Celestial)";
-                case "chubby" -> "Chubby (Nubecita del Trueno)";
-                default -> "Brambi (Venado de Brasa)";
+            Component gName = switch (gId) {
+                case "starry" -> Component.translatable("tenseicraft.guardian.starry.full");
+                case "chubby" -> Component.translatable("tenseicraft.guardian.chubby.full");
+                default -> Component.translatable("tenseicraft.guardian.brambi.full");
             };
-            g.drawString(this.font, RpgUiHelper.clip(this.font, "§d✦ Guardián: §f" + gName, w - 14), x + 7, guardY + 6, 0xFFFFFFFF, true);
-            g.drawString(this.font, "§7Invocar: §e[" + summonKey + "] §8(50 PM) | Escala con Nivel RPG", x + 7, guardY + 18, 0xFFCCCCCC, false);
+            g.drawString(this.font, RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.stats.guardian_named", gName).getString(), w - 14), x + 7, guardY + 6, 0xFFFFFFFF, true);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.guardian_controls", summonKey), x + 7, guardY + 18, 0xFFCCCCCC, false);
 
             int vital = data.getGuardianVitalEnergy();
             int maxVital = PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY;
             float pct = Math.min(1.0f, Math.max(0.0f, (float) vital / Math.max(1, maxVital)));
 
-            g.drawString(this.font, "§aEnergía Vital: §e" + vital + "§7/" + maxVital, x + 7, guardY + 31, 0xFFFFFFFF, false);
-            String dropHint = "§7→ Semillas de Vida";
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.vital_energy", vital, maxVital), x + 7, guardY + 31, 0xFFFFFFFF, false);
+            Component dropHint = Component.translatable("tenseicraft.gui.stats.life_seeds_hint");
             g.drawString(this.font, dropHint, x + w - 7 - this.font.width(dropHint), guardY + 31, 0xFF88FF88, false);
 
             int barX = x + 7;
@@ -517,7 +548,7 @@ public class RpgStatsScreen extends Screen {
                 g.fillGradient(barX, barY, barX + fillW, barY + 5, 0xFF55FF88, 0xFFFFD740);
             }
             g.renderOutline(barX, barY, barW, 5, 0xFF3E6648);
-            g.drawString(this.font, "§8Absorbida al derrotar entidades cerca de tu guardián invocado.", barX, guardY + 51, 0xFF888888, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.vital_energy_desc"), barX, guardY + 51, 0xFF888888, false);
         }
     }
 
@@ -544,7 +575,7 @@ public class RpgStatsScreen extends Screen {
                 rowY += 12;
             }
             if (equipped.size() > 3) {
-                g.drawString(this.font, "§7... y " + (equipped.size() - 3) + " más.", x + 7, rowY, 0xFFAAAAAA, false);
+                g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.more_items", equipped.size() - 3), x + 7, rowY, 0xFFAAAAAA, false);
             }
         }
 
@@ -553,7 +584,7 @@ public class RpgStatsScreen extends Screen {
         int skH = 110;
         g.fill(x, skY, x + w, skY + skH, 0x99121626);
         g.renderOutline(x, skY, w, skH, 0xFF394058);
-        g.drawString(this.font, "§b✦ Técnicas y Habilidades Aprendidas", x + 7, skY + 6, 0xFFFFFFFF, true);
+        g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.learned_techs_title"), x + 7, skY + 6, 0xFFFFFFFF, true);
 
         if (data == null) return;
 
@@ -569,21 +600,21 @@ public class RpgStatsScreen extends Screen {
 
         List<String> badges = new ArrayList<>();
         badges.add(data.hasSkill("agility_double_jump")
-                ? "§a⚡ Doble Salto"
-                : "§7🔒 Doble Salto (" + data.getJumpCount() + "/2000)");
+                ? Component.translatable("tenseicraft.gui.stats.badge.double_jump_unlocked").getString()
+                : Component.translatable("tenseicraft.gui.stats.badge.double_jump_locked", data.getJumpCount()).getString());
         badges.add(data.hasSkill("agility_dash")
-                ? "§b💨 Dash [" + dashKey + "] (" + String.format(Locale.ROOT, "%.1f", data.getDashCooldownTicks(player) / 20.0f) + "s)"
-                : "§7🔒 Dash (Aprende c/ Kaelen)");
+                ? Component.translatable("tenseicraft.gui.stats.badge.dash_unlocked", dashKey, String.format(Locale.ROOT, "%.1f", data.getDashCooldownTicks(player) / 20.0f)).getString()
+                : Component.translatable("tenseicraft.gui.stats.badge.dash_locked").getString());
         badges.add(data.hasReceivedSpiritualSword()
-                ? "§5🗡 Espada Espiritual [" + swordKey + "]"
-                : "§7🔒 Espada Espiritual (Alice)");
+                ? Component.translatable("tenseicraft.gui.stats.badge.sword_unlocked", swordKey).getString()
+                : Component.translatable("tenseicraft.gui.stats.badge.sword_locked").getString());
         badges.add(data.hasSkill("magic_affinity")
-                ? "§d✦ Afinidad Espiritual"
-                : "§7🔒 Afinidad Espiritual (Alice)");
-        badges.add("§d✦ Técnicas Esp.: §e" + learnedTechs + "/" + com.pablo.tenseicraft.magic.SpiritualTechnique.values().length);
+                ? Component.translatable("tenseicraft.gui.stats.badge.affinity_unlocked").getString()
+                : Component.translatable("tenseicraft.gui.stats.badge.affinity_locked").getString());
+        badges.add(Component.translatable("tenseicraft.gui.stats.badge.tech_count", learnedTechs, com.pablo.tenseicraft.magic.SpiritualTechnique.values().length).getString());
         badges.add(data.hasDivineBlessingUnlocked()
-                ? "§6✦ Bendición Divina Activa"
-                : "§7🔒 Bendición (Sueña tras cazar)");
+                ? Component.translatable("tenseicraft.gui.stats.badge.blessing_unlocked").getString()
+                : Component.translatable("tenseicraft.gui.stats.badge.blessing_locked").getString());
 
         int colW = (w - 18) / 2;
         int cy = skY + 20;
@@ -597,7 +628,7 @@ public class RpgStatsScreen extends Screen {
         }
 
         g.drawString(this.font, RpgUiHelper.clip(this.font,
-                "§7Cánticos: §e[" + magicKey + "]§7+1/2/3 §8| §7Recordatorio: §e[" + skillsKey + "]", w - 14),
+                Component.translatable("tenseicraft.gui.stats.chants_footer", magicKey, skillsKey).getString(), w - 14),
                 x + 7, skY + skH - 13, 0xFFAAAAAA, false);
     }
 

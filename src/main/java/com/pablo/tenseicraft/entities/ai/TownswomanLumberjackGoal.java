@@ -241,7 +241,7 @@ public class TownswomanLumberjackGoal extends Goal {
 
                 if (askAxeCooldown <= 0) {
                     askAxeCooldown = 160; // Every 8 seconds
-                    owner.sendSystemMessage(Component.literal("§e[" + worker.getName().getString() + "] §c¡No tengo ningún hacha en los cofres ni en mi inventario! Por favor, pon una en el cofre o dámela para poder talar.").withStyle(ChatFormatting.GOLD));
+                    owner.sendSystemMessage(Component.translatable("tenseicraft.worker.need_axe", worker.getName()).withStyle(ChatFormatting.GOLD));
                     worker.level().playSound(null, worker.getX(), worker.getY(), worker.getZ(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
                     if (worker.level() instanceof ServerLevel serverLevel) {
                         serverLevel.sendParticles(ParticleTypes.ANGRY_VILLAGER, worker.getX(), worker.getY() + 1.8, worker.getZ(), 2, 0.2, 0.2, 0.2, 0.0);
@@ -489,7 +489,7 @@ public class TownswomanLumberjackGoal extends Goal {
 
                         if (askFoodCooldown <= 0) {
                             askFoodCooldown = 160; // Every 8 seconds
-                            owner.sendSystemMessage(Component.literal("§e[" + worker.getName().getString() + "] §c¡Tengo hambre y el cofre de comida está vacío! Por favor, abastece el cofre con algo de comer.").withStyle(ChatFormatting.GOLD));
+                            owner.sendSystemMessage(Component.translatable("tenseicraft.worker.need_food", worker.getName()).withStyle(ChatFormatting.GOLD));
                             worker.level().playSound(null, worker.getX(), worker.getY(), worker.getZ(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
                             if (worker.level() instanceof ServerLevel serverLevel) {
                                 serverLevel.sendParticles(ParticleTypes.ANGRY_VILLAGER, worker.getX(), worker.getY() + 1.8, worker.getZ(), 2, 0.2, 0.2, 0.2, 0.0);

@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:hire_adventurer",
     "display":  {
                     "description":  {
-                                        "text":  "Alcanza al menos 50 puntos de afinidad con un compañero mediante combates, charlas y obsequios."
+                                        "translate":  "advancement.tenseicraft.high_affinity.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Lazos de Confianza"
+                                  "translate":  "advancement.tenseicraft.high_affinity.title"
                               },
                     "frame":  "task"
                 },

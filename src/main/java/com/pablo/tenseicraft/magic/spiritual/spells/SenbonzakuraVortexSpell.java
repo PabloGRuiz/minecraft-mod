@@ -94,7 +94,7 @@ public class SenbonzakuraVortexSpell extends AbstractSpell {
                 spirit = data.getTotalStatPoints(player, StatType.SPIRIT);
                 dex = data.getTotalStatPoints(player, StatType.DEXTERITY);
             }
-            player.displayClientMessage(Component.literal("§d✦ « Torbellino de Pétalos: Senbonzakura » ✦"), true);
+            player.displayClientMessage(Component.translatable("tenseicraft.spell.senbonzakura_vortex.cast_msg"), true);
         }
 
         double radius = 8.5 + (spellLevel * 1.0);
@@ -162,8 +162,8 @@ public class SenbonzakuraVortexSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
         float power = (float) getSpellPower(spellLevel, caster);
         return List.of(
-                Component.literal("§d✦ Daño de Torbellino: §f" + String.format("%.1f", power)),
-                Component.literal("§d✦ Radio del Vórtice: §f" + String.format("%.1f", 8.5 + (spellLevel * 1.0)) + " bloques §7(360° Omnidireccional)")
+                Component.translatable("ui.tenseicraft.spell_info.vortex_damage", String.format(java.util.Locale.ROOT, "%.1f", power)),
+                Component.translatable("ui.tenseicraft.spell_info.vortex_radius", String.format(java.util.Locale.ROOT, "%.1f", 8.5 + (spellLevel * 1.0)))
         );
     }
 }

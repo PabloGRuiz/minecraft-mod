@@ -7,7 +7,7 @@
     "parent":  "tenseicraft:high_affinity",
     "display":  {
                     "description":  {
-                                        "text":  "Alcanza afinidad máxima con un compañero y otórgale un nombre para acogerlo en tu linaje familiar."
+                                        "translate":  "advancement.tenseicraft.rename_comrade.desc"
                                     },
                     "show_toast":  true,
                     "icon":  {
@@ -16,7 +16,7 @@
                     "hidden":  false,
                     "announce_to_chat":  true,
                     "title":  {
-                                  "text":  "Hermandad Eterna"
+                                  "translate":  "advancement.tenseicraft.rename_comrade.title"
                               },
                     "frame":  "challenge"
                 },

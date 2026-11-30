@@ -84,7 +84,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
 
     // Boss bar
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
-            Component.literal("§5§l[Jefe] ").append(ThreatLevel.B.getBadge()).append(" §cUndead Adventurer"),
+            Component.translatable("tenseicraft.boss.undead_adventurer.custom_name", ThreatLevel.B.getBadge()),
             BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.NOTCHED_10
     ).setDarkenScreen(true);
@@ -236,7 +236,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
 
         // Always fixed Threat Level B and fixed stats
         this.setData(ModAttachments.MOB_RANK, ThreatLevel.B.ordinal());
-        this.setCustomName(Component.literal("§5§l[Jefe] ").append(ThreatLevel.B.getBadge()).append(" §cUndead Adventurer"));
+        this.setCustomName(Component.translatable("tenseicraft.boss.undead_adventurer.custom_name", ThreatLevel.B.getBadge()));
         this.setCustomNameVisible(true);
 
         var hpAttr = this.getAttribute(Attributes.MAX_HEALTH);
@@ -280,7 +280,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
             for (Player player : serverLevel.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(6.0))) {
                 Vec3 push = player.position().subtract(this.position()).normalize().scale(1.2).add(0, 0.3, 0);
                 player.push(push.x, push.y, push.z);
-                player.sendSystemMessage(Component.literal("§5§l[Undead Adventurer]: §c\"¡El arco fue solo un calentamiento... ahora probad el filo de mi acero!\""));
+                player.sendSystemMessage(Component.translatable("tenseicraft.boss.undead_adventurer.phase2"));
             }
         }
     }
@@ -301,7 +301,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
             serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WITHER_DEATH, SoundSource.HOSTILE, 0.8F, 1.4F);
 
             for (Player player : serverLevel.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(12.0))) {
-                player.sendSystemMessage(Component.literal("§4§l[Undead Adventurer]: §c\"¡Incluso al borde de la muerte, mi guardia es impenetrable! ¡Desgastad mi postura si queréis derribarme!\""));
+                player.sendSystemMessage(Component.translatable("tenseicraft.boss.undead_adventurer.phase3"));
             }
         }
     }
@@ -454,7 +454,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
             serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.7F, 1.8F);
 
             for (Player player : serverLevel.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(16.0))) {
-                player.sendSystemMessage(Component.literal("§7§o[Undead Adventurer devora carne pútrida protegido por un aura impenetrable... ¡Aprovecha el respiro!]"));
+                player.sendSystemMessage(Component.translatable("tenseicraft.boss.undead_adventurer.eating"));
             }
         }
     }
@@ -557,7 +557,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
                         serverLevel.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1.2, this.getZ(), 1, 0, 0, 0, 0);
 
                         for (Player p : serverLevel.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(12.0))) {
-                            p.sendSystemMessage(Component.literal("§e§l[¡GUARDIA ROTA!] §f¡El Undead Adventurer ha quedado aturdido y desprotegido!"));
+                            p.sendSystemMessage(Component.translatable("tenseicraft.boss.undead_adventurer.guard_broken"));
                         }
                     }
                 }
@@ -627,7 +627,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
             if (player instanceof ServerPlayer sp) {
                 com.pablo.tenseicraft.advancements.ModAdvancements.award(sp, com.pablo.tenseicraft.advancements.ModAdvancements.DEFEAT_UNDEAD_ADVENTURER);
             }
-            player.sendSystemMessage(Component.literal("§6§l[¡VICTORIA!] §e¡El Undead Adventurer ha sido derrotado! Las almas de los caídos por fin descansan."));
+            player.sendSystemMessage(Component.translatable("tenseicraft.boss.undead_adventurer.victory"));
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
         }
     }

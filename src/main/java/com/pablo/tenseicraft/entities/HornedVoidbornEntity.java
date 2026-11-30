@@ -127,9 +127,7 @@ public class HornedVoidbornEntity extends Monster {
         ThreatLevel threat = ThreatLevel.B;
         this.setData(ModAttachments.MOB_RANK, threat.getRankIndex());
 
-        MutableComponent name = Component.empty()
-                .append(threat.getBadge())
-                .append(" §5Horned Voidborn");
+        MutableComponent name = Component.translatable("tenseicraft.entity.horned_voidborn.name", threat.getBadge());
         this.setCustomName(name);
         this.setCustomNameVisible(true);
     }

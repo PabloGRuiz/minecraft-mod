@@ -61,7 +61,7 @@ public class SwordSpiritEntity extends Monster implements RpgCombatDuelist {
             SynchedEntityData.defineId(SwordSpiritEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
-            Component.literal("§5§l[Jefe] §dEspíritu de la Espada"),
+            Component.translatable("tenseicraft.boss.sword_spirit.bar_default"),
             BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.NOTCHED_10
     ).setDarkenScreen(true);
@@ -174,7 +174,7 @@ public class SwordSpiritEntity extends Monster implements RpgCombatDuelist {
         this.entityData.set(DATA_STYLE, style.getCustomModelData());
         this.entityData.set(DATA_ELEMENT, element.ordinal());
 
-        this.bossEvent.setName(Component.literal("§5§l[Jefe] §dEspíritu de la Espada de " + this.summonerName));
+        this.bossEvent.setName(Component.translatable("tenseicraft.boss.sword_spirit.bar_named", this.summonerName));
         this.setTarget(summoner);
     }
 
@@ -385,10 +385,10 @@ public class SwordSpiritEntity extends Monster implements RpgCombatDuelist {
                 // 4. Mensajes ceremoniales y fanfarria
                 summoner.sendSystemMessage(Component.empty());
                 summoner.sendSystemMessage(Component.literal("§6§l✦━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━✦"));
-                summoner.sendSystemMessage(Component.literal("§a§l  ¡HAS SUPERADO LA PRUEBA DEL ESPÍRITU DE LA ESPADA!"));
-                summoner.sendSystemMessage(Component.literal("§f  Has demostrado tu valía y tu hoja ha despertado su poder latente."));
-                summoner.sendSystemMessage(Component.literal("§d  ✦ ¡Primera Liberación Desbloqueada! ✦"));
-                summoner.sendSystemMessage(Component.literal("§e  Presiona §6[Z] §epara activarla o desactivarla (+2 a todas tus estadísticas)."));
+                summoner.sendSystemMessage(Component.translatable("tenseicraft.boss.sword_spirit.victory.1"));
+                summoner.sendSystemMessage(Component.translatable("tenseicraft.boss.sword_spirit.victory.2"));
+                summoner.sendSystemMessage(Component.translatable("tenseicraft.boss.sword_spirit.victory.3"));
+                summoner.sendSystemMessage(Component.translatable("tenseicraft.boss.sword_spirit.victory.4"));
                 summoner.sendSystemMessage(Component.literal("§6§l✦━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━✦"));
                 summoner.sendSystemMessage(Component.empty());
 
@@ -485,7 +485,7 @@ public class SwordSpiritEntity extends Monster implements RpgCombatDuelist {
         }
         if (tag.contains("SummonerName")) {
             this.summonerName = tag.getString("SummonerName");
-            this.bossEvent.setName(Component.literal("§5§l[Jefe] §dEspíritu de la Espada de " + this.summonerName));
+            this.bossEvent.setName(Component.translatable("tenseicraft.boss.sword_spirit.bar_named", this.summonerName));
         }
         if (tag.contains("CritChance")) this.critChance = tag.getDouble("CritChance");
         if (tag.contains("CritMultiplier")) this.critMultiplier = tag.getDouble("CritMultiplier");

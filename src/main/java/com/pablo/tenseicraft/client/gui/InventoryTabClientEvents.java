@@ -33,7 +33,7 @@ public class InventoryTabClientEvents {
             })
             .bounds(left + 118, top - 20, 58, 18)
             .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.open_stats_tooltip")
-                    .append(Component.literal("\n§7Tecla: §e[")).append(keyLabel).append(Component.literal("]"))))
+                    .append("\n").append(Component.translatable("tenseicraft.gui.key_hint", keyLabel))))
             .build();
 
             activeRpgTabButton = new WeakReference<>(rpgTabButton);
@@ -52,7 +52,7 @@ public class InventoryTabClientEvents {
             })
             .bounds(bx, by, 58, 18)
             .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.open_stats_tooltip")
-                    .append(Component.literal("\n§7Tecla: §e[")).append(keyLabel).append(Component.literal("]"))))
+                    .append("\n").append(Component.translatable("tenseicraft.gui.key_hint", keyLabel))))
             .build();
 
             activeRpgTabButton = new WeakReference<>(rpgTabButton);

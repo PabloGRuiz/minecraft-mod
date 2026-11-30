@@ -71,6 +71,49 @@ public class ClientEntityEvents {
                 com.pablo.tenseicraft.client.model.EnergyAttackModel::createBodyLayer);
         event.registerLayerDefinition(com.pablo.tenseicraft.client.model.CinnamorollModel.LAYER_LOCATION,
                 com.pablo.tenseicraft.client.model.CinnamorollModel::createBodyLayer);
+        event.registerLayerDefinition(com.pablo.tenseicraft.client.model.GrimoireModel.LAYER_LOCATION,
+                com.pablo.tenseicraft.client.model.GrimoireModel::createBodyLayer);
+        event.registerLayerDefinition(com.pablo.tenseicraft.client.model.MagicKnightMantleModel.LAYER_LOCATION,
+                com.pablo.tenseicraft.client.model.MagicKnightMantleModel::createBodyLayer);
+    }
+
+    private static com.pablo.tenseicraft.client.model.MagicKnightMantleModel mantleArmorModel = null;
+
+    @SubscribeEvent
+    public static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(
+                    net.minecraft.world.entity.LivingEntity livingEntity,
+                    net.minecraft.world.item.ItemStack itemStack,
+                    net.minecraft.world.entity.EquipmentSlot equipmentSlot,
+                    net.minecraft.client.model.HumanoidModel<?> original) {
+                if (equipmentSlot != net.minecraft.world.entity.EquipmentSlot.CHEST) {
+                    return original;
+                }
+                if (mantleArmorModel == null) {
+                    mantleArmorModel = new com.pablo.tenseicraft.client.model.MagicKnightMantleModel(
+                            net.minecraft.client.Minecraft.getInstance().getEntityModels().bakeLayer(
+                                    com.pablo.tenseicraft.client.model.MagicKnightMantleModel.LAYER_LOCATION
+                            )
+                    );
+                }
+                mantleArmorModel.setAllVisible(false);
+                mantleArmorModel.body.visible = true;
+                mantleArmorModel.rightArm.visible = true;
+                mantleArmorModel.leftArm.visible = true;
+                mantleArmorModel.updateBillow(livingEntity);
+                return mantleArmorModel;
+            }
+        }, ModItems.MAGIC_KNIGHT_MANTLE.get());
+    }
+
+    @SubscribeEvent
+    public static void registerParticleProviders(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(
+                com.pablo.tenseicraft.init.ModParticles.ELEMENTAL_ORB.get(),
+                com.pablo.tenseicraft.client.particle.ElementalOrbParticle.Provider::new
+        );
     }
 
     @SubscribeEvent
@@ -122,6 +165,10 @@ public class ClientEntityEvents {
                 com.pablo.tenseicraft.client.renderer.RedfoxRenderer::new);
         event.registerEntityRenderer(ModEntities.MEGU.get(),
                 com.pablo.tenseicraft.client.renderer.MeguNpcRenderer::new);
+        event.registerEntityRenderer(ModEntities.ELDER_WIZARD.get(),
+                com.pablo.tenseicraft.client.renderer.ElderWizardNpcRenderer::new);
+        event.registerEntityRenderer(ModEntities.GRIMOIRE.get(),
+                com.pablo.tenseicraft.client.renderer.GrimoireRenderer::new);
         event.registerEntityRenderer(ModEntities.ENERGY_ATTACK.get(),
                 com.pablo.tenseicraft.client.renderer.EnergyAttackRenderer::new);
         event.registerEntityRenderer(ModEntities.REIMU_BOSS.get(),

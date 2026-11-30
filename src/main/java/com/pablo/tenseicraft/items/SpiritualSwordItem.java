@@ -118,16 +118,20 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
     }
 
     // =========================================================================
-    // 2. AFINIDAD ELEMENTAL (4 Elementos + Partículas + Efecto de Impacto)
+    // 2. AFINIDAD ELEMENTAL (8 Elementos vinculados a las escuelas mágicas de ISB)
     // =========================================================================
     public enum BladeElement {
         NONE("none", ChatFormatting.AQUA, "tenseicraft.spiritual_sword.element.none", "tenseicraft.spiritual_sword.element_desc.none"),
         IGNIS("ignis", ChatFormatting.GOLD, "tenseicraft.spiritual_sword.element.ignis", "tenseicraft.spiritual_sword.element_desc.ignis"),
         FULGUR("fulgur", ChatFormatting.YELLOW, "tenseicraft.spiritual_sword.element.fulgur", "tenseicraft.spiritual_sword.element_desc.fulgur"),
         GLACIES("glacies", ChatFormatting.AQUA, "tenseicraft.spiritual_sword.element.glacies", "tenseicraft.spiritual_sword.element_desc.glacies"),
-        UMBRA("umbra", ChatFormatting.DARK_PURPLE, "tenseicraft.spiritual_sword.element.umbra", "tenseicraft.spiritual_sword.element_desc.umbra");
+        UMBRA("umbra", ChatFormatting.DARK_PURPLE, "tenseicraft.spiritual_sword.element.umbra", "tenseicraft.spiritual_sword.element_desc.umbra"),
+        LUX("lux", ChatFormatting.YELLOW, "tenseicraft.spiritual_sword.element.lux", "tenseicraft.spiritual_sword.element_desc.lux"),
+        NATURA("natura", ChatFormatting.GREEN, "tenseicraft.spiritual_sword.element.natura", "tenseicraft.spiritual_sword.element_desc.natura"),
+        SANGUIS("sanguis", ChatFormatting.DARK_RED, "tenseicraft.spiritual_sword.element.sanguis", "tenseicraft.spiritual_sword.element_desc.sanguis"),
+        ARCANA("arcana", ChatFormatting.LIGHT_PURPLE, "tenseicraft.spiritual_sword.element.arcana", "tenseicraft.spiritual_sword.element_desc.arcana");
 
-        public static final BladeElement[] ACTIVE_ELEMENTS = {IGNIS, FULGUR, GLACIES, UMBRA};
+        public static final BladeElement[] ACTIVE_ELEMENTS = {IGNIS, FULGUR, GLACIES, UMBRA, LUX, NATURA, SANGUIS, ARCANA};
 
         private final String id;
         private final ChatFormatting color;
@@ -156,7 +160,11 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                 case "fuego", "fire" -> IGNIS;
                 case "rayo", "trueno", "lightning" -> FULGUR;
                 case "hielo", "escarcha", "ice" -> GLACIES;
-                case "sombra", "oscuridad", "shadow", "dark" -> UMBRA;
+                case "sombra", "oscuridad", "shadow", "dark", "vacio", "vacío", "ender", "eldritch" -> UMBRA;
+                case "luz", "sagrado", "sagrada", "holy", "light" -> LUX;
+                case "naturaleza", "natural", "nature", "veneno" -> NATURA;
+                case "sangre", "carmesi", "carmesí", "blood" -> SANGUIS;
+                case "evocacion", "evocación", "evocation", "arcano", "arcane" -> ARCANA;
                 case "ninguno", "clear" -> NONE;
                 default -> null;
             };
@@ -500,9 +508,13 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         if (data != null) {
             if (!data.hasRolledSoulBlade()) {
                 // Generación aleatoria al forjar/despertar su espada por primera vez en esta partida
+                // (si el jugador ya recibió un elemento espiritual de su Grimorio en Rango D, se respeta)
                 var random = player.getRandom();
                 BladeStyle rolledStyle = BladeStyle.values()[random.nextInt(BladeStyle.values().length)];
-                BladeElement rolledElement = BladeElement.ACTIVE_ELEMENTS[random.nextInt(BladeElement.ACTIVE_ELEMENTS.length)];
+                BladeElement presetElement = BladeElement.byId(data.getSoulBladeElement());
+                BladeElement rolledElement = (presetElement != null && presetElement != BladeElement.NONE)
+                        ? presetElement
+                        : BladeElement.ACTIVE_ELEMENTS[random.nextInt(BladeElement.ACTIVE_ELEMENTS.length)];
                 BladeRelease rolledRelease = BladeRelease.values()[random.nextInt(BladeRelease.values().length)];
                 BladeResonance rolledResonance = BladeResonance.values()[random.nextInt(BladeResonance.values().length)];
                 int rolledVariant = random.nextInt(2);
@@ -733,8 +745,10 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                     sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5, pos.getY() + 0.9, pos.getZ() + 0.5, 8, 0.2, 0.1, 0.2, 0.05);
                 }
 
-                String variantName = (nextVariant == 0) ? "§bVariante I (Clásica)" : "§6Variante II (Alternativa)";
-                player.displayClientMessage(Component.literal("§5✦ ¡Aspecto de tu Espada Espiritual Reforjado! ➔ " + variantName), true);
+                Component variantName = Component.translatable(nextVariant == 0
+                        ? "tenseicraft.spiritual_sword.variant.classic"
+                        : "tenseicraft.spiritual_sword.variant.alternative");
+                player.displayClientMessage(Component.translatable("tenseicraft.spiritual_sword.variant_reforged", variantName), true);
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -783,24 +797,14 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
     }
 
     private static void spawnElementalWavePoint(ServerLevel level, double x, double y, double z, BladeElement element) {
+        level.sendParticles(com.pablo.tenseicraft.init.ModParticles.elementalOrb(element),
+                x, y, z, 3, 0.22, 0.22, 0.22, 0.02);
         switch (element) {
-            case IGNIS -> {
-                level.sendParticles(ParticleTypes.FLAME, x, y, z, 6, 0.25, 0.25, 0.25, 0.03);
-                level.sendParticles(ParticleTypes.SMOKE, x, y, z, 2, 0.2, 0.2, 0.2, 0.01);
-            }
-            case FULGUR -> {
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 8, 0.3, 0.3, 0.3, 0.08);
-                level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.15, 0.15, 0.15, 0.02);
-            }
-            case GLACIES -> {
-                level.sendParticles(ParticleTypes.SNOWFLAKE, x, y, z, 6, 0.25, 0.25, 0.25, 0.03);
-                level.sendParticles(ParticleTypes.WHITE_ASH, x, y, z, 4, 0.25, 0.25, 0.25, 0.02);
-            }
-            case UMBRA -> {
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 6, 0.25, 0.25, 0.25, 0.03);
-                level.sendParticles(ParticleTypes.SCULK_SOUL, x, y, z, 2, 0.2, 0.2, 0.2, 0.02);
-            }
-            default -> level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y, z, 1, 0, 0, 0, 0);
+            case IGNIS -> level.sendParticles(ParticleTypes.FLAME, x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
+            case FULGUR -> level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 4, 0.25, 0.25, 0.25, 0.06);
+            case GLACIES -> level.sendParticles(ParticleTypes.SNOWFLAKE, x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
+            case UMBRA -> level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
+            default -> {}
         }
     }
 
@@ -832,6 +836,29 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                     attacker.heal(Math.min(4.0f, hitDamage * 0.12f));
                 }
             }
+            case LUX -> {
+                target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, true));
+                DamageSource source = (attacker != null) ? attacker.damageSources().magic() : level.damageSources().magic();
+                target.hurt(source, Math.max(1.5f, hitDamage * 0.15f));
+                if (attacker != null && attacker.getHealth() < attacker.getMaxHealth()) {
+                    attacker.heal(0.5f);
+                }
+            }
+            case NATURA -> {
+                target.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0, false, true));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, true));
+            }
+            case SANGUIS -> {
+                target.addEffect(new MobEffectInstance(MobEffects.WITHER, 45, 0, false, true));
+                if (attacker != null && attacker.getHealth() < attacker.getMaxHealth()) {
+                    attacker.heal(Math.min(3.0f, hitDamage * 0.15f));
+                }
+            }
+            case ARCANA -> {
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0, false, true));
+                DamageSource source = (attacker != null) ? attacker.damageSources().magic() : level.damageSources().magic();
+                target.hurt(source, Math.max(1.5f, hitDamage * 0.15f));
+            }
             default -> {}
         }
     }
@@ -842,7 +869,7 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         boolean firstRelease = isFirstRelease(stack);
 
         if (isSenbonzakura(stack)) {
-            return Component.literal("✦ Senbonzakura ✦").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
+            return Component.translatable("item.tenseicraft.spiritual_sword.senbonzakura_name").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
         }
 
         if (stack.has(DataComponents.CUSTOM_NAME)) {
@@ -1070,7 +1097,7 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                             sp,
                             new io.redspace.ironsspellbooks.network.EquipmentChangedPacket()
                     );
-                    sp.displayClientMessage(Component.literal("§7Has enfundado la Espada Espiritual. La liberación se disipó."), true);
+                    sp.displayClientMessage(Component.translatable("tenseicraft.spiritual_sword.sheathed"), true);
                 }
             }
             return;
@@ -1136,7 +1163,7 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                         );
 
                         serverPlayer.displayClientMessage(
-                                Component.literal("§c✦ Tu energía espiritual se ha agotado. La Primera Liberación se disipa..."),
+                                Component.translatable("tenseicraft.spiritual_sword.mana_depleted"),
                                 true
                         );
                         serverLevel.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
@@ -1218,6 +1245,25 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                             serverPlayer.heal(0.75f);
                         }
                     }
+                    case LUX -> {
+                        nearby.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, true));
+                        if (nearby.hurt(serverPlayer.damageSources().magic(), 2.0f)) {
+                            serverPlayer.heal(0.5f);
+                        }
+                    }
+                    case NATURA -> {
+                        nearby.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0, false, true));
+                    }
+                    case SANGUIS -> {
+                        nearby.addEffect(new MobEffectInstance(MobEffects.WITHER, 40, 0, false, true));
+                        if (nearby.hurt(serverPlayer.damageSources().magic(), 1.5f)) {
+                            serverPlayer.heal(0.8f);
+                        }
+                    }
+                    case ARCANA -> {
+                        nearby.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, true));
+                        nearby.hurt(serverPlayer.damageSources().magic(), 2.0f);
+                    }
                     default -> {}
                 }
             }
@@ -1243,9 +1289,9 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
 
                     if (newAffinity == 100 && !isFirstReleaseUnlocked(stack)) {
                         serverPlayer.sendSystemMessage(Component.empty());
-                        serverPlayer.sendSystemMessage(Component.literal("§d✦ §l[ESPADA ESPIRITUAL] §f¡Tu hoja emana una inmensa concentración de energía espiritual!"));
-                        serverPlayer.sendSystemMessage(Component.literal("§eHas alcanzado el 100% de Afinidad. El poder elemental se ha manifestado por completo."));
-                        serverPlayer.sendSystemMessage(Component.literal("§bConsulta con Alice para descubrir el camino hacia la Primera Liberación."));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.affinity_100.line1"));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.affinity_100.line2"));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.affinity_100.line3"));
                         serverPlayer.sendSystemMessage(Component.empty());
 
                         serverLevel.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
@@ -1256,8 +1302,8 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                                 serverPlayer.getX(), serverPlayer.getY() + 1.0, serverPlayer.getZ(), 40, 0.4, 0.6, 0.4, 0.15);
                     } else if (newAffinity == 150) {
                         serverPlayer.sendSystemMessage(Component.empty());
-                        serverPlayer.sendSystemMessage(Component.literal("§6✦ §l[ESPADA ESPIRITUAL] §f¡Has alcanzado §e150 de Afinidad §fcon tu arma!"));
-                        serverPlayer.sendSystemMessage(Component.literal("§e¡Se ha desbloqueado la §6Segunda Técnica Suprema §een tu hoja liberada!"));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.affinity_150.line1"));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.affinity_150.line2"));
                         serverPlayer.sendSystemMessage(Component.empty());
 
                         serverLevel.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
@@ -1268,8 +1314,8 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                                 serverPlayer.getX(), serverPlayer.getY() + 1.0, serverPlayer.getZ(), 45, 0.4, 0.6, 0.4, 0.15);
                     } else if (newAffinity == 200) {
                         serverPlayer.sendSystemMessage(Component.empty());
-                        serverPlayer.sendSystemMessage(Component.literal("§d✦ §l[ESPADA ESPIRITUAL] §6¡Has dominado por completo tu Primera Liberación!"));
-                        serverPlayer.sendSystemMessage(Component.literal("§eAfinidad Máxima (200/200) alcanzada. El drenaje espiritual ahora es mínimo (0.8 MP/s)."));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.affinity_200.line1"));
+                        serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.affinity_200.line2"));
                         serverPlayer.sendSystemMessage(Component.empty());
 
                         com.pablo.tenseicraft.advancements.ModAdvancements.award(serverPlayer, com.pablo.tenseicraft.advancements.ModAdvancements.MASTER_SWORD);
@@ -1367,32 +1413,8 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         double by = wielder.getY() + wielder.getEyeHeight() - 0.35 + look.y * 0.45;
         double bz = wielder.getZ() + look.z * 0.65 + right.z * 0.38;
 
-        switch (element) {
-            case IGNIS -> {
-                level.sendParticles(ParticleTypes.FLAME, bx, by, bz, 2, 0.12, 0.18, 0.12, 0.01);
-                if (wielder.getRandom().nextFloat() < 0.35f) {
-                    level.sendParticles(ParticleTypes.SMOKE, bx, by + 0.1, bz, 1, 0.08, 0.1, 0.08, 0.01);
-                }
-            }
-            case FULGUR -> {
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, bx, by, bz, 3, 0.16, 0.22, 0.16, 0.04);
-                if (wielder.getRandom().nextFloat() < 0.3f) {
-                    level.sendParticles(ParticleTypes.END_ROD, bx, by, bz, 1, 0.08, 0.12, 0.08, 0.01);
-                }
-            }
-            case GLACIES -> {
-                level.sendParticles(ParticleTypes.SNOWFLAKE, bx, by, bz, 2, 0.15, 0.2, 0.15, 0.01);
-                level.sendParticles(ParticleTypes.WHITE_ASH, bx, by, bz, 2, 0.18, 0.2, 0.18, 0.01);
-            }
-            case UMBRA -> {
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, bx, by, bz, 2, 0.12, 0.18, 0.12, 0.01);
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, bx, by, bz, 3, 0.15, 0.2, 0.15, 0.02);
-                if (wielder.getRandom().nextFloat() < 0.35f) {
-                    level.sendParticles(ParticleTypes.SCULK_SOUL, bx, by, bz, 1, 0.1, 0.15, 0.1, 0.01);
-                }
-            }
-            default -> {}
-        }
+        level.sendParticles(com.pablo.tenseicraft.init.ModParticles.elementalOrb(element),
+                bx, by, bz, 2, 0.14, 0.18, 0.14, 0.015);
     }
 
     public static void spawnElementalSlashArc(ServerLevel level, LivingEntity wielder, BladeElement element) {
@@ -1408,6 +1430,7 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         double centerY = wielder.getY() + wielder.getEyeHeight() - 0.2 + look.y * 1.1;
         double centerZ = wielder.getZ() + look.z * 1.45;
 
+        var orb = com.pablo.tenseicraft.init.ModParticles.elementalOrb(element);
         for (int i = -3; i <= 3; i++) {
             double offset = i * 0.32;
             double curveBack = -Math.abs(i) * 0.08;
@@ -1415,30 +1438,7 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
             double py = centerY - i * 0.06;
             double pz = centerZ + right.z * offset + look.z * curveBack;
 
-            switch (element) {
-                case IGNIS -> {
-                    level.sendParticles(ParticleTypes.FLAME, px, py, pz, 3, 0.06, 0.06, 0.06, 0.02);
-                    if (i == 0) {
-                        level.sendParticles(ParticleTypes.LAVA, px, py, pz, 2, 0.1, 0.1, 0.1, 0.0);
-                    }
-                }
-                case FULGUR -> {
-                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, px, py, pz, 4, 0.08, 0.08, 0.08, 0.08);
-                    level.sendParticles(ParticleTypes.WAX_OFF, px, py, pz, 1, 0.05, 0.05, 0.05, 0.02);
-                }
-                case GLACIES -> {
-                    level.sendParticles(ParticleTypes.SNOWFLAKE, px, py, pz, 3, 0.06, 0.06, 0.06, 0.02);
-                    level.sendParticles(ParticleTypes.CLOUD, px, py, pz, 1, 0.04, 0.04, 0.04, 0.01);
-                }
-                case UMBRA -> {
-                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, px, py, pz, 3, 0.06, 0.06, 0.06, 0.02);
-                    level.sendParticles(ParticleTypes.SQUID_INK, px, py, pz, 1, 0.04, 0.04, 0.04, 0.01);
-                    if (i % 2 == 0) {
-                        level.sendParticles(ParticleTypes.SCULK_SOUL, px, py, pz, 1, 0.05, 0.05, 0.05, 0.02);
-                    }
-                }
-                default -> {}
-            }
+            level.sendParticles(orb, px, py, pz, 2, 0.06, 0.06, 0.06, 0.025);
         }
     }
 
@@ -1447,31 +1447,30 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         double ty = target.getY() + target.getBbHeight() * 0.55;
         double tz = target.getZ();
 
+        level.sendParticles(com.pablo.tenseicraft.init.ModParticles.elementalOrb(element),
+                tx, ty, tz, 18, 0.38, 0.45, 0.38, 0.08);
+
         switch (element) {
             case IGNIS -> {
-                level.sendParticles(ParticleTypes.FLAME, tx, ty, tz, 22, 0.35, 0.45, 0.35, 0.07);
-                level.sendParticles(ParticleTypes.LAVA, tx, ty, tz, 6, 0.25, 0.3, 0.25, 0.0);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, tx, ty, tz, 8, 0.3, 0.4, 0.3, 0.03);
+                level.sendParticles(ParticleTypes.FLAME, tx, ty, tz, 10, 0.3, 0.4, 0.3, 0.06);
                 level.playSound(null, target.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7F, 1.2F);
             }
             case FULGUR -> {
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, tx, ty, tz, 30, 0.4, 0.55, 0.4, 0.15);
-                level.sendParticles(ParticleTypes.END_ROD, tx, ty, tz, 10, 0.3, 0.4, 0.3, 0.08);
-                level.sendParticles(ParticleTypes.WAX_OFF, tx, ty, tz, 12, 0.35, 0.45, 0.35, 0.1);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, tx, ty, tz, 16, 0.35, 0.45, 0.35, 0.12);
                 level.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.35F, 1.8F);
             }
             case GLACIES -> {
-                level.sendParticles(ParticleTypes.SNOWFLAKE, tx, ty, tz, 25, 0.4, 0.5, 0.4, 0.06);
-                level.sendParticles(ParticleTypes.WHITE_ASH, tx, ty, tz, 18, 0.4, 0.5, 0.4, 0.05);
-                level.sendParticles(ParticleTypes.ITEM_SNOWBALL, tx, ty, tz, 12, 0.3, 0.4, 0.3, 0.08);
+                level.sendParticles(ParticleTypes.SNOWFLAKE, tx, ty, tz, 12, 0.35, 0.45, 0.35, 0.05);
                 level.playSound(null, target.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
             }
             case UMBRA -> {
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, tx, ty, tz, 22, 0.35, 0.45, 0.35, 0.06);
-                level.sendParticles(ParticleTypes.SCULK_SOUL, tx, ty, tz, 12, 0.35, 0.45, 0.35, 0.05);
-                level.sendParticles(ParticleTypes.SQUID_INK, tx, ty, tz, 10, 0.3, 0.4, 0.3, 0.04);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, tx, ty, tz, 10, 0.3, 0.4, 0.3, 0.05);
                 level.playSound(null, target.blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.PLAYERS, 0.6F, 1.4F);
             }
+            case LUX -> level.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.5F);
+            case NATURA -> level.playSound(null, target.blockPosition(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.PLAYERS, 0.9F, 1.2F);
+            case SANGUIS -> level.playSound(null, target.blockPosition(), SoundEvents.SCULK_BLOCK_BREAK, SoundSource.PLAYERS, 0.7F, 0.85F);
+            case ARCANA -> level.playSound(null, target.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.4F);
             default -> {}
         }
     }
@@ -1493,30 +1492,30 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         tooltipComponents.add(Component.empty());
 
         if (isSenbonzakura(stack)) {
-            tooltipComponents.add(Component.literal("§d✦ Zanpakuto: Senbonzakura (Byakuya Kuchiki) ✦").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
-            tooltipComponents.add(Component.literal("§7« Dispersa... Senbonzakura »").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
-            tooltipComponents.add(Component.literal("§f• Hoja Desintegrada: §dTodos los ataques y habilidades son en Área.").withStyle(ChatFormatting.WHITE));
-            tooltipComponents.add(Component.literal("§f• Elemento: §bNeutro §7(Reiryoku puro sin elemento)").withStyle(ChatFormatting.GRAY));
-            tooltipComponents.add(Component.literal("§f• Pétalos Cortantes: §dLos tajos normales dañan en área a enemigos cercanos.").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.senbonzakura.title").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.senbonzakura.chant").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.senbonzakura.passive1").withStyle(ChatFormatting.WHITE));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.senbonzakura.passive2").withStyle(ChatFormatting.GRAY));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.senbonzakura.passive3").withStyle(ChatFormatting.LIGHT_PURPLE));
             tooltipComponents.add(Component.empty());
         }
 
         if (!soulBound) {
-            tooltipComponents.add(Component.literal("§7[Espada Espiritual Base - Sin Vincular]").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-            tooltipComponents.add(Component.literal("§e1. Grábale un nombre en un yunque.").withStyle(ChatFormatting.YELLOW));
-            tooltipComponents.add(Component.literal("§d2. Canaliza magia con al menos 200 de Maná.").withStyle(ChatFormatting.LIGHT_PURPLE));
-            tooltipComponents.add(Component.literal("§7El vínculo maestro-arma forjará su esencia espiritual.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.step1").withStyle(ChatFormatting.YELLOW));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.step2").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             tooltipComponents.add(Component.empty());
-            tooltipComponents.add(Component.literal("§7Durabilidad: §bIrrompible §8(Indestructible)").withStyle(ChatFormatting.GRAY));
-            tooltipComponents.add(Component.literal("§8(Inmune a encantamientos de mesa y libros)").withStyle(ChatFormatting.DARK_GRAY));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.durability_unbreakable").withStyle(ChatFormatting.GRAY));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.enchant_immune_full").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
 
-        tooltipComponents.add(Component.literal("§5✦ Vínculo Maestro-Arma Forjado ✦").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
+        tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.bound.title").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
         if (!ownerName.isEmpty()) {
-            tooltipComponents.add(Component.literal("§7Portador de Alma: §d" + ownerName));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.bound.owner", ownerName));
         }
-        tooltipComponents.add(Component.literal("§7Durabilidad: §bIrrompible §8(Indestructible)").withStyle(ChatFormatting.GRAY));
+        tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.durability_unbreakable").withStyle(ChatFormatting.GRAY));
 
         int affinity = getAffinity(stack);
         int maxAffinity = getMaxAffinity(stack);
@@ -1526,44 +1525,44 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
 
         int filledBlocks = Math.min(10, Math.max(0, (affinity * 10) / maxAffinity));
         String bar = "§a" + "■".repeat(filledBlocks) + "§8" + "■".repeat(10 - filledBlocks);
-        String affTag = (affinity >= 200) ? " §6[Dominada]" : "";
-        tooltipComponents.add(Component.literal("§6Afinidad Espiritual: §e" + affinity + "/" + maxAffinity + affTag + " §8[" + bar + "§8]"));
+        Component affTag = (affinity >= 200) ? Component.translatable("tenseicraft.spiritual_sword.affinity_mastered") : Component.empty();
+        tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.affinity_line", affinity, maxAffinity, affTag, bar));
 
         if (denseSoulBlade && firstRelease) {
-            tooltipComponents.add(Component.literal("§f✦ Forma Liberada Constante §8(Sin bono +50%, sin Saturación ni drenaje de maná)"));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.dense_released"));
         } else if (!trialPassed) {
             if (affinity < 100) {
-                tooltipComponents.add(Component.literal("§7(Requiere 100 de afinidad para despertar sus efectos elementales)").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.affinity_req_100").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             } else {
-                tooltipComponents.add(Component.literal("§b✦ Afinidad Despierta: Habla con Alice para desafiar al Espíritu de tu Espada.").withStyle(ChatFormatting.AQUA));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.affinity_trial_ready").withStyle(ChatFormatting.AQUA));
             }
         } else {
             float progress = Math.min(1.0f, Math.max(0.0f, (affinity - 100) / 100.0f));
             float activationCost = 80.0f - (progress * 55.0f);
             float drainRate = 8.0f - (progress * 6.5f);
             if (firstRelease) {
-                tooltipComponents.add(Component.literal("§a✦ Primera Liberación: §a[ACTIVA]"));
-                tooltipComponents.add(Component.literal("§6• Poder General: §e+50% a Daño y Atributos RPG").withStyle(ChatFormatting.GOLD));
-                tooltipComponents.add(Component.literal("§7• Drenaje Espiritual: §c-" + String.format(java.util.Locale.ROOT, "%.1f", drainRate) + " MP/s §8(Sin regeneración)").withStyle(ChatFormatting.GRAY));
-                tooltipComponents.add(Component.literal("§7• Saturación Continua: §6Activa §8(Regenera vida continuamente)").withStyle(ChatFormatting.GRAY));
-                tooltipComponents.add(Component.literal("§7• Hechizos Espirituales: §bCoste 0 MP §8(Solo cooldown)").withStyle(ChatFormatting.GRAY));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.active"));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.power_bonus").withStyle(ChatFormatting.GOLD));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.drain_active", String.format(java.util.Locale.ROOT, "%.1f", drainRate)).withStyle(ChatFormatting.GRAY));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.saturation").withStyle(ChatFormatting.GRAY));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.free_spells").withStyle(ChatFormatting.GRAY));
             } else {
-                tooltipComponents.add(Component.literal("§a✦ Primera Liberación: §7[INACTIVA] §8([Z] para activar)"));
-                tooltipComponents.add(Component.literal("§7• Coste de Activación: §e" + (int) Math.ceil(activationCost) + " MP §8(Mín. 25 MP en 200/200)").withStyle(ChatFormatting.DARK_GRAY));
-                tooltipComponents.add(Component.literal("§7• Drenaje proyectado: §e" + String.format(java.util.Locale.ROOT, "%.1f", drainRate) + " MP/s §8(Mín. 1.5 MP/s en 200/200)").withStyle(ChatFormatting.DARK_GRAY));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.inactive"));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.activation_cost", (int) Math.ceil(activationCost)).withStyle(ChatFormatting.DARK_GRAY));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.projected_drain", String.format(java.util.Locale.ROOT, "%.1f", drainRate)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 
         if (!firstRelease) {
             tooltipComponents.add(Component.empty());
-            tooltipComponents.add(Component.literal("§c[Primera Liberación Inactiva]").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.inactive_header").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
             if (!trialPassed) {
-                tooltipComponents.add(Component.literal("§8Supera la prueba del Espíritu de tu Espada para despertarla.").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.trial_hint").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             } else {
-                tooltipComponents.add(Component.literal("§8Presiona [Z] para desatar su forma liberada y activar sus hechizos en el HUD.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.release.press_z_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             }
             tooltipComponents.add(Component.empty());
-            tooltipComponents.add(Component.literal("§8(Inmune a encantamientos)").withStyle(ChatFormatting.DARK_GRAY));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.enchant_immune").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
 
@@ -1581,8 +1580,10 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         tooltipComponents.add(Component.translatable(style.getDescriptionKey()).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
 
         int variant = getBladeVariant(stack);
-        String variantStr = (variant == 1) ? "§6Variante II (Alternativa)" : "§bVariante I (Clásica)";
-        tooltipComponents.add(Component.literal("§7• Aspecto de Hoja: ").append(Component.literal(variantStr)));
+        Component variantComp = Component.translatable(variant == 1
+                ? "tenseicraft.spiritual_sword.variant.alternative"
+                : "tenseicraft.spiritual_sword.variant.classic");
+        tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.variant_label", variantComp));
 
         // 2. Elemento Espiritual
         tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.element_label")
@@ -1600,82 +1601,74 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
 
         // 4. Técnicas de la Hoja Liberada (ISB HUD)
         if (isSenbonzakura(stack)) {
-            tooltipComponents.add(Component.literal("§d✦ Técnica Shikai I: ")
-                    .append(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SENBONZAKURA_CHIRE.get().getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD))
-                    .append(Component.literal(" §7[HUD ISB Ranura 1]")));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.shikai_1",
+                    com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SENBONZAKURA_CHIRE.get().getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)));
 
-            tooltipComponents.add(Component.literal("§d✦ Técnica Shikai II: ")
-                    .append(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SENBONZAKURA_VORTEX.get().getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD))
-                    .append(Component.literal(" §7[HUD ISB Ranura 2]")));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.shikai_2",
+                    com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SENBONZAKURA_VORTEX.get().getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)));
 
             if (affinity >= 200) {
                 io.redspace.ironsspellbooks.api.spells.AbstractSpell tertSpell = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_BEAM.get();
-                tooltipComponents.add(Component.literal("§b✦ Técnica Definitiva: ")
-                        .append(tertSpell.getDisplayName(null).copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
-                        .append(Component.literal(" §7[HUD ISB Ranura 3]")));
-                tooltipComponents.add(Component.literal("   §3↳ §o(Haz continuo destructivo. ¡Desencadena Choques de Poderes!)"));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.ultimate",
+                        tertSpell.getDisplayName(null).copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.ultimate_desc"));
 
                 if (denseSoulBlade) {
-                    tooltipComponents.add(Component.literal("§f✦ Camino Primordial: §7Resonancia bloqueada §8(Usa Furia Primordial [Z])"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.primordial_blocked"));
                 } else {
                     io.redspace.ironsspellbooks.api.spells.AbstractSpell quatSpell = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_RESONANCE.get();
-                    tooltipComponents.add(Component.literal("§5✦ Forma Suprema Universal: ")
-                            .append(quatSpell.getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD))
-                            .append(Component.literal(" §7[HUD ISB Ranura 4]")));
-                    tooltipComponents.add(Component.literal("   §d↳ §o(Resonancia Espiritual: x2 a todas las stats durante 30s. Aura exaltada)"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.supreme",
+                            quatSpell.getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.supreme_desc"));
                 }
             } else {
-                tooltipComponents.add(Component.literal("§8✦ Técnica Definitiva: §7(Bloqueada - Requiere 200 de Afinidad)"));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.ultimate_locked"));
                 if (denseSoulBlade) {
-                    tooltipComponents.add(Component.literal("§f✦ Camino Primordial: §7Resonancia bloqueada §8(Usa Furia Primordial [Z])"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.primordial_blocked"));
                 } else {
-                    tooltipComponents.add(Component.literal("§8✦ Forma Suprema: §7(Bloqueada - Requiere 200 de Afinidad)"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.supreme_locked"));
                 }
             }
         } else {
             io.redspace.ironsspellbooks.api.spells.AbstractSpell primarySpell = getPrimaryAwakenedSpell(release);
-            tooltipComponents.add(Component.literal("§d✦ Técnica Principal: ")
-                    .append(primarySpell.getDisplayName(null).copy().withStyle(release.getColor(), ChatFormatting.BOLD))
-                    .append(Component.literal(" §7[HUD ISB Ranura 1]")));
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.primary",
+                    primarySpell.getDisplayName(null).copy().withStyle(release.getColor(), ChatFormatting.BOLD)));
 
             if (affinity >= 150) {
                 io.redspace.ironsspellbooks.api.spells.AbstractSpell secSpell = getSecondaryAwakenedSpell(release);
-                tooltipComponents.add(Component.literal("§6✦ Segunda Técnica Suprema: ")
-                        .append(secSpell.getDisplayName(null).copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
-                        .append(Component.literal(" §7[HUD ISB Ranura 2]")));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.secondary",
+                        secSpell.getDisplayName(null).copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
             } else {
-                tooltipComponents.add(Component.literal("§8✦ Segunda Técnica Suprema: §7(Bloqueada - Requiere 150 de Afinidad)"));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.secondary_locked"));
             }
 
             if (affinity >= 200) {
                 io.redspace.ironsspellbooks.api.spells.AbstractSpell tertSpell = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_BEAM.get();
-                tooltipComponents.add(Component.literal("§b✦ Técnica Definitiva: ")
-                        .append(tertSpell.getDisplayName(null).copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
-                        .append(Component.literal(" §7[HUD ISB Ranura 3]")));
-                tooltipComponents.add(Component.literal("   §3↳ §o(Haz continuo destructivo. ¡Desencadena Choques de Poderes!)"));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.ultimate",
+                        tertSpell.getDisplayName(null).copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.ultimate_desc"));
 
                 if (denseSoulBlade) {
-                    tooltipComponents.add(Component.literal("§f✦ Camino Primordial: §7Resonancia bloqueada §8(Usa Furia Primordial [Z])"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.primordial_blocked"));
                 } else {
                     io.redspace.ironsspellbooks.api.spells.AbstractSpell quatSpell = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_RESONANCE.get();
-                    tooltipComponents.add(Component.literal("§5✦ Forma Suprema Universal: ")
-                            .append(quatSpell.getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD))
-                            .append(Component.literal(" §7[HUD ISB Ranura 4]")));
-                    tooltipComponents.add(Component.literal("   §d↳ §o(Resonancia Espiritual: x2 a todas las stats durante 30s. Aura exaltada)"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.supreme",
+                            quatSpell.getDisplayName(null).copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.supreme_desc"));
                 }
             } else {
-                tooltipComponents.add(Component.literal("§8✦ Técnica Definitiva: §7(Bloqueada - Requiere 200 de Afinidad)"));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.ultimate_locked"));
                 if (denseSoulBlade) {
-                    tooltipComponents.add(Component.literal("§f✦ Camino Primordial: §7Resonancia bloqueada §8(Usa Furia Primordial [Z])"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.primordial_blocked"));
                 } else {
-                    tooltipComponents.add(Component.literal("§8✦ Forma Suprema: §7(Bloqueada - Requiere 200 de Afinidad)"));
+                    tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.tech.supreme_locked"));
                 }
             }
         }
 
         tooltipComponents.add(Component.empty());
-        tooltipComponents.add(Component.literal("§8(Shift + Clic Derecho en Yunque/Mesa de Herrería para alternar aspecto)").withStyle(ChatFormatting.DARK_GRAY));
-        tooltipComponents.add(Component.literal("§e[Tecla Z] Desatar / Enfundar Primera Liberación").withStyle(ChatFormatting.YELLOW));
-        tooltipComponents.add(Component.literal("§8(Inmune a encantamientos)").withStyle(ChatFormatting.DARK_GRAY));
+        tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.reforge_hint").withStyle(ChatFormatting.DARK_GRAY));
+        tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.toggle_release_hint").withStyle(ChatFormatting.YELLOW));
+        tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.enchant_immune").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

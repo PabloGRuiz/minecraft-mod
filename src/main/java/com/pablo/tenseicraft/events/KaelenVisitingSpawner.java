@@ -113,7 +113,7 @@ public class KaelenVisitingSpawner {
         kaelen.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
                 level.getRandom().nextFloat() * 360f, 0.0f);
         kaelen.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos), MobSpawnType.EVENT, null);
-        kaelen.setCustomName(Component.literal("§a[Maestra del Dash] §fKaelen"));
+        kaelen.setCustomName(Component.translatable("tenseicraft.spawner.kaelen.custom_name"));
         kaelen.setCustomNameVisible(true);
         kaelen.setDespawnDelay(VISIT_DURATION_TICKS);
         level.addFreshEntity(kaelen);
@@ -132,9 +132,9 @@ public class KaelenVisitingSpawner {
 
         // 6. Mensaje en chat al jugador
         player.sendSystemMessage(Component.empty());
-        player.sendSystemMessage(Component.literal("§a[✦] §bUna brisa tempestuosa anuncia la llegada de Kaelen cerca de tu base...")
+        player.sendSystemMessage(Component.translatable("tenseicraft.spawner.kaelen.arrival")
                 .withStyle(ChatFormatting.ITALIC));
-        player.sendSystemMessage(Component.literal(" §7«Búscala si deseas aprender el secreto del Dash o batirte en duelo con ella.»")
+        player.sendSystemMessage(Component.translatable("tenseicraft.spawner.kaelen.hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
         player.sendSystemMessage(Component.empty());
 

@@ -24,7 +24,7 @@ public class PartyScreen extends Screen {
     private EditBox inviteInput;
 
     public PartyScreen() {
-        super(Component.literal("Grupo de Aventura"));
+        super(Component.translatable("tenseicraft.gui.party.title"));
     }
 
     @Override
@@ -40,55 +40,55 @@ public class PartyScreen extends Screen {
         boolean isLeader = ClientPartyData.isLeader();
 
         if (!inParty) {
-            this.addRenderableWidget(Button.builder(Component.literal("§6⚔ Crear Grupo de Aventura"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.party.create_btn"), b -> {
                 ModNetworking.sendPartyAction(PartyActionPayload.ACTION_CREATE, "");
                 this.onClose();
             }).bounds(leftPos + 60, topPos + 86, 220, 22)
-            .tooltip(Tooltip.create(Component.literal("§6Funda un nuevo equipo de expedición (máx 4 miembros) y asume el rol de líder.")))
+            .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.party.create_tooltip")))
             .build());
 
-            this.addRenderableWidget(Button.builder(Component.literal("§a✔ Aceptar Invitación"), b -> {
+            this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.party.accept_btn"), b -> {
                 ModNetworking.sendPartyAction(PartyActionPayload.ACTION_ACCEPT, "");
                 this.onClose();
             }).bounds(leftPos + 60, topPos + 120, 220, 22)
-            .tooltip(Tooltip.create(Component.literal("§aÚnete al grupo de un aventurero que te haya invitado recientemente.")))
+            .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.party.accept_tooltip")))
             .build());
         } else {
             if (isLeader) {
-                this.inviteInput = new EditBox(this.font, leftPos + 14, topPos + 166, 212, 18, Component.literal("Jugador"));
+                this.inviteInput = new EditBox(this.font, leftPos + 14, topPos + 166, 212, 18, Component.translatable("tenseicraft.gui.party.player_input_label"));
                 this.inviteInput.setMaxLength(16);
-                this.inviteInput.setHint(Component.literal("§8Nombre del jugador..."));
+                this.inviteInput.setHint(Component.translatable("tenseicraft.gui.party.player_input_hint"));
                 this.addRenderableWidget(this.inviteInput);
 
-                this.addRenderableWidget(Button.builder(Component.literal("§b+ Invitar"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.party.invite_btn"), b -> {
                     String name = inviteInput.getValue().trim();
                     if (!name.isEmpty()) {
                         ModNetworking.sendPartyAction(PartyActionPayload.ACTION_INVITE, name);
                         inviteInput.setValue("");
                     }
                 }).bounds(leftPos + 232, topPos + 165, 94, 20)
-                .tooltip(Tooltip.create(Component.literal("§bInvita a un jugador en línea a tu grupo (máx 4 aventureros).")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.party.invite_tooltip")))
                 .build());
 
-                this.addRenderableWidget(Button.builder(Component.literal("§cDisolver Grupo"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.party.disband_btn"), b -> {
                     ModNetworking.sendPartyAction(PartyActionPayload.ACTION_DISBAND, "");
                     this.onClose();
                 }).bounds(leftPos + 14, topPos + 196, 150, 20)
-                .tooltip(Tooltip.create(Component.literal("§cDisuelve todo el grupo de aventura.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.party.disband_tooltip")))
                 .build());
 
-                this.addRenderableWidget(Button.builder(Component.literal("§eAbandonar"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.party.leave_short_btn"), b -> {
                     ModNetworking.sendPartyAction(PartyActionPayload.ACTION_LEAVE, "");
                     this.onClose();
                 }).bounds(leftPos + 176, topPos + 196, 150, 20)
-                .tooltip(Tooltip.create(Component.literal("§eSal del grupo actual.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.party.leave_tooltip")))
                 .build());
             } else {
-                this.addRenderableWidget(Button.builder(Component.literal("§eAbandonar Grupo"), b -> {
+                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.party.leave_btn"), b -> {
                     ModNetworking.sendPartyAction(PartyActionPayload.ACTION_LEAVE, "");
                     this.onClose();
                 }).bounds(leftPos + 85, topPos + 196, 170, 20)
-                .tooltip(Tooltip.create(Component.literal("§eSal del grupo actual.")))
+                .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.party.leave_tooltip")))
                 .build());
             }
         }
@@ -116,15 +116,15 @@ public class PartyScreen extends Screen {
         boolean inParty = ClientPartyData.isInParty();
 
         if (!inParty) {
-            guiGraphics.drawCenteredString(this.font, "§6✦ GRUPO DE AVENTURA ✦", leftPos + GUI_WIDTH / 2, topPos + 42, 0xFFFFAA00);
-            guiGraphics.drawCenteredString(this.font, "§7No formas parte de ningún grupo actualmente.", leftPos + GUI_WIDTH / 2, topPos + 58, 0xFFBBBBBB);
+            guiGraphics.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.party.empty_header"), leftPos + GUI_WIDTH / 2, topPos + 42, 0xFFFFAA00);
+            guiGraphics.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.party.empty_sub"), leftPos + GUI_WIDTH / 2, topPos + 58, 0xFFBBBBBB);
         } else {
             List<PartyMemberInfo> members = ClientPartyData.getMembers();
-            String leaderTitle = "§eLíder: §6" + ClientPartyData.getLeaderName() + " §7(" + members.size() + "/4)";
+            String leaderTitle = Component.translatable("tenseicraft.gui.party.leader_header", ClientPartyData.getLeaderName(), members.size()).getString();
             guiGraphics.drawString(this.font, RpgUiHelper.clip(this.font, leaderTitle, 170), leftPos + 14, topPos + 31, 0xFFFFAA00, true);
 
             var pRank = ClientPartyData.getPartyRank();
-            String rankHeader = "§7Grupo: " + pRank.getBadge().getString();
+            String rankHeader = Component.translatable("tenseicraft.gui.party.rank_header", pRank.getBadge()).getString();
             rankHeader = RpgUiHelper.clip(this.font, rankHeader, 145);
             guiGraphics.drawString(this.font, rankHeader, leftPos + GUI_WIDTH - 14 - this.font.width(rankHeader), topPos + 31, 0xFFFFFFFF, true);
 
@@ -138,7 +138,7 @@ public class PartyScreen extends Screen {
                 guiGraphics.fill(leftPos + 14, listY, leftPos + 14 + boxW, listY + rowH, 0xCC0E111C);
                 guiGraphics.renderOutline(leftPos + 14, listY, boxW, rowH, 0xFF3D435C);
 
-                String nameStr = (m.isNpc() ? "§b[NPC] " : "§f") + m.name();
+                String nameStr = (m.isNpc() ? Component.translatable("tenseicraft.gui.party.npc_tag").getString() : "§f") + m.name();
                 guiGraphics.drawString(this.font, RpgUiHelper.clip(this.font, nameStr, 130), leftPos + 19, listY + 5, 0xFFFFFFFF, true);
 
                 int barX = leftPos + 156;
