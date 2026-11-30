@@ -292,4 +292,28 @@ public class ModItems {
     // Manto de Caballero Mágico (estilo Toros Negros)
     public static final DeferredItem<Item> MAGIC_KNIGHT_MANTLE = ITEMS.register("magic_knight_mantle",
             MagicKnightMantleItem::new);
+
+    public static final DeferredItem<Item> COURT_MAGE_SPAWN_EGG = ITEMS.register("court_mage_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.COURT_MAGE,
+                    0x1E3A8A,
+                    0x60A5FA,
+                    new Item.Properties()));
+
+    public static final DeferredItem<Item> SPIRITUAL_REAPER_SPAWN_EGG = ITEMS.register("spiritual_reaper_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.SPIRITUAL_REAPER,
+                    0x2D1B4E,
+                    0xA855F7,
+                    new Item.Properties()));
+
+    public static final DeferredItem<Item> OUTLAW_SPAWN_EGG = ITEMS.register("outlaw_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.OUTLAW,
+                    0x1C1917,
+                    0xDC2626,
+                    new Item.Properties()));
+
+    // Tenc: Moneda oficial azul de TenseiCraft
+    public static final DeferredItem<Item> TENC = ITEMS.register("tenc", TencItem::new);
 }

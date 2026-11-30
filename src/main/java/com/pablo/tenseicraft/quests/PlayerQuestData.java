@@ -19,6 +19,7 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
     private final Map<String, Integer> activeQuests = new LinkedHashMap<>();
     private final Set<String> claimedQuests = new HashSet<>();
     private long lastDailyDay = -1;
+    private String pinnedQuestId = "";
 
     public PlayerQuestData() {
     }
@@ -32,8 +33,23 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
             // Remover misiones diarias expiradas de días anteriores
             this.activeQuests.keySet().removeIf(id -> id.startsWith("daily_"));
             this.claimedQuests.removeIf(id -> id.startsWith("daily_"));
+            if (this.pinnedQuestId.startsWith("daily_")) {
+                this.pinnedQuestId = "";
+            }
         }
         this.lastDailyDay = currentDay;
+    }
+
+    public String getPinnedQuestId() {
+        return pinnedQuestId;
+    }
+
+    public void setPinnedQuestId(String questId) {
+        this.pinnedQuestId = (questId == null) ? "" : questId;
+    }
+
+    public boolean isPinned(String questId) {
+        return questId != null && !questId.isEmpty() && questId.equals(this.pinnedQuestId);
     }
 
     public Map<String, Integer> getActiveQuests() {
@@ -59,6 +75,7 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
     public void resetAllQuests() {
         this.activeQuests.clear();
         this.claimedQuests.clear();
+        this.pinnedQuestId = "";
     }
 
     public boolean acceptQuest(String questId) {
@@ -74,6 +91,13 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
         }
         activeQuests.put(questId, 0);
         return true;
+    }
+
+    public boolean failQuest(String questId) {
+        if (questId != null && questId.equals(this.pinnedQuestId)) {
+            this.pinnedQuestId = "";
+        }
+        return this.activeQuests.remove(questId) != null;
     }
 
     public boolean addProgress(String questId, int amount) {
@@ -151,6 +175,9 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
 
         // Move to claimed (las misiones repetibles quedan disponibles nuevamente tras entregar)
         activeQuests.remove(questId);
+        if (questId.equals(this.pinnedQuestId)) {
+            this.pinnedQuestId = "";
+        }
         if (!quest.repeatable()) {
             claimedQuests.add(questId);
         }
@@ -247,6 +274,9 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
         }
 
         activeQuests.remove(questId);
+        if (questId.equals(this.pinnedQuestId)) {
+            this.pinnedQuestId = "";
+        }
         claimedQuests.add(questId);
 
         com.pablo.tenseicraft.data.PlayerRpgData rpgData = player
@@ -290,12 +320,14 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
         this.claimedQuests.clear();
         this.claimedQuests.addAll(other.claimedQuests);
         this.lastDailyDay = other.lastDailyDay;
+        this.pinnedQuestId = other.pinnedQuestId;
     }
 
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
         tag.putLong("LastDailyDay", lastDailyDay);
+        tag.putString("PinnedQuestId", pinnedQuestId);
 
         ListTag activeList = new ListTag();
         for (Map.Entry<String, Integer> entry : activeQuests.entrySet()) {
@@ -319,6 +351,7 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
         activeQuests.clear();
         claimedQuests.clear();
+        this.pinnedQuestId = tag.contains("PinnedQuestId", Tag.TAG_STRING) ? tag.getString("PinnedQuestId") : "";
 
         if (tag.contains("LastDailyDay", Tag.TAG_LONG)) {
             this.lastDailyDay = tag.getLong("LastDailyDay");

@@ -448,7 +448,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
     private static int countEmeralds(Player player) {
         int total = 0;
         for (ItemStack stack : player.getInventory().items) {
-            if (!stack.isEmpty() && stack.is(Items.EMERALD)) {
+            if (!stack.isEmpty() && stack.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
                 total += stack.getCount();
             }
         }
@@ -459,7 +459,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
         if (player.isCreative()) return;
         int remaining = amount;
         for (ItemStack stack : player.getInventory().items) {
-            if (!stack.isEmpty() && stack.is(Items.EMERALD)) {
+            if (!stack.isEmpty() && stack.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
                 int take = Math.min(remaining, stack.getCount());
                 stack.shrink(take);
                 remaining -= take;
@@ -1175,7 +1175,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 ItemStack held = player.getMainHandItem();
                 if (held.isEmpty()) {
                     dialogue = "tenseicraft.dialogue.redfox.gift_empty";
-                } else if (held.is(Items.SWEET_BERRIES) || held.is(Items.GLOW_BERRIES) || held.is(Items.SALMON) || held.is(Items.COOKED_SALMON) || held.is(Items.EMERALD)) {
+                } else if (held.is(Items.SWEET_BERRIES) || held.is(Items.GLOW_BERRIES) || held.is(Items.SALMON) || held.is(Items.COOKED_SALMON) || held.is(Items.EMERALD) || held.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
                     held.shrink(1);
                     redfox.addAffinity(player, 5);
                     dialogue = "tenseicraft.dialogue.redfox.gift_liked";
@@ -1253,6 +1253,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 boolean standardMat = !held.isEmpty() && (
                         held.is(Items.DIAMOND)
                         || held.is(Items.EMERALD)
+                        || held.is(com.pablo.tenseicraft.items.ModItems.TENC.get())
                         || held.is(Items.IRON_INGOT)
                         || held.is(Items.GOLD_INGOT)
                         || held.is(Items.AMETHYST_SHARD)
@@ -1370,7 +1371,8 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
             case ACTION_GIFT -> {
                 ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
                 boolean treasure = !held.isEmpty() && (
-                        held.is(Items.EMERALD)
+                        held.is(com.pablo.tenseicraft.items.ModItems.TENC.get())
+                        || held.is(Items.EMERALD)
                         || held.is(Items.GOLD_INGOT)
                         || held.is(Items.GOLD_NUGGET)
                         || held.is(Items.DIAMOND)
@@ -1501,6 +1503,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                         || held.is(Items.AMETHYST_SHARD)
                         || held.is(Items.LAPIS_LAZULI)
                         || held.is(Items.EMERALD)
+                        || held.is(com.pablo.tenseicraft.items.ModItems.TENC.get())
                 );
                 if (liked) {
                     if (!player.isCreative()) {

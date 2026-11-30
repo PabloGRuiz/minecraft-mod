@@ -785,7 +785,7 @@ public class WindMasterBossEntity extends Monster implements RangedAttackMob, Rp
 
         // 3. Drop loot if empowered rematch
         if (isEmpowered) {
-            this.spawnAtLocation(new ItemStack(Items.EMERALD, 8));
+            this.spawnAtLocation(new ItemStack(com.pablo.tenseicraft.items.ModItems.TENC.get(), 8));
             this.spawnAtLocation(new ItemStack(Items.DIAMOND, 2));
             this.spawnAtLocation(new ItemStack(Items.GOLDEN_APPLE, 3));
         }

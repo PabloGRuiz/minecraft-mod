@@ -5,11 +5,13 @@ import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
 import com.pablo.tenseicraft.entities.AdventurerNpcEntity;
 import com.pablo.tenseicraft.entities.AliceNpcEntity;
+import com.pablo.tenseicraft.entities.CourtMageEntity;
 import com.pablo.tenseicraft.entities.ElderWizardNpcEntity;
 import com.pablo.tenseicraft.entities.GuildMasterNpcEntity;
 import com.pablo.tenseicraft.entities.MeguNpcEntity;
 import com.pablo.tenseicraft.entities.ModEntities;
 import com.pablo.tenseicraft.entities.RedfoxEntity;
+import com.pablo.tenseicraft.entities.SpiritualReaperEntity;
 import com.pablo.tenseicraft.entities.TownswomanNpcEntity;
 import com.pablo.tenseicraft.network.ModNetworking;
 import net.minecraft.core.BlockPos;
@@ -397,7 +399,8 @@ public class CapitalCityManager {
 
         int existingVillagers = overworld.getEntitiesOfClass(Villager.class, cityBounds).size();
         int existingYoung = overworld.getEntitiesOfClass(TownswomanNpcEntity.class, cityBounds).size();
-        int existingAdvs = overworld.getEntitiesOfClass(AdventurerNpcEntity.class, cityBounds).size();
+        int existingAdvs = (int) overworld.getEntitiesOfClass(AdventurerNpcEntity.class, cityBounds)
+                .stream().filter(a -> !a.isGateGuard()).count();
 
         RandomSource rand = overworld.getRandom();
         while (batchCount < maxSpawnsThisPulse) {
@@ -463,6 +466,108 @@ public class CapitalCityManager {
             break;
         }
 
+        // 7. Guardianes de las 4 Puertas de la Ciudad (2 aventureros veteranos apostados por puerta)
+        spawned += ensureGateGuardians(overworld, centerX, baseY, centerZ, rand, forceLoadLandmarks);
+
+        // 8. Patrulleros de distrito: Magos de la Corte (Distrito Arcano) y Segadores Espirituales (Distrito de las Sombras)
+        spawned += ensureDistrictPatrollers(overworld, centerX, baseY, centerZ, cityBounds, rand, isInitialCapital, forceLoadLandmarks);
+
+        return spawned;
+    }
+
+    private static int ensureGateGuardians(ServerLevel overworld, int centerX, int baseY, int centerZ,
+                                           RandomSource rand, boolean forceLoad) {
+        int spawned = 0;
+        int gateDist = CapitalCityPieces.CITY_HALF_EXTENT + 2;
+        String[] gateKeys = {"south", "north", "east", "west"};
+        int[][] gateCenters = {
+                {centerX, centerZ + gateDist, 0},       // south: offsets along X
+                {centerX, centerZ - gateDist, 0},       // north: offsets along X
+                {centerX + gateDist, centerZ, 1},       // east:  offsets along Z
+                {centerX - gateDist, centerZ, 1}        // west:  offsets along Z
+        };
+        float[] gateYaws = {0.0F, 180.0F, 90.0F, -90.0F};
+
+        for (int g = 0; g < gateKeys.length; g++) {
+            int gx = gateCenters[g][0];
+            int gz = gateCenters[g][1];
+            boolean offsetAlongZ = gateCenters[g][2] == 1;
+            if (!forceLoad && !overworld.isPositionEntityTicking(new BlockPos(gx, baseY, gz))) {
+                continue;
+            }
+            AABB gateBox = new AABB(gx - 12, baseY - 12, gz - 12, gx + 12, baseY + 18, gz + 12);
+            int existingGuards = (int) overworld.getEntitiesOfClass(AdventurerNpcEntity.class, gateBox)
+                    .stream().filter(AdventurerNpcEntity::isGateGuard).count();
+            int[] sideOffsets = {-3, 3};
+            for (int sideIdx = 0; sideIdx < sideOffsets.length && existingGuards < 2; sideIdx++) {
+                int px = gx + (offsetAlongZ ? 0 : sideOffsets[sideIdx]);
+                int pz = gz + (offsetAlongZ ? sideOffsets[sideIdx] : 0);
+                if (forceLoad) {
+                    overworld.getChunk(px >> 4, pz >> 4);
+                } else if (!overworld.hasChunk(px >> 4, pz >> 4)) {
+                    continue;
+                }
+                BlockPos safePost = findSafeAvenueSpot(overworld, px, baseY, pz, forceLoad);
+                if (safePost == null) continue;
+                AdventurerNpcEntity guard = ModEntities.ADVENTURER_NPC.get().create(overworld);
+                if (guard != null) {
+                    guard.moveTo(safePost.getX() + 0.5D, safePost.getY(), safePost.getZ() + 0.5D, gateYaws[g], 0.0F);
+                    guard.finalizeSpawn(overworld, overworld.getCurrentDifficultyAt(safePost), MobSpawnType.EVENT, null);
+                    guard.configureAsGateGuard(safePost, gateKeys[g],
+                            rand.nextBoolean() ? com.pablo.tenseicraft.data.AdventurerRank.B : com.pablo.tenseicraft.data.AdventurerRank.C);
+                    overworld.addFreshEntity(guard);
+                    existingGuards++;
+                    spawned++;
+                }
+            }
+        }
+        return spawned;
+    }
+
+    private static int ensureDistrictPatrollers(ServerLevel overworld, int centerX, int baseY, int centerZ,
+                                                AABB cityBounds, RandomSource rand,
+                                                boolean isInitialCapital, boolean forceLoad) {
+        int spawned = 0;
+        int targetMages = isInitialCapital ? 4 : 2;
+        int targetReapers = isInitialCapital ? 4 : 2;
+
+        int existingMages = overworld.getEntitiesOfClass(CourtMageEntity.class, cityBounds).size();
+        int existingReapers = overworld.getEntitiesOfClass(SpiritualReaperEntity.class, cityBounds).size();
+
+        int maxPerPulse = forceLoad ? 4 : 2;
+        int count = 0;
+
+        while (existingMages < targetMages && count < maxPerPulse) {
+            int tx = (centerX - 40) + rand.nextIntBetweenInclusive(-20, 20);
+            int tz = (centerZ - 40) + rand.nextIntBetweenInclusive(-20, 20);
+            if (!forceLoad && !overworld.isPositionEntityTicking(new BlockPos(tx, baseY, tz))) {
+                break;
+            }
+            CourtMageEntity mage = spawnOnAvenue(overworld, ModEntities.COURT_MAGE.get(), tx, baseY, tz, forceLoad);
+            if (mage != null) {
+                existingMages++;
+                spawned++;
+                count++;
+            } else {
+                break;
+            }
+        }
+
+        while (existingReapers < targetReapers && count < maxPerPulse) {
+            int tx = (centerX - 40) + rand.nextIntBetweenInclusive(-20, 20);
+            int tz = (centerZ + 40) + rand.nextIntBetweenInclusive(-20, 20);
+            if (!forceLoad && !overworld.isPositionEntityTicking(new BlockPos(tx, baseY, tz))) {
+                break;
+            }
+            SpiritualReaperEntity reaper = spawnOnAvenue(overworld, ModEntities.SPIRITUAL_REAPER.get(), tx, baseY, tz, forceLoad);
+            if (reaper != null) {
+                existingReapers++;
+                spawned++;
+                count++;
+            } else {
+                break;
+            }
+        }
         return spawned;
     }
 

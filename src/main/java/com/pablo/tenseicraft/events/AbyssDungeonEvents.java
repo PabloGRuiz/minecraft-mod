@@ -164,7 +164,7 @@ public class AbyssDungeonEvents {
             // Zone 3: Diamonds, Emeralds
             if (random.nextFloat() < (0.25f + luckBonus)) {
                 bonusDrop = random.nextFloat() < 0.65f ? new ItemStack(Items.DIAMOND, 1 + random.nextInt(2))
-                        : new ItemStack(Items.EMERALD, 1 + random.nextInt(2));
+                        : new ItemStack(com.pablo.tenseicraft.items.ModItems.TENC.get(), 1 + random.nextInt(2));
             }
         } else if (distance < 1800) {
             // Zone 4: Ancient Debris, Netherite Scrap, Diamond Blocks

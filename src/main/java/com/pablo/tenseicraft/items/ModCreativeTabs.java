@@ -19,6 +19,7 @@ public class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.EXPERIENCE_AMULET.get()))
                     .title(Component.translatable("itemGroup.tenseicraft.rpg_tab"))
                     .displayItems((parameters, output) -> {
+                        output.accept(ModItems.TENC.get());
                         output.accept(ModItems.EXPERIENCE_AMULET.get());
                         output.accept(ModItems.ANCIENT_RING.get());
                         output.accept(ModItems.WARRIOR_RING.get());
@@ -66,6 +67,9 @@ public class ModCreativeTabs {
                         output.accept(ModItems.PRISMATIC_HEALING_POTION.get());
                         output.accept(ModItems.MEGU_SPAWN_EGG.get());
                         output.accept(ModItems.ELDER_WIZARD_SPAWN_EGG.get());
+                        output.accept(ModItems.COURT_MAGE_SPAWN_EGG.get());
+                        output.accept(ModItems.SPIRITUAL_REAPER_SPAWN_EGG.get());
+                        output.accept(ModItems.OUTLAW_SPAWN_EGG.get());
                         output.accept(ModItems.MAGIC_KNIGHT_MANTLE.get());
                         output.accept(com.pablo.tenseicraft.init.ModBlocks.MAGIC_ANVIL.get());
                     })

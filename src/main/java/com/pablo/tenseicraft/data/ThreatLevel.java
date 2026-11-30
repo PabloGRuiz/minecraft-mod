@@ -161,6 +161,9 @@ public enum ThreatLevel {
         if (entity instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity) {
             return CALAMITY;
         }
+        if (entity instanceof com.pablo.tenseicraft.entities.OutlawEntity outlaw) {
+            return outlaw.isHazardTier() ? HAZARD : A;
+        }
 
         // Specific Voidborn variants (Rank B, Rank A, or HAZARD Executor)
         if (entity instanceof com.pablo.tenseicraft.entities.VoidbornEntity voidborn) {

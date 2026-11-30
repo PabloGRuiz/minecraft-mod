@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -37,6 +38,10 @@ public class GrimoireEntity extends Entity {
     }
 
     public GrimoireEntity(Level level, Player owner, SpiritualSwordItem.BladeElement element) {
+        this(level, (LivingEntity) owner, element);
+    }
+
+    public GrimoireEntity(Level level, LivingEntity owner, SpiritualSwordItem.BladeElement element) {
         this(ModEntities.GRIMOIRE.get(), level);
         this.setOwnerUUID(owner.getUUID());
         this.setElementId(element != null ? element.getId() : "");
@@ -66,9 +71,9 @@ public class GrimoireEntity extends Entity {
         this.entityData.set(DATA_ELEMENT_ID, elementId != null ? elementId : "");
     }
 
-    private double[] computeTargetAnchor(Player owner) {
+    private double[] computeTargetAnchor(LivingEntity owner) {
         double yawRad = Math.toRadians(owner.getYRot());
-        // Lado derecho-trasero del jugador (como los grimorios flotantes en combate de Black Clover)
+        // Lado derecho-trasero del portador (como los grimorios flotantes en combate de Black Clover)
         double rightX = -Math.cos(yawRad);
         double rightZ = -Math.sin(yawRad);
         double backX = Math.sin(yawRad);
@@ -93,35 +98,58 @@ public class GrimoireEntity extends Entity {
             return;
         }
 
-        Player owner = serverLevel.getPlayerByUUID(ownerUuid);
-        if (!(owner instanceof ServerPlayer serverPlayer) || !serverPlayer.isAlive() || serverPlayer.isSpectator()) {
-            this.discard();
+        Entity owner = serverLevel.getEntity(ownerUuid);
+        if (owner instanceof ServerPlayer serverPlayer) {
+            if (!serverPlayer.isAlive() || serverPlayer.isSpectator()) {
+                this.discard();
+                return;
+            }
+            PlayerRpgData data = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data == null || !data.hasCourtGrimoire() || !data.isGrimoireSummoned()) {
+                this.discard();
+                return;
+            }
+            double[] target = computeTargetAnchor(serverPlayer);
+            double nx = Mth.lerp(0.35, this.getX(), target[0]);
+            double ny = Mth.lerp(0.35, this.getY(), target[1]);
+            double nz = Mth.lerp(0.35, this.getZ(), target[2]);
+            float nextYaw = Mth.rotLerp(0.25F, this.getYRot(), serverPlayer.getYRot());
+            this.setPos(nx, ny, nz);
+            this.setYRot(nextYaw);
+            this.yRotO = this.getYRot();
+
+            SpiritualSwordItem.BladeElement resolved = GrimoireElementHelper.resolvePlayerElement(serverPlayer, data);
+            if (!resolved.getId().equals(getElementId())) {
+                setElementId(resolved.getId());
+            }
+            if (this.tickCount % 8 == 0) {
+                GrimoireElementHelper.spawnElementParticles(serverLevel, nx, ny + 0.12, nz, resolved);
+            }
             return;
         }
 
-        PlayerRpgData data = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
-        if (data == null || !data.hasCourtGrimoire() || !data.isGrimoireSummoned()) {
-            this.discard();
+        if (owner instanceof LivingEntity living && living.isAlive()
+                && owner instanceof GrimoireBearer bearer && bearer.isGrimoireFloatingActive()) {
+            double[] target = computeTargetAnchor(living);
+            double nx = Mth.lerp(0.35, this.getX(), target[0]);
+            double ny = Mth.lerp(0.35, this.getY(), target[1]);
+            double nz = Mth.lerp(0.35, this.getZ(), target[2]);
+            float nextYaw = Mth.rotLerp(0.25F, this.getYRot(), living.getYRot());
+            this.setPos(nx, ny, nz);
+            this.setYRot(nextYaw);
+            this.yRotO = this.getYRot();
+
+            SpiritualSwordItem.BladeElement resolved = bearer.getGrimoireElement();
+            if (resolved != null && !resolved.getId().equals(getElementId())) {
+                setElementId(resolved.getId());
+            }
+            if (this.tickCount % 8 == 0 && resolved != null) {
+                GrimoireElementHelper.spawnElementParticles(serverLevel, nx, ny + 0.12, nz, resolved);
+            }
             return;
         }
 
-        double[] target = computeTargetAnchor(serverPlayer);
-        double nx = Mth.lerp(0.35, this.getX(), target[0]);
-        double ny = Mth.lerp(0.35, this.getY(), target[1]);
-        double nz = Mth.lerp(0.35, this.getZ(), target[2]);
-        float nextYaw = Mth.rotLerp(0.25F, this.getYRot(), serverPlayer.getYRot());
-        this.setPos(nx, ny, nz);
-        this.setYRot(nextYaw);
-        this.yRotO = this.getYRot();
-
-        SpiritualSwordItem.BladeElement resolved = GrimoireElementHelper.resolvePlayerElement(serverPlayer, data);
-        if (!resolved.getId().equals(getElementId())) {
-            setElementId(resolved.getId());
-        }
-
-        if (this.tickCount % 6 == 0) {
-            GrimoireElementHelper.spawnElementParticles(serverLevel, nx, ny + 0.25, nz, resolved);
-        }
+        this.discard();
     }
 
     @Override

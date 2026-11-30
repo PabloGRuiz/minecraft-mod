@@ -181,6 +181,15 @@ public class ClientEntityEvents {
                 com.pablo.tenseicraft.client.renderer.CinnamorollRenderer::new);
         event.registerEntityRenderer(ModEntities.VOIDBORN_LEECH.get(),
                 com.pablo.tenseicraft.client.renderer.VoidbornLeechRenderer::new);
+        event.registerEntityRenderer(ModEntities.COURT_MAGE.get(),
+                ctx -> new com.pablo.tenseicraft.client.renderer.RecycledHumanoidRenderer<>(
+                        ctx, com.pablo.tenseicraft.entities.CourtMageEntity::getSkinVariant));
+        event.registerEntityRenderer(ModEntities.SPIRITUAL_REAPER.get(),
+                ctx -> new com.pablo.tenseicraft.client.renderer.RecycledHumanoidRenderer<>(
+                        ctx, com.pablo.tenseicraft.entities.SpiritualReaperEntity::getSkinVariant));
+        event.registerEntityRenderer(ModEntities.OUTLAW.get(),
+                ctx -> new com.pablo.tenseicraft.client.renderer.RecycledHumanoidRenderer<>(
+                        ctx, com.pablo.tenseicraft.entities.OutlawEntity::getSkinVariant));
         event.registerEntityRenderer(ModEntities.HOLLOW_ROCK.get(),
                 (ctx) -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 2.2f, false));
         event.registerEntityRenderer(ModEntities.SPIRITUAL_BEAM.get(),

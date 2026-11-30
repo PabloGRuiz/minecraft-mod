@@ -9,5 +9,6 @@ public enum QuestType {
     PATROL_VILLAGE,
     MAIN_MILESTONE,
     KILL_ABYSS_VOIDBORN,
-    KILL_ISB_BOSS
+    KILL_ISB_BOSS,
+    DELIVER_LETTER
 }

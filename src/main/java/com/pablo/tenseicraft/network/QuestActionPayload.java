@@ -15,6 +15,7 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
 
     public static final int ACTION_ACCEPT = 0;
     public static final int ACTION_CLAIM = 1;
+    public static final int ACTION_TOGGLE_PIN = 2;
 
     public static final Type<QuestActionPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "quest_action"));
@@ -42,6 +43,21 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
                 }
 
                 String qId = payload.questId();
+                if (payload.actionType() == ACTION_TOGGLE_PIN) {
+                    if (qId != null && qId.equals(data.getPinnedQuestId())) {
+                        data.setPinnedQuestId("");
+                    } else if (qId != null) {
+                        com.pablo.tenseicraft.data.PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                        boolean active = data.isQuestActive(qId)
+                                || ("alice_spiritual_trial".equals(qId) && rpgData != null && rpgData.isAliceQuestActive());
+                        if (active) {
+                            data.setPinnedQuestId(qId);
+                        }
+                    }
+                    ModNetworking.syncQuestsToPlayer(player);
+                    return;
+                }
+
                 boolean isAliceQuest = "alice_spiritual_trial".equals(qId) || "alice_cultist_hunt".equals(qId);
                 if (isAliceQuest) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
@@ -118,7 +134,11 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
 
                         // Asegura que los contratos diarios de hoy estén registrados en el servidor antes de aceptar
                         com.pablo.tenseicraft.quests.DailyQuestManager.getDailyQuests(player.serverLevel(), rpgData.getRank());
-                        data.acceptQuest(qId);
+                        if (targetQuest != null && targetQuest.type() == com.pablo.tenseicraft.quests.QuestType.DELIVER_LETTER) {
+                            com.pablo.tenseicraft.quests.LetterDeliveryManager.startLetterQuest(player, targetQuest, data);
+                        } else {
+                            data.acceptQuest(qId);
+                        }
                     }
                 } else if (payload.actionType() == ACTION_CLAIM) {
                     if (!isMainQuest) {

@@ -52,25 +52,25 @@ public record BuySpiritualSkillPayload(String skillId) implements CustomPacketPa
                 return;
             }
 
-            int emeraldCost = tech.getEmeraldCost();
-            int emeraldsCount = 0;
+            int tencCost = tech.getEmeraldCost();
+            int tencCount = 0;
             for (ItemStack item : player.getInventory().items) {
-                if (item.is(Items.EMERALD)) {
-                    emeraldsCount += item.getCount();
+                if (item.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
+                    tencCount += item.getCount();
                 }
             }
 
-            if (emeraldsCount < emeraldCost) {
-                player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.not_enough_emeralds", emeraldCost, emeraldsCount));
+            if (tencCount < tencCost) {
+                player.sendSystemMessage(Component.translatable("tenseicraft.spiritual.shop.not_enough_emeralds", tencCost, tencCount));
                 player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 1.0f);
                 return;
             }
 
-            // Deduct emeralds
-            int toRemove = emeraldCost;
+            // Deduct Tenc currency
+            int toRemove = tencCost;
             for (ItemStack item : player.getInventory().items) {
-                if (item.is(Items.EMERALD)) {
+                if (item.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
                     int take = Math.min(toRemove, item.getCount());
                     item.shrink(take);
                     toRemove -= take;

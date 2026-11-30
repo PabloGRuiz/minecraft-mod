@@ -38,6 +38,15 @@ public enum MobRankJadeProvider implements IEntityComponentProvider {
             }
         } else if (living instanceof com.pablo.tenseicraft.entities.AdventurerNpcEntity adventurer) {
             tooltip.add(Component.translatable("tenseicraft.jade.guild_rank", adventurer.getRank().getBadge()));
+            if (adventurer.isGateGuard()) {
+                tooltip.add(Component.translatable("tenseicraft.jade.gate_guard"));
+            }
+        } else if (living instanceof com.pablo.tenseicraft.entities.CourtMageEntity mage) {
+            tooltip.add(Component.translatable("tenseicraft.jade.court_mage",
+                    Component.translatable(mage.getGrimoireElement().getTranslationKey())));
+        } else if (living instanceof com.pablo.tenseicraft.entities.SpiritualReaperEntity reaper) {
+            tooltip.add(Component.translatable("tenseicraft.jade.spiritual_reaper",
+                    Component.translatable(reaper.getSwordElement().getTranslationKey())));
         } else if (living instanceof com.pablo.tenseicraft.entities.GuildMasterNpcEntity) {
             tooltip.add(Component.translatable("tenseicraft.jade.guild_master"));
         } else if (living instanceof com.pablo.tenseicraft.entities.MeguNpcEntity) {

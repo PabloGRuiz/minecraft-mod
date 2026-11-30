@@ -529,7 +529,7 @@ public class CultistBossEntity extends Monster implements RpgCombatDuelist {
         // Alpha Finale Drops: Awakened Sword, Escape Scrolls, Emeralds, Diamonds
         this.spawnAtLocation(new ItemStack(ModItems.CULTIST_SPIRITUAL_SWORD.get(), 1));
         this.spawnAtLocation(new ItemStack(ModItems.ESCAPE_SCROLL.get(), 3));
-        this.spawnAtLocation(new ItemStack(Items.EMERALD, 16 + level.getRandom().nextInt(16)));
+        this.spawnAtLocation(new ItemStack(ModItems.TENC.get(), 16 + level.getRandom().nextInt(16)));
         this.spawnAtLocation(new ItemStack(Items.DIAMOND, 3 + level.getRandom().nextInt(4)));
         this.spawnAtLocation(new ItemStack(Items.NETHERITE_SCRAP, 1 + level.getRandom().nextInt(2)));
 

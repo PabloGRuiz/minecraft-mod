@@ -616,7 +616,7 @@ public class UndeadAdventurerBossEntity extends Monster implements RpgCombatDuel
 
         // Generous Boss Loot
         this.spawnAtLocation(new ItemStack(Items.DIAMOND, 4 + level.getRandom().nextInt(4)));
-        this.spawnAtLocation(new ItemStack(Items.EMERALD, 8 + level.getRandom().nextInt(6)));
+        this.spawnAtLocation(new ItemStack(com.pablo.tenseicraft.items.ModItems.TENC.get(), 8 + level.getRandom().nextInt(6)));
         this.spawnAtLocation(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 1));
         this.spawnAtLocation(new ItemStack(Items.BOW, 1));
         this.spawnAtLocation(new ItemStack(Items.DIAMOND_SWORD, 1));

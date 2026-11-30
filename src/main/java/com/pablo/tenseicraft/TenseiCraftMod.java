@@ -146,6 +146,9 @@ public class TenseiCraftMod {
         event.put(ModEntities.REIMU_NPC.get(), com.pablo.tenseicraft.entities.ReimuNpcEntity.createAttributes().build());
         event.put(ModEntities.CINNAMOROLL.get(), com.pablo.tenseicraft.entities.CinnamorollEntity.createAttributes().build());
         event.put(ModEntities.VOIDBORN_LEECH.get(), com.pablo.tenseicraft.entities.VoidbornLeechEntity.createAttributes().build());
+        event.put(ModEntities.COURT_MAGE.get(), com.pablo.tenseicraft.entities.CourtMageEntity.createAttributes().build());
+        event.put(ModEntities.SPIRITUAL_REAPER.get(), com.pablo.tenseicraft.entities.SpiritualReaperEntity.createAttributes().build());
+        event.put(ModEntities.OUTLAW.get(), com.pablo.tenseicraft.entities.OutlawEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -173,6 +176,21 @@ public class TenseiCraftMod {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 TownswomanNpcEntity::checkTownswomanSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.COURT_MAGE.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pablo.tenseicraft.entities.CourtMageEntity::checkCourtMageSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.SPIRITUAL_REAPER.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pablo.tenseicraft.entities.SpiritualReaperEntity::checkReaperSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.OUTLAW.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pablo.tenseicraft.entities.OutlawEntity::checkOutlawSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.BANDIT.get(),
                 SpawnPlacementTypes.ON_GROUND,

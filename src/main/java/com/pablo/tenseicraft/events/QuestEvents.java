@@ -17,16 +17,21 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Map;
@@ -149,6 +154,10 @@ public class QuestEvents {
             if ((player.tickCount + player.getId()) % 40 == 0) {
                 syncMainQuests(player, true);
             }
+            // Escalonar el brillo guía sobre el destinatario de cartas activas cada 20 ticks (1 segundo)
+            if ((player.tickCount + player.getId()) % 20 == 0) {
+                LetterDeliveryManager.tickRecipientBeacon(player);
+            }
             // Escalonar la verificación de ubicación y reseteo diario entre jugadores cada 60 ticks (3 segundos)
             if ((player.tickCount + player.getId()) % 60 == 0) {
                 KingdomVillageManager.checkPlayerLocation(player);
@@ -158,6 +167,23 @@ public class QuestEvents {
                     questData.checkDailyReset(day);
                 }
             }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getHand() == InteractionHand.MAIN_HAND) {
+            if (LetterDeliveryManager.handleInteractEntity(player, event.getTarget(), player.getMainHandItem())) {
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onItemToss(ItemTossEvent event) {
+        if (event.getPlayer() instanceof ServerPlayer player) {
+            LetterDeliveryManager.handleLetterDropped(player, event.getEntity());
         }
     }
 

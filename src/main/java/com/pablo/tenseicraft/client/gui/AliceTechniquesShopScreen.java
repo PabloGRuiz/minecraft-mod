@@ -130,7 +130,7 @@ public class AliceTechniquesShopScreen extends Screen {
         if (player == null) return 0;
         int count = 0;
         for (ItemStack stack : player.getInventory().items) {
-            if (stack.is(Items.EMERALD)) {
+            if (stack.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
                 count += stack.getCount();
             }
         }
@@ -159,7 +159,7 @@ public class AliceTechniquesShopScreen extends Screen {
         Player player = Minecraft.getInstance().player;
         int emeralds = getPlayerEmeralds(player);
         Component emeraldsComp = Component.translatable("tenseicraft.gui.alice_shop.emeralds", emeralds);
-        guiGraphics.drawString(font, emeraldsComp, leftPos + GUI_WIDTH - 14 - font.width(emeraldsComp), topPos + 10, 0xFF55FF55, false);
+        guiGraphics.drawString(font, emeraldsComp, leftPos + GUI_WIDTH - 14 - font.width(emeraldsComp), topPos + 10, 0xFF55DDFF, false);
 
         // Divisor
         guiGraphics.fill(leftPos + 10, topPos + 34, leftPos + GUI_WIDTH - 10, topPos + 35, 0x806A35A8);

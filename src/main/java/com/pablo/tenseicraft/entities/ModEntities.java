@@ -241,4 +241,25 @@ public class ModEntities {
                     .eyeHeight(0.32f)
                     .clientTrackingRange(10)
                     .build("voidborn_leech"));
+
+    public static final Supplier<EntityType<CourtMageEntity>> COURT_MAGE =
+            ENTITIES.register("court_mage", () -> EntityType.Builder.of(CourtMageEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(10)
+                    .build("court_mage"));
+
+    public static final Supplier<EntityType<SpiritualReaperEntity>> SPIRITUAL_REAPER =
+            ENTITIES.register("spiritual_reaper", () -> EntityType.Builder.of(SpiritualReaperEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(10)
+                    .build("spiritual_reaper"));
+
+    public static final Supplier<EntityType<OutlawEntity>> OUTLAW =
+            ENTITIES.register("outlaw", () -> EntityType.Builder.of(OutlawEntity::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(12)
+                    .build("outlaw"));
 }

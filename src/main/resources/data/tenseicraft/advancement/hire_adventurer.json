@@ -11,7 +11,7 @@
                                     },
                     "show_toast":  true,
                     "icon":  {
-                                 "id":  "minecraft:emerald"
+                                 "id":  "tenseicraft:tenc"
                              },
                     "hidden":  false,
                     "announce_to_chat":  true,

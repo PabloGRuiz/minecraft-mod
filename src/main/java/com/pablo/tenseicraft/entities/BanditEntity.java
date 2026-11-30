@@ -371,10 +371,10 @@ public class BanditEntity extends Monster implements RangedAttackMob, RpgCombatD
         ItemStack food = random.nextBoolean() ? new ItemStack(Items.BREAD, foodCount) : new ItemStack(Items.COOKED_BEEF, foodCount);
         this.spawnAtLocation(food);
 
-        // 4. Esmeraldas
-        int emeraldCount = isLeader() ? (3 + random.nextInt(5)) : (random.nextInt(3));
-        if (emeraldCount > 0) {
-            this.spawnAtLocation(new ItemStack(Items.EMERALD, emeraldCount));
+        // 4. Tencs (moneda del Gremio)
+        int tencCount = isLeader() ? (3 + random.nextInt(5)) : (random.nextInt(3));
+        if (tencCount > 0) {
+            this.spawnAtLocation(new ItemStack(com.pablo.tenseicraft.items.ModItems.TENC.get(), tencCount));
         }
     }
 

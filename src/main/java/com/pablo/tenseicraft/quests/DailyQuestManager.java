@@ -84,19 +84,19 @@ public class DailyQuestManager {
                     "tenseicraft.quest.daily_soul_high.title",
                     "tenseicraft.quest.daily_soul_high.desc",
                     rank, QuestType.COLLECT_ITEMS, 1, 0,
-                    2800, Items.EMERALD, 12, 45, ModItems.RADIANT_SOUL_GEM.get(), true);
+                    2800, ModItems.TENC.get(), 12, 45, ModItems.RADIANT_SOUL_GEM.get(), true);
         } else if (rank.getIndex() >= AdventurerRank.D.getIndex()) {
             return new Quest(id,
                     "tenseicraft.quest.daily_soul_mid.title",
                     "tenseicraft.quest.daily_soul_mid.desc",
                     rank, QuestType.COLLECT_ITEMS, 2, 0,
-                    1100, Items.EMERALD, 6, 30, ModItems.RESONANT_SOUL_CRYSTAL.get(), true);
+                    1100, ModItems.TENC.get(), 6, 30, ModItems.RESONANT_SOUL_CRYSTAL.get(), true);
         } else {
             return new Quest(id,
                     "tenseicraft.quest.daily_soul_low.title",
                     "tenseicraft.quest.daily_soul_low.desc",
                     rank, QuestType.COLLECT_ITEMS, 4, 0,
-                    400, Items.EMERALD, 4, 20, ModItems.LESSER_SOUL_FRAGMENT.get(), true);
+                    400, ModItems.TENC.get(), 4, 20, ModItems.LESSER_SOUL_FRAGMENT.get(), true);
         }
     }
 
@@ -110,13 +110,13 @@ public class DailyQuestManager {
                         "tenseicraft.quest.daily_supply_gold.title",
                         "tenseicraft.quest.daily_supply_gold.desc",
                         rank, QuestType.COLLECT_ITEMS, 6, 0,
-                        800, Items.EMERALD, 6, 25, Items.GOLD_INGOT, true);
+                        800, ModItems.TENC.get(), 6, 25, Items.GOLD_INGOT, true);
             } else if (variant == 1) {
                 return new Quest(id,
                         "tenseicraft.quest.daily_supply_diamond.title",
                         "tenseicraft.quest.daily_supply_diamond.desc",
                         rank, QuestType.COLLECT_ITEMS, 2, 0,
-                        1600, Items.EMERALD, 10, 35, Items.DIAMOND, true);
+                        1600, ModItems.TENC.get(), 10, 35, Items.DIAMOND, true);
             } else {
                 return new Quest(id,
                         "tenseicraft.quest.daily_supply_lapis.title",

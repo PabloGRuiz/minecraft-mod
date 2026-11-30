@@ -88,7 +88,7 @@ public class NpcSocialManager {
         // Categorización de Regalos
         boolean isCommonMetal = stack.is(Items.IRON_INGOT) || stack.is(Items.COPPER_INGOT);
         boolean isPreciousMetal = stack.is(Items.GOLD_INGOT) || stack.is(Items.NETHERITE_INGOT);
-        boolean isGem = stack.is(Items.DIAMOND) || stack.is(Items.EMERALD) || stack.is(Items.AMETHYST_SHARD) || stack.is(Items.LAPIS_LAZULI);
+        boolean isGem = stack.is(Items.DIAMOND) || stack.is(Items.EMERALD) || stack.is(ModItems.TENC.get()) || stack.is(Items.AMETHYST_SHARD) || stack.is(Items.LAPIS_LAZULI);
         boolean isFlower = stack.is(ItemTags.FLOWERS);
         boolean isSweet = stack.is(Items.CAKE) || stack.is(Items.PUMPKIN_PIE) || stack.is(Items.APPLE)
                 || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.HONEY_BOTTLE) || stack.is(Items.COOKIE);
@@ -187,7 +187,7 @@ public class NpcSocialManager {
                     true);
         }
 
-        if (stack.is(Items.DIAMOND) || stack.is(Items.EMERALD) || stack.is(Items.GOLD_INGOT)) {
+        if (stack.is(Items.DIAMOND) || stack.is(Items.EMERALD) || stack.is(ModItems.TENC.get()) || stack.is(Items.GOLD_INGOT)) {
             return new GiftResult(8,
                     "§d«Un recurso valioso para financiar nuestras investigaciones arcanas. Te lo agradezco de corazón.»",
                     false);

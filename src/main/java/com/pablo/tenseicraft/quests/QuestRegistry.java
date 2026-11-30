@@ -144,7 +144,7 @@ public class QuestRegistry {
             1,
             0,
             500,
-            Items.EMERALD,
+            ModItems.TENC.get(),
             3
     ));
 
@@ -185,6 +185,148 @@ public class QuestRegistry {
     ));
 
     // =========================================================================
+    // ENCARGOS INICIALES REPETIBLES DEL GREMIO EN LA CAPITAL (RANGO F -> TENCS)
+    // =========================================================================
+
+    public static final Quest CAPITAL_ERRAND_TIMBER = register(new Quest(
+            "capital_errand_timber",
+            "tenseicraft.quest.capital_errand_timber.title",
+            "tenseicraft.quest.capital_errand_timber.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.COLLECT_ITEMS,
+            16,
+            0,
+            200,
+            ModItems.TENC.get(),
+            8,
+            10,
+            Items.OAK_LOG,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            10,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_TORCHES = register(new Quest(
+            "capital_errand_torches",
+            "tenseicraft.quest.capital_errand_torches.title",
+            "tenseicraft.quest.capital_errand_torches.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.COLLECT_ITEMS,
+            16,
+            0,
+            180,
+            ModItems.TENC.get(),
+            6,
+            10,
+            Items.TORCH,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            10,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_PROVISIONS = register(new Quest(
+            "capital_errand_provisions",
+            "tenseicraft.quest.capital_errand_provisions.title",
+            "tenseicraft.quest.capital_errand_provisions.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.COLLECT_ITEMS,
+            8,
+            0,
+            220,
+            ModItems.TENC.get(),
+            10,
+            12,
+            Items.BREAD,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            12,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_MASONRY = register(new Quest(
+            "capital_errand_masonry",
+            "tenseicraft.quest.capital_errand_masonry.title",
+            "tenseicraft.quest.capital_errand_masonry.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.COLLECT_ITEMS,
+            32,
+            0,
+            180,
+            ModItems.TENC.get(),
+            7,
+            10,
+            Items.COBBLESTONE,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            10,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_PERIMETER = register(new Quest(
+            "capital_errand_perimeter",
+            "tenseicraft.quest.capital_errand_perimeter.title",
+            "tenseicraft.quest.capital_errand_perimeter.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.PATROL_VILLAGE,
+            4,
+            0,
+            280,
+            ModItems.TENC.get(),
+            12,
+            15,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            15,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_LETTER = register(new Quest(
+            "capital_errand_letter",
+            "tenseicraft.quest.capital_errand_letter.title",
+            "tenseicraft.quest.capital_errand_letter.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.DELIVER_LETTER,
+            1,
+            0,
+            240,
+            ModItems.TENC.get(),
+            9,
+            12,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            12,
+            null,
+            true
+    ));
+
+    // =========================================================================
     // MISIONES DE FACCIÓN: SEGADORES ESPIRITUALES (Alice — Rango A, Abismo)
     // =========================================================================
 
@@ -193,7 +335,7 @@ public class QuestRegistry {
             "tenseicraft.quest.reaper_abyss_voidborn_sweep.title",
             "tenseicraft.quest.reaper_abyss_voidborn_sweep.desc",
             FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
-            6, "any_voidborn", 1800, Items.EMERALD, 6, 30, true
+            6, "any_voidborn", 1800, ModItems.TENC.get(), 6, 30, true
     ));
 
     public static final Quest REAPER_ABYSS_ELITE_HUNT = register(Quest.factionQuest(
@@ -209,7 +351,7 @@ public class QuestRegistry {
             "tenseicraft.quest.reaper_abyss_colossal_purge.title",
             "tenseicraft.quest.reaper_abyss_colossal_purge.desc",
             FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
-            1, "boss_voidborn", 4500, Items.EMERALD, 12, 70, true
+            1, "boss_voidborn", 4500, ModItems.TENC.get(), 12, 70, true
     ));
 
     // =========================================================================
@@ -221,7 +363,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_any.title",
             "tenseicraft.quest.court_fugitive_any.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            2, "any_isb_boss", 2600, Items.EMERALD, 10, 55, true
+            2, "any_isb_boss", 2600, ModItems.TENC.get(), 10, 55, true
     ));
 
     public static final Quest COURT_FUGITIVE_PYROMANCER = register(Quest.factionQuest(
@@ -229,7 +371,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_pyromancer.title",
             "tenseicraft.quest.court_fugitive_pyromancer.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "pyromancer", 1600, Items.EMERALD, 6, 35, true
+            1, "pyromancer", 1600, ModItems.TENC.get(), 6, 35, true
     ));
 
     public static final Quest COURT_FUGITIVE_CRYOMANCER = register(Quest.factionQuest(
@@ -237,7 +379,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_cryomancer.title",
             "tenseicraft.quest.court_fugitive_cryomancer.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "cryomancer", 1600, Items.EMERALD, 6, 35, true
+            1, "cryomancer", 1600, ModItems.TENC.get(), 6, 35, true
     ));
 
     public static final Quest COURT_FUGITIVE_ARCHEVOKER = register(Quest.factionQuest(
@@ -245,7 +387,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_archevoker.title",
             "tenseicraft.quest.court_fugitive_archevoker.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "archevoker", 1800, Items.EMERALD, 8, 40, true
+            1, "archevoker", 1800, ModItems.TENC.get(), 8, 40, true
     ));
 
     public static final Quest COURT_FUGITIVE_APOTHECARIST = register(Quest.factionQuest(
@@ -253,7 +395,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_apothecarist.title",
             "tenseicraft.quest.court_fugitive_apothecarist.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "apothecarist", 1600, Items.EMERALD, 6, 35, true
+            1, "apothecarist", 1600, ModItems.TENC.get(), 6, 35, true
     ));
 
     public static final Quest COURT_FUGITIVE_NECROMANCER = register(Quest.factionQuest(
@@ -261,7 +403,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_necromancer.title",
             "tenseicraft.quest.court_fugitive_necromancer.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "necromancer", 1800, Items.EMERALD, 8, 40, true
+            1, "necromancer", 1800, ModItems.TENC.get(), 8, 40, true
     ));
 
     public static final Quest COURT_FUGITIVE_CULTIST = register(Quest.factionQuest(
@@ -269,7 +411,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_cultist.title",
             "tenseicraft.quest.court_fugitive_cultist.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "cultist", 1800, Items.EMERALD, 8, 40, true
+            1, "cultist", 1800, ModItems.TENC.get(), 8, 40, true
     ));
 
     public static final Quest COURT_FUGITIVE_KEEPER = register(Quest.factionQuest(
@@ -277,7 +419,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_keeper.title",
             "tenseicraft.quest.court_fugitive_keeper.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "citadel_keeper", 2400, Items.EMERALD, 10, 50, true
+            1, "citadel_keeper", 2400, ModItems.TENC.get(), 10, 50, true
     ));
 
     public static final Quest COURT_FUGITIVE_DEAD_KING = register(Quest.factionQuest(
@@ -285,7 +427,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_dead_king.title",
             "tenseicraft.quest.court_fugitive_dead_king.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "dead_king", 4000, Items.EMERALD, 16, 80, true
+            1, "dead_king", 4000, ModItems.TENC.get(), 16, 80, true
     ));
 
     public static final Quest COURT_FUGITIVE_FIRE_BOSS = register(Quest.factionQuest(
@@ -293,7 +435,7 @@ public class QuestRegistry {
             "tenseicraft.quest.court_fugitive_fire_boss.title",
             "tenseicraft.quest.court_fugitive_fire_boss.desc",
             FactionType.COURT_MAGES, AdventurerRank.D, QuestType.KILL_ISB_BOSS,
-            1, "fire_boss", 4200, Items.EMERALD, 16, 85, true
+            1, "fire_boss", 4200, ModItems.TENC.get(), 16, 85, true
     ));
 
     public static Quest register(Quest quest) {

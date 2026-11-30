@@ -103,6 +103,8 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
             SynchedEntityData.defineId(AdventurerNpcEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_IS_ETERNAL =
             SynchedEntityData.defineId(AdventurerNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_IS_GATE_GUARD =
+            SynchedEntityData.defineId(AdventurerNpcEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int TOTAL_VARIANTS = 3;
 
@@ -119,6 +121,9 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
     private boolean isEternalComrade = false;
     private CompanionStance stance = CompanionStance.FOLLOW;
     private net.minecraft.core.BlockPos homeBasePos = null;
+    private boolean gateGuard = false;
+    private net.minecraft.core.BlockPos guardPostPos = null;
+    private String guardGateKey = "";
 
     // Progression: Level & Experience
     private int adventurerLevel = 1;
@@ -178,6 +183,39 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         builder.define(DATA_IS_HIRED, false);
         builder.define(DATA_AFFINITY, 0);
         builder.define(DATA_IS_ETERNAL, false);
+        builder.define(DATA_IS_GATE_GUARD, false);
+    }
+
+    public boolean isGateGuard() {
+        return this.entityData != null ? this.entityData.get(DATA_IS_GATE_GUARD) : this.gateGuard;
+    }
+
+    public void configureAsGateGuard(net.minecraft.core.BlockPos post, String gateKey, AdventurerRank rank) {
+        this.gateGuard = true;
+        this.guardPostPos = post;
+        this.guardGateKey = gateKey != null ? gateKey : "south";
+        if (this.entityData != null) {
+            this.entityData.set(DATA_IS_GATE_GUARD, true);
+        }
+        AdventurerRank safeRank = rank != null ? rank : AdventurerRank.C;
+        setRank(safeRank);
+        this.setPersistenceRequired();
+        this.setSkinVariant(this.getRandom().nextInt(TOTAL_VARIANTS));
+        this.setCustomName(Component.translatable("tenseicraft.entity.gate_guard.name." + this.guardGateKey)
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        this.setCustomNameVisible(true);
+
+        boolean elite = safeRank.getIndex() >= AdventurerRank.B.getIndex();
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(elite ? Items.DIAMOND_SWORD : Items.IRON_SWORD));
+        this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(elite ? Items.DIAMOND_HELMET : Items.IRON_HELMET));
+        this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(elite ? Items.DIAMOND_CHESTPLATE : Items.IRON_CHESTPLATE));
+        this.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+        this.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            this.setDropChance(slot, 0.01F);
+        }
+        reassessWeaponGoal();
     }
 
     public int getSkinVariant() {
@@ -258,6 +296,9 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         // Companion escort & intelligent idle inspection (priority 1 when hired)
         this.goalSelector.addGoal(1, new AdventurerCompanionGoal(this));
 
+        // Gate Guardian anchor patrol (keeps city gate guards stationed at their post)
+        this.goalSelector.addGoal(2, new ReturnToGuardPostGoal(this));
+
         // Autonomous wander & look around when not following
         this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 1.0));
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -269,7 +310,8 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
 
         // Self-defense & target hostile monsters
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        // High priority: Boss threat detection
+        // High priority: Boss & Outlaw threat detection
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, OutlawEntity.class, true));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, UndeadAdventurerBossEntity.class, true));
         // Defend civilians (villagers and townswomen)
         this.targetSelector.addGoal(5, new DefendVillagersGoal(this));
@@ -1052,6 +1094,15 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
             return InteractionResult.PASS;
         }
 
+        if (this.isGateGuard()) {
+            if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.entity.gate_guard.interact"));
+                this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                        SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide());
+        }
+
         // Shift + Clic Derecho: Abrir directamente la mochila del camarada
         if (player.isShiftKeyDown() && this.isHiredBy(player)) {
             if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
@@ -1109,6 +1160,13 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         compound.putInt("AdventurerXp", adventurerXp);
         compound.putBoolean("IsEternalComrade", isEternalComrade);
         compound.putInt("Stance", stance.getId());
+        compound.putBoolean("IsGateGuard", gateGuard);
+        compound.putString("GuardGateKey", guardGateKey != null ? guardGateKey : "");
+        if (guardPostPos != null) {
+            compound.putInt("GuardPostX", guardPostPos.getX());
+            compound.putInt("GuardPostY", guardPostPos.getY());
+            compound.putInt("GuardPostZ", guardPostPos.getZ());
+        }
         if (homeBasePos != null) {
             compound.putInt("HomeBaseX", homeBasePos.getX());
             compound.putInt("HomeBaseY", homeBasePos.getY());
@@ -1162,6 +1220,18 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         }
         if (compound.contains("Stance")) {
             this.stance = CompanionStance.fromId(compound.getInt("Stance"));
+        }
+        this.gateGuard = compound.getBoolean("IsGateGuard");
+        this.guardGateKey = compound.getString("GuardGateKey");
+        if (compound.contains("GuardPostX")) {
+            this.guardPostPos = new net.minecraft.core.BlockPos(
+                    compound.getInt("GuardPostX"),
+                    compound.getInt("GuardPostY"),
+                    compound.getInt("GuardPostZ")
+            );
+        }
+        if (this.entityData != null) {
+            this.entityData.set(DATA_IS_GATE_GUARD, this.gateGuard);
         }
         if (compound.contains("HomeBaseX")) {
             this.homeBasePos = new net.minecraft.core.BlockPos(
@@ -1234,5 +1304,40 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         arrow.shoot(dx, dy + dist * 0.18D, dz, 1.6F, (float)(14 - this.level().getDifficulty().getId() * 4));
         this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
         this.level().addFreshEntity(arrow);
+    }
+
+    private static class ReturnToGuardPostGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private final AdventurerNpcEntity guard;
+
+        ReturnToGuardPostGoal(AdventurerNpcEntity guard) {
+            this.guard = guard;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!guard.isGateGuard() || guard.guardPostPos == null) return false;
+            double distSq = guard.distanceToSqr(
+                    guard.guardPostPos.getX() + 0.5,
+                    guard.guardPostPos.getY(),
+                    guard.guardPostPos.getZ() + 0.5
+            );
+            if (guard.getTarget() != null && distSq > 484.0D) {
+                guard.setTarget(null);
+                return true;
+            }
+            return guard.getTarget() == null && distSq > 25.0D;
+        }
+
+        @Override
+        public void start() {
+            if (guard.guardPostPos != null) {
+                guard.getNavigation().moveTo(
+                        guard.guardPostPos.getX() + 0.5,
+                        guard.guardPostPos.getY(),
+                        guard.guardPostPos.getZ() + 0.5,
+                        1.1D
+                );
+            }
+        }
     }
 }
