@@ -49,6 +49,9 @@ public class KiAuraRenderer {
     public record ActiveOppressiveAura(long startTick, long expireTick, float maxRadius, float auraPower, float r, float g, float b) {}
     private static final Map<Integer, ActiveOppressiveAura> ACTIVE_OPPRESSIVE_AURAS = new ConcurrentHashMap<>();
 
+    public record ActiveManaZone(long startTick, long expireTick, float maxRadius, float r, float g, float b) {}
+    private static final Map<Integer, ActiveManaZone> ACTIVE_MANA_ZONES = new ConcurrentHashMap<>();
+
     private record CachedSenseAura(long tick, float auraPower, float r, float g, float b) {}
     private static final Map<Integer, CachedSenseAura> SENSE_AURA_CACHE = new ConcurrentHashMap<>();
 
@@ -58,6 +61,14 @@ public class KiAuraRenderer {
 
     public static void setOppressiveAura(int entityId, long startTick, long expireTick, float maxRadius, float auraPower, float r, float g, float b) {
         ACTIVE_OPPRESSIVE_AURAS.put(entityId, new ActiveOppressiveAura(startTick, expireTick, maxRadius, auraPower, r, g, b));
+    }
+
+    public static void setManaZone(int entityId, long startTick, long expireTick, float maxRadius, float r, float g, float b) {
+        ACTIVE_MANA_ZONES.put(entityId, new ActiveManaZone(startTick, expireTick, maxRadius, r, g, b));
+    }
+
+    public static void clearManaZone(int entityId) {
+        ACTIVE_MANA_ZONES.remove(entityId);
     }
 
     @SubscribeEvent
@@ -162,6 +173,29 @@ public class KiAuraRenderer {
                 ACTIVE_OPPRESSIVE_AURAS.remove(entity.getId());
             }
         }
+
+        // --- MANA ZONE (ESFERA ARCANO-ESPIRITUAL DE DOMINIO) ---
+        ActiveManaZone manaZone = ACTIVE_MANA_ZONES.get(entity.getId());
+        if (manaZone == null && entity instanceof Player player) {
+            PlayerRpgData pData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (pData != null && pData.isManaZoneActive(currentTick)) {
+                float rad = com.pablo.tenseicraft.magic.spiritual.spells.ManaZoneSpell.computeManaZoneRadius(player, pData);
+                int rgbInt = com.pablo.tenseicraft.magic.spiritual.spells.ManaZoneSpell.getElementColorRgb(
+                        com.pablo.tenseicraft.magic.GrimoireElementHelper.resolvePlayerElement(player, pData));
+                float zr = ((rgbInt >> 16) & 0xFF) / 255.0f;
+                float zg = ((rgbInt >> 8) & 0xFF) / 255.0f;
+                float zb = (rgbInt & 0xFF) / 255.0f;
+                manaZone = new ActiveManaZone(currentTick - 10, pData.getManaZoneUntilTick(), rad, zr, zg, zb);
+            }
+        }
+
+        if (manaZone != null) {
+            if (manaZone.expireTick() > currentTick) {
+                renderManaZoneSphere(event.getPoseStack(), event.getMultiBufferSource(), entity, currentTick, partialTick, manaZone, false);
+            } else {
+                ACTIVE_MANA_ZONES.remove(entity.getId());
+            }
+        }
     }
 
     @SubscribeEvent
@@ -176,21 +210,34 @@ public class KiAuraRenderer {
         }
 
         long currentTick = mc.level.getGameTime();
+        PlayerRpgData data = mc.player.getData(ModAttachments.PLAYER_RPG_DATA);
+
         ActiveOppressiveAura oppAura = ACTIVE_OPPRESSIVE_AURAS.get(mc.player.getId());
-        if (oppAura == null) {
-            PlayerRpgData data = mc.player.getData(ModAttachments.PLAYER_RPG_DATA);
-            if (data != null && data.isOppressiveAuraActive(currentTick)) {
-                float auraStat = data.getAuraStat(mc.player);
-                float radius = (float) Math.min(24.0, 6.0 + (auraStat * 0.10));
-                float[] rgb = getPlayerAuraRgb(mc.player);
-                if (rgb[0] == 1.0f && rgb[1] == 0.85f && rgb[2] == 0.20f) {
-                    rgb = new float[]{0.68f, 0.15f, 1.0f};
-                }
-                oppAura = new ActiveOppressiveAura(currentTick - 10, data.getOppressiveAuraUntilTick(), radius, auraStat, rgb[0], rgb[1], rgb[2]);
+        if (oppAura == null && data != null && data.isOppressiveAuraActive(currentTick)) {
+            float auraStat = data.getAuraStat(mc.player);
+            float radius = (float) Math.min(24.0, 6.0 + (auraStat * 0.10));
+            float[] rgb = getPlayerAuraRgb(mc.player);
+            if (rgb[0] == 1.0f && rgb[1] == 0.85f && rgb[2] == 0.20f) {
+                rgb = new float[]{0.68f, 0.15f, 1.0f};
             }
+            oppAura = new ActiveOppressiveAura(currentTick - 10, data.getOppressiveAuraUntilTick(), radius, auraStat, rgb[0], rgb[1], rgb[2]);
         }
 
-        if (oppAura != null && oppAura.expireTick() > currentTick) {
+        ActiveManaZone manaZone = ACTIVE_MANA_ZONES.get(mc.player.getId());
+        if (manaZone == null && data != null && data.isManaZoneActive(currentTick)) {
+            float rad = com.pablo.tenseicraft.magic.spiritual.spells.ManaZoneSpell.computeManaZoneRadius(mc.player, data);
+            int rgbInt = com.pablo.tenseicraft.magic.spiritual.spells.ManaZoneSpell.getElementColorRgb(
+                    com.pablo.tenseicraft.magic.GrimoireElementHelper.resolvePlayerElement(mc.player, data));
+            float zr = ((rgbInt >> 16) & 0xFF) / 255.0f;
+            float zg = ((rgbInt >> 8) & 0xFF) / 255.0f;
+            float zb = (rgbInt & 0xFF) / 255.0f;
+            manaZone = new ActiveManaZone(currentTick - 10, data.getManaZoneUntilTick(), rad, zr, zg, zb);
+        }
+
+        boolean renderOpp = oppAura != null && oppAura.expireTick() > currentTick;
+        boolean renderZone = manaZone != null && manaZone.expireTick() > currentTick;
+
+        if (renderOpp || renderZone) {
             PoseStack poseStack = event.getPoseStack();
             poseStack.pushPose();
             net.minecraft.world.phys.Vec3 camPos = event.getCamera().getPosition();
@@ -201,7 +248,12 @@ public class KiAuraRenderer {
             poseStack.translate(px, py, pz);
 
             MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
-            renderOppressiveAuraCylinder(poseStack, bufferSource, mc.player, currentTick, partialTick, oppAura);
+            if (renderOpp) {
+                renderOppressiveAuraCylinder(poseStack, bufferSource, mc.player, currentTick, partialTick, oppAura);
+            }
+            if (renderZone) {
+                renderManaZoneSphere(poseStack, bufferSource, mc.player, currentTick, partialTick, manaZone, true);
+            }
             bufferSource.endBatch(RenderType.entityTranslucentEmissive(AURA_TEXTURE));
 
             poseStack.popPose();
@@ -501,6 +553,133 @@ public class KiAuraRenderer {
             addVertex(consumer, matrix, x2In, y, z2In, r, g, b, alpha, 1.0f, 0.0f);
             addVertex(consumer, matrix, x2Out, y, z2Out, r, g, b, 0.0f, 1.0f, 1.0f);
             addVertex(consumer, matrix, x1Out, y, z1Out, r, g, b, 0.0f, 0.0f, 1.0f);
+        }
+    }
+
+    public static void renderManaZoneSphere(PoseStack poseStack, MultiBufferSource bufferSource, LivingEntity entity,
+                                            long gameTime, float partialTick, ActiveManaZone zone, boolean isFirstPerson) {
+        poseStack.pushPose();
+
+        float elapsed = Math.max(0.0f, (float) (gameTime - zone.startTick()) + partialTick);
+        float progress = Math.min(1.0f, elapsed / 18.0f);
+        float easeOut = (float) (1.0 - Math.pow(1.0 - progress, 3));
+        float currentRadius = 1.0f + (zone.maxRadius() - 1.0f) * easeOut;
+
+        float pulse = 1.0f + Mth.sin((gameTime + partialTick) * 0.22f) * 0.025f;
+        float radius = currentRadius * pulse;
+
+        poseStack.translate(0.0f, entity.getBbHeight() * 0.55f, 0.0f);
+
+        float vOffset = -((gameTime + partialTick) * 0.045f) % 1.0f;
+        float rotAngle = (gameTime + partialTick) * 0.9f;
+        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(AURA_TEXTURE));
+
+        // 1. Esfera exterior de Mana Zone
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(rotAngle));
+        float outerAlpha = isFirstPerson ? 0.0f : 0.20f;
+        float innerAlpha = isFirstPerson ? 0.13f : 0.11f;
+        renderTranslucentSphere(consumer, poseStack.last().pose(), radius, 14, 28,
+                0.0f, vOffset, zone.r(), zone.g(), zone.b(), outerAlpha, innerAlpha);
+        poseStack.popPose();
+
+        // 2. Segunda capa inclinada contrarrotante de flujo arcano
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.XP.rotationDegrees(18.0f));
+        poseStack.mulPose(Axis.YP.rotationDegrees(-rotAngle * 1.35f));
+        float r2 = Math.min(1.0f, zone.r() * 1.15f + 0.08f);
+        float g2 = Math.min(1.0f, zone.g() * 1.15f + 0.08f);
+        float b2 = Math.min(1.0f, zone.b() * 1.15f + 0.10f);
+        renderTranslucentSphere(consumer, poseStack.last().pose(), radius * 0.96f, 12, 24,
+                0.25f, -vOffset * 1.2f, r2, g2, b2, isFirstPerson ? 0.0f : 0.11f, isFirstPerson ? 0.07f : 0.07f);
+        poseStack.popPose();
+
+        // 3. Anillo ecuatorial luminoso alrededor del dominio esférico
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(rotAngle * 1.6f));
+        renderManaZoneEquatorBand(consumer, poseStack.last().pose(), radius * 1.005f, r2, g2, b2, 0.30f);
+        poseStack.popPose();
+
+        poseStack.popPose();
+    }
+
+    private static void renderTranslucentSphere(VertexConsumer consumer, Matrix4f matrix, float radius,
+                                                int latSteps, int lonSteps, float uShift, float vShift,
+                                                float r, float g, float b, float outerAlpha, float innerAlpha) {
+        for (int lat = 0; lat < latSteps; lat++) {
+            float t1 = (float) lat / latSteps;
+            float t2 = (float) (lat + 1) / latSteps;
+            float theta1 = t1 * (float) Math.PI;
+            float theta2 = t2 * (float) Math.PI;
+
+            float y1 = Mth.cos(theta1) * radius;
+            float y2 = Mth.cos(theta2) * radius;
+            float ringR1 = Mth.sin(theta1) * radius;
+            float ringR2 = Mth.sin(theta2) * radius;
+
+            float v1 = vShift + t1 * 2.0f;
+            float v2 = vShift + t2 * 2.0f;
+
+            for (int lon = 0; lon < lonSteps; lon++) {
+                float p1 = (float) lon / lonSteps;
+                float p2 = (float) (lon + 1) / lonSteps;
+                float phi1 = p1 * (float) (2.0 * Math.PI);
+                float phi2 = p2 * (float) (2.0 * Math.PI);
+
+                float x11 = Mth.sin(phi1) * ringR1;
+                float z11 = Mth.cos(phi1) * ringR1;
+                float x12 = Mth.sin(phi2) * ringR1;
+                float z12 = Mth.cos(phi2) * ringR1;
+
+                float x21 = Mth.sin(phi1) * ringR2;
+                float z21 = Mth.cos(phi1) * ringR2;
+                float x22 = Mth.sin(phi2) * ringR2;
+                float z22 = Mth.cos(phi2) * ringR2;
+
+                float u1 = uShift + p1 * 3.0f;
+                float u2 = uShift + p2 * 3.0f;
+
+                if (outerAlpha > 0.005f) {
+                    addVertex(consumer, matrix, x11, y1, z11, r, g, b, outerAlpha, u1, v1);
+                    addVertex(consumer, matrix, x21, y2, z21, r, g, b, outerAlpha, u1, v2);
+                    addVertex(consumer, matrix, x22, y2, z22, r, g, b, outerAlpha, u2, v2);
+                    addVertex(consumer, matrix, x12, y1, z12, r, g, b, outerAlpha, u2, v1);
+                }
+
+                if (innerAlpha > 0.005f) {
+                    addVertex(consumer, matrix, x12, y1, z12, r, g, b, innerAlpha, u2, v1);
+                    addVertex(consumer, matrix, x22, y2, z22, r, g, b, innerAlpha, u2, v2);
+                    addVertex(consumer, matrix, x21, y2, z21, r, g, b, innerAlpha, u1, v2);
+                    addVertex(consumer, matrix, x11, y1, z11, r, g, b, innerAlpha, u1, v1);
+                }
+            }
+        }
+    }
+
+    private static void renderManaZoneEquatorBand(VertexConsumer consumer, Matrix4f matrix, float radius,
+                                                  float r, float g, float b, float alpha) {
+        int segments = 32;
+        float angleStep = (float) (2.0 * Math.PI / segments);
+        float halfH = 0.22f;
+        for (int i = 0; i < segments; i++) {
+            float a1 = i * angleStep;
+            float a2 = (i + 1) * angleStep;
+            float x1 = Mth.sin(a1) * radius;
+            float z1 = Mth.cos(a1) * radius;
+            float x2 = Mth.sin(a2) * radius;
+            float z2 = Mth.cos(a2) * radius;
+            float u1 = (float) i / segments;
+            float u2 = (float) (i + 1) / segments;
+
+            addVertex(consumer, matrix, x1, -halfH, z1, r, g, b, alpha, u1, 1.0f);
+            addVertex(consumer, matrix, x2, -halfH, z2, r, g, b, alpha, u2, 1.0f);
+            addVertex(consumer, matrix, x2, halfH, z2, r, g, b, alpha, u2, 0.0f);
+            addVertex(consumer, matrix, x1, halfH, z1, r, g, b, alpha, u1, 0.0f);
+
+            addVertex(consumer, matrix, x1, halfH, z1, r, g, b, alpha, u1, 0.0f);
+            addVertex(consumer, matrix, x2, halfH, z2, r, g, b, alpha, u2, 0.0f);
+            addVertex(consumer, matrix, x2, -halfH, z2, r, g, b, alpha, u2, 1.0f);
+            addVertex(consumer, matrix, x1, -halfH, z1, r, g, b, alpha, u1, 1.0f);
         }
     }
 }

@@ -33,6 +33,12 @@
     "misc": [],
     "monster": [
       {
+        "type": "tenseicraft:voidborn_leech",
+        "maxCount": 6,
+        "minCount": 3,
+        "weight": 180
+      },
+      {
         "type": "tenseicraft:voidborn",
         "maxCount": 3,
         "minCount": 1,

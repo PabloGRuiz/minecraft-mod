@@ -43,14 +43,14 @@ public class CelestialPiercerSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.EPIC)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(4)
+            .setCooldownSeconds(10)
             .build();
 
     public CelestialPiercerSpell() {
         this.baseManaCost = 35;
         this.manaCostPerLevel = 5;
-        this.baseSpellPower = 14;
-        this.spellPowerPerLevel = 3;
+        this.baseSpellPower = 10;
+        this.spellPowerPerLevel = 2;
         this.castTime = 0;
     }
 
@@ -106,7 +106,7 @@ public class CelestialPiercerSpell extends AbstractSpell {
         Vec3 start = entity.getEyePosition();
         Vec3 dir = entity.getLookAngle().normalize();
         double maxDist = 24.0 + (spellLevel * 2.0);
-        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.45));
+        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.24));
 
         // Sonido de disparo de cañón espiritual
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),

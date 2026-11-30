@@ -167,6 +167,11 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     private boolean grimoireRankCSpellClaimed = false;
     private final Map<String, Integer> unlockedGrimoireSpells = new LinkedHashMap<>();
 
+    // Mana Zone (Zona de Maná exclusiva de los Magos de la Corte)
+    private boolean manaZoneUnlocked = false;
+    private long manaZoneUntilTick = 0L;
+    private float manaZoneRadius = 10.0F;
+
     public PlayerRpgData() {
     }
 
@@ -704,6 +709,35 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
 
     public long getOppressiveAuraUntilTick() {
         return oppressiveAuraUntilTick;
+    }
+
+    public boolean hasManaZoneUnlocked() {
+        return manaZoneUnlocked;
+    }
+
+    public void setManaZoneUnlocked(boolean unlocked) {
+        this.manaZoneUnlocked = unlocked;
+    }
+
+    public void activateManaZone(long currentTick, int durationTicks, float radius) {
+        this.manaZoneUntilTick = currentTick + durationTicks;
+        this.manaZoneRadius = radius;
+    }
+
+    public void clearManaZone() {
+        this.manaZoneUntilTick = 0L;
+    }
+
+    public boolean isManaZoneActive(long currentTick) {
+        return currentTick < this.manaZoneUntilTick;
+    }
+
+    public long getManaZoneUntilTick() {
+        return manaZoneUntilTick;
+    }
+
+    public float getManaZoneRadius() {
+        return manaZoneRadius;
     }
 
     public boolean isCelestialMantleActive(long currentTick) {
@@ -1457,7 +1491,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     public double getSpiritualSwordSpiritBonus(Player player) {
         int rawSpirit = (player != null) ? getTotalStatPoints(player, StatType.SPIRIT) : 5;
         double effSpirit = rawSpirit * powerOutputRatio;
-        return Math.max(0.0, effSpirit * 0.25);
+        return Math.max(0.0, effSpirit * 0.15);
     }
 
     /**
@@ -1625,6 +1659,9 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.hasCourtGrimoire = other.hasCourtGrimoire;
         this.grimoireSummoned = false;
         this.grimoireRankCSpellClaimed = other.grimoireRankCSpellClaimed;
+        this.manaZoneUnlocked = other.manaZoneUnlocked;
+        this.manaZoneUntilTick = 0L;
+        this.manaZoneRadius = other.manaZoneRadius;
         this.unlockedGrimoireSpells.clear();
         this.unlockedGrimoireSpells.putAll(other.unlockedGrimoireSpells);
     }
@@ -1714,6 +1751,9 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         tag.putBoolean("HasCourtGrimoire", this.hasCourtGrimoire);
         tag.putBoolean("GrimoireSummoned", this.grimoireSummoned);
         tag.putBoolean("GrimoireRankCSpellClaimed", this.grimoireRankCSpellClaimed);
+        tag.putBoolean("ManaZoneUnlocked", this.manaZoneUnlocked);
+        tag.putLong("ManaZoneUntilTick", this.manaZoneUntilTick);
+        tag.putFloat("ManaZoneRadius", this.manaZoneRadius);
 
         ListTag grimoireList = new ListTag();
         for (Map.Entry<String, Integer> entry : unlockedGrimoireSpells.entrySet()) {
@@ -2039,6 +2079,15 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         }
         if (tag.contains("GrimoireRankCSpellClaimed", Tag.TAG_BYTE)) {
             this.grimoireRankCSpellClaimed = tag.getBoolean("GrimoireRankCSpellClaimed");
+        }
+        if (tag.contains("ManaZoneUnlocked", Tag.TAG_BYTE)) {
+            this.manaZoneUnlocked = tag.getBoolean("ManaZoneUnlocked");
+        }
+        if (tag.contains("ManaZoneUntilTick", Tag.TAG_LONG)) {
+            this.manaZoneUntilTick = tag.getLong("ManaZoneUntilTick");
+        }
+        if (tag.contains("ManaZoneRadius", Tag.TAG_FLOAT)) {
+            this.manaZoneRadius = tag.getFloat("ManaZoneRadius");
         }
         this.unlockedGrimoireSpells.clear();
         if (tag.contains("UnlockedGrimoireSpells", Tag.TAG_LIST)) {

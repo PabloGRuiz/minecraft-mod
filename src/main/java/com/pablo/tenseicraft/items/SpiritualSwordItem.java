@@ -64,6 +64,9 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
     public static final String TAG_RESONANCE = "BladeResonance";
     public static final String TAG_SOUL_SEED = "SoulSeed";
     public static final String TAG_DENSE_SOUL_BLADE = "DenseSoulBlade";
+    public static final String TAG_STORED_XP = "SwordStoredXp";
+    public static final String TAG_READY_TO_NAME = "SwordReadyToName";
+    public static final int XP_REQUIRED_TO_NAME = 200;
 
     public static boolean isValidCombatTarget(Entity attacker, Entity target) {
         if (target == null || !target.isAlive() || target == attacker) return false;
@@ -397,6 +400,35 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag tag = customData.copyTag();
         tag.putBoolean(TAG_TRIAL_READY, ready);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    public static int getStoredXp(ItemStack stack) {
+        CompoundTag tag = getReadOnlyTag(stack);
+        return (tag != null && tag.contains(TAG_STORED_XP)) ? Math.max(0, tag.getInt(TAG_STORED_XP)) : 0;
+    }
+
+    public static void setStoredXp(ItemStack stack, int xp) {
+        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        CompoundTag tag = customData.copyTag();
+        tag.putInt(TAG_STORED_XP, Math.max(0, xp));
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    public static void addStoredXp(ItemStack stack, int amount) {
+        if (amount <= 0) return;
+        setStoredXp(stack, Math.min(XP_REQUIRED_TO_NAME, getStoredXp(stack) + amount));
+    }
+
+    public static boolean isReadyToName(ItemStack stack) {
+        CompoundTag tag = getReadOnlyTag(stack);
+        return tag != null && tag.getBoolean(TAG_READY_TO_NAME);
+    }
+
+    public static void setReadyToName(ItemStack stack, boolean ready) {
+        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        CompoundTag tag = customData.copyTag();
+        tag.putBoolean(TAG_READY_TO_NAME, ready);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
@@ -1342,13 +1374,13 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
 
                 // Ataque en área característico: Pétalos cortantes a todos los enemigos en 4.0 bloques
                 AABB cleaveArea = target.getBoundingBox().inflate(4.0, 1.5, 4.0);
-                float cleaveDamage = 4.0f + (affinity * 0.04f);
+                float cleaveDamage = 3.0f + (affinity * 0.025f);
                 if (attacker instanceof Player p) {
                     PlayerRpgData pData = p.getData(ModAttachments.PLAYER_RPG_DATA);
                     if (pData != null) {
                         int sp = pData.getTotalStatPoints(p, StatType.SPIRIT);
                         int dx = pData.getTotalStatPoints(p, StatType.DEXTERITY);
-                        cleaveDamage += (float) (sp * 0.35 + dx * 0.20);
+                        cleaveDamage += (float) (sp * 0.18 + dx * 0.12);
                     }
                 }
                 List<LivingEntity> nearbyTargets = serverLevel.getEntitiesOfClass(LivingEntity.class, cleaveArea,
@@ -1361,9 +1393,6 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                 }
             } else if (element != BladeElement.NONE && (affinity >= 100 || released)) {
                 spawnElementalImpactBurst(serverLevel, target, element);
-                if (attacker instanceof ServerPlayer serverPlayer) {
-                    applyElementalStatusEffect(serverLevel, serverPlayer, target, element, 4.0f);
-                }
             }
         }
         return result;
@@ -1502,8 +1531,16 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
 
         if (!soulBound) {
             tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.step1").withStyle(ChatFormatting.YELLOW));
-            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.step2").withStyle(ChatFormatting.LIGHT_PURPLE));
+            int storedXp = Math.min(XP_REQUIRED_TO_NAME, getStoredXp(stack));
+            int filledBars = Math.min(10, Math.max(0, (storedXp * 10) / XP_REQUIRED_TO_NAME));
+            String xpBar = "§b" + "■".repeat(filledBars) + "§8" + "■".repeat(10 - filledBars);
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.energy_line", storedXp, XP_REQUIRED_TO_NAME, xpBar));
+            if (isReadyToName(stack)) {
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.ready_line").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            } else {
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.step1").withStyle(ChatFormatting.YELLOW));
+                tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.step2").withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
             tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.unbound.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             tooltipComponents.add(Component.empty());
             tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.durability_unbreakable").withStyle(ChatFormatting.GRAY));

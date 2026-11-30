@@ -3,10 +3,14 @@ package com.pablo.tenseicraft.events;
 import com.pablo.tenseicraft.TenseiCraftMod;
 import com.pablo.tenseicraft.items.AncientRingItem;
 import com.pablo.tenseicraft.items.ExperienceAmuletItem;
+import com.pablo.tenseicraft.items.SpiritualSwordItem;
 import com.pablo.tenseicraft.items.WarriorRingItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -16,6 +20,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
@@ -126,6 +131,79 @@ public class AmuletXpEvents {
                 }
             }
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onSwordXpGain(PlayerXpEvent.XpChange event) {
+        if (!(event.getEntity() instanceof ServerPlayer serverPlayer) || event.getEntity().level().isClientSide()) {
+            return;
+        }
+        int gained = event.getAmount();
+        if (gained <= 0) {
+            return;
+        }
+
+        ItemStack targetSword = findUnboundChargeableSword(serverPlayer);
+        if (targetSword.isEmpty()) {
+            return;
+        }
+
+        SpiritualSwordItem.addStoredXp(targetSword, gained);
+        if (SpiritualSwordItem.getStoredXp(targetSword) >= SpiritualSwordItem.XP_REQUIRED_TO_NAME) {
+            SpiritualSwordItem.setReadyToName(targetSword, true);
+            notifySwordReadyToName(serverPlayer);
+        }
+    }
+
+    private static ItemStack findUnboundChargeableSword(ServerPlayer player) {
+        ItemStack main = player.getMainHandItem();
+        if (isUnboundChargeableSword(main)) return main;
+        ItemStack off = player.getOffhandItem();
+        if (isUnboundChargeableSword(off)) return off;
+        for (ItemStack invStack : player.getInventory().items) {
+            if (isUnboundChargeableSword(invStack)) {
+                return invStack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean isUnboundChargeableSword(ItemStack stack) {
+        return !stack.isEmpty()
+                && stack.getItem() instanceof SpiritualSwordItem
+                && !SpiritualSwordItem.isSoulBound(stack)
+                && !SpiritualSwordItem.isReadyToName(stack);
+    }
+
+    public static void notifySwordReadyToName(ServerPlayer player) {
+        if (player == null) return;
+
+        ServerLevel sl = player.serverLevel();
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.35F);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.2F);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, 1.0F);
+        sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                player.getX(), player.getY() + 1.0, player.getZ(), 25, 0.45, 0.6, 0.45, 0.06);
+        sl.sendParticles(ParticleTypes.ENCHANT,
+                player.getX(), player.getY() + 1.1, player.getZ(), 30, 0.5, 0.7, 0.5, 0.14);
+
+        MutableComponent nameBtn = Component.translatable("tenseicraft.spiritual_sword.voice.name_button")
+                .withStyle(style -> style
+                        .withColor(ChatFormatting.GOLD)
+                        .withBold(true)
+                        .withUnderlined(true)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tenseicraft name_sword"))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                Component.translatable("tenseicraft.spiritual_sword.voice.name_button_hover"))));
+
+        player.sendSystemMessage(Component.empty());
+        player.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.voice.header"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.voice.whisper"));
+        player.sendSystemMessage(Component.empty().append(nameBtn));
+        player.sendSystemMessage(Component.empty());
     }
 
     private static void notifyEvolutionReady(Player player, ItemStack stack) {

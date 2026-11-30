@@ -328,6 +328,7 @@ public class QuestEvents {
 
     private static boolean matchesVoidbornTarget(LivingEntity victim, String targetMobId) {
         boolean isAnyVoidborn = victim instanceof com.pablo.tenseicraft.entities.VoidbornEntity
+                || victim instanceof com.pablo.tenseicraft.entities.VoidbornLeechEntity
                 || victim instanceof com.pablo.tenseicraft.entities.HornlessVoidbornEntity
                 || victim instanceof com.pablo.tenseicraft.entities.HornedVoidbornEntity
                 || victim instanceof com.pablo.tenseicraft.entities.ColossalVoidbornEntity

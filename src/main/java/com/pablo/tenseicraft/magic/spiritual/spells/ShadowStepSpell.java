@@ -43,14 +43,14 @@ public class ShadowStepSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.EPIC)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(3)
+            .setCooldownSeconds(7)
             .build();
 
     public ShadowStepSpell() {
         this.baseManaCost = 25;
         this.manaCostPerLevel = 5;
-        this.baseSpellPower = 10;
-        this.spellPowerPerLevel = 2;
+        this.baseSpellPower = 8;
+        this.spellPowerPerLevel = 1;
         this.castTime = 0;
     }
 
@@ -140,7 +140,7 @@ public class ShadowStepSpell extends AbstractSpell {
             Vec3 behindPos = bestTarget.position().subtract(targetLook.scale(1.5));
             entity.teleportTo(behindPos.x, bestTarget.getY(), behindPos.z);
 
-            float damage = (9.5f + (spirit * 0.65f) + (spellLevel * 2.0f)) * getEntityPowerMultiplier(entity);
+            float damage = (7.5f + (spirit * 0.28f) + (spellLevel * 1.4f)) * getEntityPowerMultiplier(entity);
             if (element == SpiritualSwordItem.BladeElement.IGNIS) {
                 damage *= 1.25f;
                 bestTarget.igniteForSeconds(7);

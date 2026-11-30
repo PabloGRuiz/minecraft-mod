@@ -104,6 +104,9 @@ public class ElderWizardNpcEntity extends PathfinderMob {
 
             AdventurerRank rank = data.getRank();
             boolean hasGrimoire = data.hasCourtGrimoire();
+            if (data.getFactionStanding(com.pablo.tenseicraft.data.FactionType.COURT_MAGES) > 0 && !data.hasManaZoneUnlocked()) {
+                com.pablo.tenseicraft.magic.GrimoireElementHelper.grantManaZone(serverPlayer, data);
+            }
             String dialogue;
 
             if (hasGrimoire) {

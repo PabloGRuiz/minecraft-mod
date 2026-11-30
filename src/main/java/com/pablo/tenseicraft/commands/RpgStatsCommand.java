@@ -822,6 +822,9 @@ public class RpgStatsCommand {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(context -> executeResetQuests(context.getSource(), EntityArgument.getPlayers(context, "targets"))))));
 
+        cmd.then(Commands.literal("name_sword")
+                .executes(context -> executeNameSword(context.getSource().getPlayerOrException())));
+
         cmd.then(buildSoulSubcommand("soul"));
         cmd.then(buildSoulSubcommand("alma"));
 
@@ -1242,6 +1245,45 @@ public class RpgStatsCommand {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    private static int executeNameSword(ServerPlayer player) {
+        ItemStack unboundSword = ItemStack.EMPTY;
+        ItemStack main = player.getMainHandItem();
+        if (!main.isEmpty() && main.getItem() instanceof SpiritualSwordItem && !SpiritualSwordItem.isSoulBound(main)) {
+            unboundSword = main;
+        } else {
+            ItemStack off = player.getOffhandItem();
+            if (!off.isEmpty() && off.getItem() instanceof SpiritualSwordItem && !SpiritualSwordItem.isSoulBound(off)) {
+                unboundSword = off;
+            } else {
+                for (ItemStack item : player.getInventory().items) {
+                    if (!item.isEmpty() && item.getItem() instanceof SpiritualSwordItem && !SpiritualSwordItem.isSoulBound(item)) {
+                        unboundSword = item;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (unboundSword.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("tenseicraft.spiritual_sword.name_cmd.no_sword")
+                    .withStyle(net.minecraft.ChatFormatting.RED));
+            return 0;
+        }
+
+        if (!SpiritualSwordItem.isReadyToName(unboundSword)) {
+            int stored = SpiritualSwordItem.getStoredXp(unboundSword);
+            player.sendSystemMessage(Component.translatable(
+                    "tenseicraft.spiritual_sword.name_cmd.not_ready",
+                    stored, SpiritualSwordItem.XP_REQUIRED_TO_NAME)
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW));
+            return 0;
+        }
+
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                player, new com.pablo.tenseicraft.network.OpenSwordNamingScreenPayload(true));
+        return 1;
     }
 
     private static int executeSetAffinity(ServerPlayer player, int amount, boolean isAdd) {

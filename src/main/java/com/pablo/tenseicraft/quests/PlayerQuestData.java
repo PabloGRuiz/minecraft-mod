@@ -253,6 +253,10 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
             if (changed) {
                 com.pablo.tenseicraft.network.ModNetworking.syncToPlayer(player);
             }
+
+            if (targetFaction == com.pablo.tenseicraft.data.FactionType.COURT_MAGES && !rpgData.hasManaZoneUnlocked()) {
+                com.pablo.tenseicraft.magic.GrimoireElementHelper.grantManaZone(player, rpgData);
+            }
         }
 
         // Sound effect

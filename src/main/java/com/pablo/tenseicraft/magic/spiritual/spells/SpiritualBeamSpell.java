@@ -41,14 +41,14 @@ public class SpiritualBeamSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.LEGENDARY)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(10)
+            .setCooldownSeconds(16)
             .build();
 
     public SpiritualBeamSpell() {
         this.baseManaCost = 8;
         this.manaCostPerLevel = 1;
-        this.baseSpellPower = 20;
-        this.spellPowerPerLevel = 4;
+        this.baseSpellPower = 14;
+        this.spellPowerPerLevel = 3;
         this.castTime = 140; // 7 segundos de canalización continua
     }
 
@@ -110,7 +110,7 @@ public class SpiritualBeamSpell extends AbstractSpell {
             default -> 0x33A6FF;      // Azul espiritual cian
         };
 
-        float baseDamage = this.baseSpellPower + (spellLevel * this.spellPowerPerLevel) + (spirit * 0.12F);
+        float baseDamage = this.baseSpellPower + (spellLevel * this.spellPowerPerLevel) + (spirit * 0.08F);
 
         // En hechizos CONTINUOUS onCast se invoca cada 10 ticks: reutilizar el haz activo sin duplicarlo
         List<SpiritualBeamEntity> activeBeams = serverLevel.getEntitiesOfClass(

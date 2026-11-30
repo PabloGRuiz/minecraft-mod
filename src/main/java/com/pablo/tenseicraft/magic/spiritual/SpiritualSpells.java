@@ -83,5 +83,11 @@ public class SpiritualSpells {
     // =========================================================================
     public static final DeferredHolder<AbstractSpell, HakureiSpell> HAKUREI =
             SPELLS.register("hakurei", HakureiSpell::new);
+
+    // =========================================================================
+    // HECHIZO ÚNICO DE LOS MAGOS DE LA CORTE (ENSEÑADO POR EL MAGO ANCIANO)
+    // =========================================================================
+    public static final DeferredHolder<AbstractSpell, ManaZoneSpell> MANA_ZONE =
+            SPELLS.register("mana_zone", ManaZoneSpell::new);
 }
 

@@ -47,6 +47,8 @@ public class AbyssDungeonEvents {
             net.minecraft.world.entity.Entity entity = event.getEntity();
             if (entity instanceof net.minecraft.world.entity.monster.Enemy || entity instanceof net.minecraft.world.entity.monster.Monster) {
                 if (!(entity instanceof com.pablo.tenseicraft.entities.VoidbornEntity)
+                        && !(entity instanceof com.pablo.tenseicraft.entities.VoidbornLeechEntity)
+                        && !(entity instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity)
                         && !(entity instanceof com.pablo.tenseicraft.entities.ColossalVoidbornEntity)
                         && !(entity instanceof com.pablo.tenseicraft.entities.HornedVoidbornEntity)
                         && !(entity instanceof com.pablo.tenseicraft.entities.HornlessVoidbornEntity)

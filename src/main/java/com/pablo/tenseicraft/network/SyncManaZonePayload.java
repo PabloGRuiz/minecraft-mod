@@ -1,0 +1,47 @@
+package com.pablo.tenseicraft.network;
+
+import com.pablo.tenseicraft.TenseiCraftMod;
+import com.pablo.tenseicraft.client.renderer.KiAuraRenderer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+public record SyncManaZonePayload(int entityId, long durationTicks, float maxRadius, int colorRgb) implements CustomPacketPayload {
+
+    public static final Type<SyncManaZonePayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "sync_mana_zone"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, SyncManaZonePayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, SyncManaZonePayload::entityId,
+            ByteBufCodecs.VAR_LONG, SyncManaZonePayload::durationTicks,
+            ByteBufCodecs.FLOAT, SyncManaZonePayload::maxRadius,
+            ByteBufCodecs.INT, SyncManaZonePayload::colorRgb,
+            SyncManaZonePayload::new
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    public static void handle(SyncManaZonePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.level != null) {
+                if (payload.durationTicks() <= 0L) {
+                    KiAuraRenderer.clearManaZone(payload.entityId());
+                } else {
+                    long currentTick = mc.level.getGameTime();
+                    long expireTick = currentTick + payload.durationTicks();
+                    float r = ((payload.colorRgb() >> 16) & 0xFF) / 255.0F;
+                    float g = ((payload.colorRgb() >> 8) & 0xFF) / 255.0F;
+                    float b = (payload.colorRgb() & 0xFF) / 255.0F;
+                    KiAuraRenderer.setManaZone(payload.entityId(), currentTick, expireTick, payload.maxRadius(), r, g, b);
+                }
+            }
+        });
+    }
+}

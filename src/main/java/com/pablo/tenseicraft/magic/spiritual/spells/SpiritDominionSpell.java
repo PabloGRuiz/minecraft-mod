@@ -42,14 +42,14 @@ public class SpiritDominionSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.LEGENDARY)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(6)
+            .setCooldownSeconds(11)
             .build();
 
     public SpiritDominionSpell() {
         this.baseManaCost = 45;
         this.manaCostPerLevel = 6;
-        this.baseSpellPower = 12;
-        this.spellPowerPerLevel = 3;
+        this.baseSpellPower = 9;
+        this.spellPowerPerLevel = 2;
         this.castTime = 0;
     }
 
@@ -105,7 +105,7 @@ public class SpiritDominionSpell extends AbstractSpell {
         }
 
         double radius = 7.0 + (spellLevel * 0.5);
-        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.25) + (fortitude * 0.25));
+        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.15) + (fortitude * 0.15));
 
         // Sonidos colosales de impacto gravitacional
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),

@@ -202,6 +202,11 @@ public class TenseiCraftMod {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.pablo.tenseicraft.entities.VoidbornEntity::checkVoidbornSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.VOIDBORN_LEECH.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pablo.tenseicraft.entities.VoidbornLeechEntity::checkLeechSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ModEntities.VOIDBORN_EXECUTOR.get(),
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

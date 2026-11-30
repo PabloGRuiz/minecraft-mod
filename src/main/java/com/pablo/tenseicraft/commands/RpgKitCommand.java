@@ -9,9 +9,7 @@ import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
 import com.pablo.tenseicraft.data.StatType;
 import com.pablo.tenseicraft.events.ModAttributesHandler;
-import com.pablo.tenseicraft.items.AdventurerCardItem;
 import com.pablo.tenseicraft.items.ModItems;
-import com.pablo.tenseicraft.items.SpiritualSwordItem;
 import com.pablo.tenseicraft.network.ModNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -48,28 +46,24 @@ public class RpgKitCommand {
     }
 
     public static void giveTestKit(ServerPlayer player) {
-        // 1. Configurar Progreso RPG: Rango C de Aventurero, Nivel 45 (mínimo de Rango C) y puntos libres sin asignar
+        // 1. Configurar Progreso RPG: Rango D de Aventurero, Nivel 30 (mínimo de Rango D) y sus puntos libres sin asignar
         PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
         if (data != null) {
-            // Asegurar estadísticas base de nacimiento (1 a 10)
             data.rollBirthStatsIfNeeded(player.getRandom());
 
-            // Desbloqueo divino con Dios Ares por defecto
             data.setDivineBlessingUnlocked(true);
             if (data.getPatronGodId().isEmpty()) {
                 data.setPatronGodId(GreekGod.ARES.getId());
             }
 
-            // Establecer Rango C de Aventurero
-            data.setRank(AdventurerRank.C);
+            data.setRank(AdventurerRank.D);
             data.setGuildRegistered(true);
             data.setReceivedAdventurerCard(true);
 
-            // Nivel RPG 45 (mínimo para estar en Rango C)
-            data.setRpgLevel(45);
+            // Nivel RPG 30 (mínimo de Rango D -> 29 puntos libres correspondientes al rango)
+            data.setRpgLevel(30);
             data.setRpgXp(0);
 
-            // NO asignar puntos automáticamente: dejar los 44 puntos libres para que el jugador los asigne
             data.resetAllocatedPoints();
             data.setLifePoints(StatType.FORTITUDE, 0);
             data.setLifePoints(StatType.DEXTERITY, 0);
@@ -77,7 +71,6 @@ public class RpgKitCommand {
             data.setLifePoints(StatType.LUCK, 0);
             data.setBonusPendingPoints(0);
 
-            // Actualizar y sincronizar atributos y maná
             ModAttributesHandler.updatePlayerAttributes(player);
             data.setCurrentMana(player, data.getMaxMana(player));
             data.setLastReleasedManaCap(data.getMaxMana(player));
@@ -85,8 +78,8 @@ public class RpgKitCommand {
             ModNetworking.syncMana(player);
         }
 
-        // Sincronizar nivel de experiencia de Minecraft al nivel 45
-        player.setExperienceLevels(Math.max(player.experienceLevel, 45));
+        // Sincronizar nivel de experiencia vanilla mínimo al de Rango D (30)
+        player.setExperienceLevels(Math.max(player.experienceLevel, 30));
 
         // 2. Armadura completa de Hierro y Escudo
         equipOrGive(player, EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
@@ -95,34 +88,17 @@ public class RpgKitCommand {
         equipOrGive(player, EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
         equipOrGive(player, EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
 
-        // 3. Entregar Espada Espiritual vinculada con Afinidad al máximo (200/200), lista para despertar pero SIN NOMBRE
-        ItemStack kitSword = new ItemStack(ModItems.SPIRITUAL_SWORD.get());
-        SpiritualSwordItem.bindSoulVassal(kitSword, player);
-        SpiritualSwordItem.setBladeStyle(kitSword, SpiritualSwordItem.BladeStyle.DUELIST);
-        SpiritualSwordItem.setBladeElement(kitSword, SpiritualSwordItem.BladeElement.NONE);
-        SpiritualSwordItem.setTrialReady(kitSword, true);
-        SpiritualSwordItem.setFirstReleaseUnlocked(kitSword, false); // Listo para el rito de nombramiento en el yunque
-        SpiritualSwordItem.setAffinity(kitSword, 200); // Afinidad máxima lista para el despertar
-        SpiritualSwordItem.setFirstRelease(kitSword, false);
-        equipOrGive(player, EquipmentSlot.MAINHAND, kitSword);
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
-                player,
-                new io.redspace.ironsspellbooks.network.EquipmentChangedPacket()
-        );
+        // 3. Set completo de herramientas de Hierro (Espada, Pico, Hacha, Pala y Azada)
+        equipOrGive(player, EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        giveItem(player, new ItemStack(Items.IRON_PICKAXE));
+        giveItem(player, new ItemStack(Items.IRON_AXE));
+        giveItem(player, new ItemStack(Items.IRON_SHOVEL));
+        giveItem(player, new ItemStack(Items.IRON_HOE));
 
-        // 4. Yunque para bautizar y despertar la Espada Espiritual
-        giveItem(player, new ItemStack(Items.ANVIL));
-
-        // 5. Comida y manzanas doradas
-        giveItem(player, new ItemStack(Items.COOKED_BEEF, 64));
-        giveItem(player, new ItemStack(Items.GOLDEN_APPLE, 16));
-
-        // 6. Huevos de Spawn: SOLO Alice (2) y 10 Hoglins
-        giveItem(player, new ItemStack(ModItems.ALICE_SPAWN_EGG.get(), 2));
-        giveItem(player, new ItemStack(Items.HOGLIN_SPAWN_EGG, 10));
-
-        // 7. Tarjeta de Aventurero (Rango C, Nivel 45)
-        giveItem(player, AdventurerCardItem.createPlayerCard(player, player.getData(ModAttachments.PLAYER_RPG_DATA)));
+        // 4. Comida y un par de pociones de experiencia propias del mod
+        giveItem(player, new ItemStack(Items.COOKED_BEEF, 32));
+        giveItem(player, new ItemStack(ModItems.RPG_EXPERIENCE_BOTTLE.get(), 2));
+        giveItem(player, new ItemStack(ModItems.HIGH_EXPERIENCE_BOTTLE.get(), 2));
 
         // Efectos sonoros y retroalimentación en chat
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -130,14 +106,13 @@ public class RpgKitCommand {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
 
-        int pendingPoints = (data != null) ? data.getPendingPointsCount() : 44;
+        int pendingPoints = (data != null) ? data.getPendingPointsCount() : 29;
         player.sendSystemMessage(Component.empty());
         player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.title"));
-        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.rank", AdventurerRank.C.getBadge()));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.rank", AdventurerRank.D.getBadge()));
         player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.points", pendingPoints));
         player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.armor"));
-        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.sword"));
-        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.eggs"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.tools"));
         player.sendSystemMessage(Component.translatable("tenseicraft.cmd.kit.provisions"));
         player.sendSystemMessage(Component.empty());
     }

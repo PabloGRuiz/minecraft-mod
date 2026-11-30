@@ -43,14 +43,14 @@ public class SenbonzakuraVortexSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.EPIC)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(7)
+            .setCooldownSeconds(12)
             .build();
 
     public SenbonzakuraVortexSpell() {
         this.baseManaCost = 45;
         this.manaCostPerLevel = 6;
-        this.baseSpellPower = 18;
-        this.spellPowerPerLevel = 4;
+        this.baseSpellPower = 13;
+        this.spellPowerPerLevel = 2;
         this.castTime = 0;
     }
 
@@ -98,7 +98,7 @@ public class SenbonzakuraVortexSpell extends AbstractSpell {
         }
 
         double radius = 8.5 + (spellLevel * 1.0);
-        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.55) + (dex * 0.30));
+        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.26) + (dex * 0.16));
 
         // Sonidos orquestales del vórtice
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),

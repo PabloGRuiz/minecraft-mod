@@ -392,11 +392,18 @@ public class CombatEvents {
         double bonusSwordCritChance = 0.0;
         double bonusSwordCritMult = 0.0;
 
+        boolean isMeleeHit = (direct == attacker)
+                && !source.is(DamageTypeTags.IS_PROJECTILE)
+                && !source.is(DamageTypeTags.BYPASSES_ARMOR)
+                && !"indirectMagic".equals(source.getMsgId())
+                && !"magic".equals(source.getMsgId())
+                && !source.getMsgId().contains("spell");
+
         if (attacker instanceof ServerPlayer player && (direct == attacker || !(direct instanceof Projectile))) {
             PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
             if (data != null) {
                 ItemStack heldSword = player.getMainHandItem();
-                if (heldSword.getItem() instanceof SpiritualSwordItem && !SpiritualSwordItem.isTemporarilyExhausted(heldSword)) {
+                if (isMeleeHit && heldSword.getItem() instanceof SpiritualSwordItem && !SpiritualSwordItem.isTemporarilyExhausted(heldSword)) {
                     String ownerUuid = SpiritualSwordItem.getOwnerUUID(heldSword);
                     boolean isOwner = ownerUuid.isEmpty() || ownerUuid.equals(player.getUUID().toString());
 
@@ -406,13 +413,13 @@ public class CombatEvents {
                         }
 
                         if (SpiritualSwordItem.isFirstRelease(heldSword) && !data.isDenseSoul()) {
-                            // Power-up de Primera Liberación: +50% al daño cuerpo a cuerpo general
-                            event.setNewDamage(event.getNewDamage() * 1.50f);
+                            // Power-up de Primera Liberación: +30% al daño cuerpo a cuerpo
+                            event.setNewDamage(event.getNewDamage() * 1.30f);
                         }
 
                         long currentTick = player.level().getGameTime();
                         boolean overdrive = player.getPersistentData().getLong("RpgSwordOverdriveUntil") > currentTick;
-                        float overdriveMult = overdrive ? 2.0f : 1.0f;
+                        float overdriveMult = overdrive ? 1.5f : 1.0f;
 
                         SpiritualSwordItem.BladeStyle style = SpiritualSwordItem.getBladeStyle(heldSword);
                         SpiritualSwordItem.BladeElement element = SpiritualSwordItem.getBladeElement(heldSword);
@@ -421,21 +428,21 @@ public class CombatEvents {
                         // A. ESTILO PASIVO (Duelista / Frenesí / Baluarte / Filo Fantasma)
                         switch (style) {
                             case DUELIST -> {
-                                // Duelista: +15% daño base de Gran Espada y +40% adicional si contraataca tras un bloqueo o parry reciente
+                                // Duelista: +10% daño base y +25% adicional si contraataca tras un bloqueo o parry reciente
                                 long lastBlock = player.getPersistentData().getLong("RpgLastSwordBlockTick");
                                 boolean counterStrike = isRiposte || (currentTick - lastBlock <= 60);
-                                float duelistMult = counterStrike ? 1.55f : 1.15f;
+                                float duelistMult = counterStrike ? 1.35f : 1.10f;
                                 event.setNewDamage(event.getNewDamage() * duelistMult);
                             }
                             case FRENZY -> {
-                                // Frenesí: Golpes consecutivos acumulan hasta 5 cargas (+8% daño por carga y Prisa en mano)
+                                // Frenesí: Golpes consecutivos acumulan hasta 5 cargas (+5% daño por carga y Prisa en mano)
                                 long lastHit = player.getPersistentData().getLong("RpgFrenzyLastHitTick");
                                 int stacks = (currentTick - lastHit <= 70) ? player.getPersistentData().getInt("RpgFrenzyStacks") : 0;
                                 stacks = Math.min(5, stacks + 1);
                                 player.getPersistentData().putLong("RpgFrenzyLastHitTick", currentTick);
                                 player.getPersistentData().putInt("RpgFrenzyStacks", stacks);
 
-                                event.setNewDamage(event.getNewDamage() * (1.0f + stacks * 0.08f));
+                                event.setNewDamage(event.getNewDamage() * (1.0f + stacks * 0.05f));
                                 player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                                         net.minecraft.world.effect.MobEffects.DIG_SPEED, 65, Math.min(2, stacks - 1), false, false, false));
                             }
@@ -446,28 +453,28 @@ public class CombatEvents {
                         switch (resonance) {
                             case SPIRIT -> {
                                 int spirit = data.getTotalStatPoints(player, StatType.SPIRIT);
-                                event.setNewDamage(event.getNewDamage() + (spirit * 0.45f * overdriveMult));
+                                event.setNewDamage(event.getNewDamage() + (spirit * 0.22f * overdriveMult));
                                 data.regenerateMana(player, 1.5f * overdriveMult);
                                 ModNetworking.syncMana(player);
                             }
                             case FORTITUDE -> {
                                 int fort = data.getTotalStatPoints(player, StatType.FORTITUDE);
-                                event.setNewDamage(event.getNewDamage() + (fort * 0.40f * overdriveMult));
+                                event.setNewDamage(event.getNewDamage() + (fort * 0.20f * overdriveMult));
                                 Vec3 kb = player.getLookAngle().normalize().scale(0.35);
                                 victim.push(kb.x, 0.1, kb.z);
                             }
                             case DEXTERITY -> {
                                 int dex = data.getTotalStatPoints(player, StatType.DEXTERITY);
-                                event.setNewDamage(event.getNewDamage() + (dex * 0.30f * overdriveMult));
+                                event.setNewDamage(event.getNewDamage() + (dex * 0.16f * overdriveMult));
                                 bonusSwordCritChance = 12.0 * overdriveMult;
-                                bonusSwordCritMult = 0.35 * overdriveMult;
+                                bonusSwordCritMult = 0.22 * overdriveMult;
                             }
                             case LUCK -> {
                                 int luck = data.getTotalStatPoints(player, StatType.LUCK);
-                                event.setNewDamage(event.getNewDamage() + (luck * 0.35f * overdriveMult));
-                                double jackpotChance = (15.0 + luck * 1.2) * overdriveMult;
+                                event.setNewDamage(event.getNewDamage() + (luck * 0.18f * overdriveMult));
+                                double jackpotChance = (12.0 + luck * 0.8) * overdriveMult;
                                 if (player.getRandom().nextDouble() * 100.0 < jackpotChance) {
-                                    event.setNewDamage(event.getNewDamage() * 1.85f);
+                                    event.setNewDamage(event.getNewDamage() * 1.45f);
                                     data.regenerateMana(player, 4.0f);
                                     ModNetworking.syncMana(player);
                                     if (player.level() instanceof ServerLevel sl) {
@@ -478,8 +485,10 @@ public class CombatEvents {
                             }
                         }
 
-                        // C. EFECTO DE IMPACTO ELEMENTAL (Ignis / Fulgur / Glacies / Umbra)
-                        if (player.level() instanceof ServerLevel sl) {
+                        // C. EFECTO DE IMPACTO ELEMENTAL (Ignis / Fulgur / Glacies / Umbra) — disparo único
+                        if (player.level() instanceof ServerLevel sl
+                                && element != SpiritualSwordItem.BladeElement.NONE
+                                && (SpiritualSwordItem.getAffinity(heldSword) >= 100 || SpiritualSwordItem.isFirstRelease(heldSword))) {
                             SpiritualSwordItem.applyElementalStatusEffect(sl, player, victim, element, event.getNewDamage());
                         }
                     }

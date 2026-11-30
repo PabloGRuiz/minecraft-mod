@@ -44,14 +44,14 @@ public class SpiritualSlashSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.EPIC)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(3)
+            .setCooldownSeconds(6)
             .build();
 
     public SpiritualSlashSpell() {
         this.baseManaCost = 30;
         this.manaCostPerLevel = 5;
-        this.baseSpellPower = 9;
-        this.spellPowerPerLevel = 2;
+        this.baseSpellPower = 7;
+        this.spellPowerPerLevel = 1;
         this.castTime = 0;
     }
 
@@ -114,7 +114,7 @@ public class SpiritualSlashSpell extends AbstractSpell {
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.PLAYERS, 0.9f, 1.35f);
 
         float spellMultiplier = getEntityPowerMultiplier(entity);
-        float baseDamage = (9.0f + (spirit * 0.65f) + (spellLevel * 2.0f)) * spellMultiplier;
+        float baseDamage = (7.0f + (spirit * 0.28f) + (spellLevel * 1.4f)) * spellMultiplier;
         Set<Integer> hitIds = new HashSet<>();
 
         for (double d = 1.2; d <= 10.0; d += 0.75) {

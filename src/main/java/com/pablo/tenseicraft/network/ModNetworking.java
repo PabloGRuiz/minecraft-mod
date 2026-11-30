@@ -173,6 +173,13 @@ public class ModNetworking {
                 SyncOppressiveAuraPayload::handle
         );
 
+        // Sync Court Mages Spherical Mana Zone (Server -> Client)
+        registrar.playToClient(
+                SyncManaZonePayload.TYPE,
+                SyncManaZonePayload.STREAM_CODEC,
+                SyncManaZonePayload::handle
+        );
+
         // Beam Clash: Left Click Spam (Client -> Server)
         registrar.playToServer(
                 BeamClickSpamPayload.TYPE,
@@ -251,6 +258,18 @@ public class ModNetworking {
                 ReforgeResultPayload.TYPE,
                 ReforgeResultPayload.STREAM_CODEC,
                 ReforgeResultPayload::handle
+        );
+
+        // Spiritual Sword Naming UI & Bind (Server -> Client, Client -> Server)
+        registrar.playToClient(
+                OpenSwordNamingScreenPayload.TYPE,
+                OpenSwordNamingScreenPayload.STREAM_CODEC,
+                OpenSwordNamingScreenPayload::handle
+        );
+        registrar.playToServer(
+                NameSpiritualSwordPayload.TYPE,
+                NameSpiritualSwordPayload.STREAM_CODEC,
+                NameSpiritualSwordPayload::handle
         );
 
         // Furia Primordial Combos (Client -> Server)

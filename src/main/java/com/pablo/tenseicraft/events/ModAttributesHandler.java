@@ -30,6 +30,7 @@ public class ModAttributesHandler {
     private static final ResourceLocation MOD_SKILL_PHYSICAL_DAMAGE = ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "stat_skill_physical_damage");
     private static final ResourceLocation MOD_SPIRIT_SPELL_POWER = ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "stat_spirit_spell_power");
     private static final ResourceLocation MOD_SOUL_DENSITY_SPELL_PENALTY = ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "soul_density_spell_power_penalty");
+    private static final ResourceLocation MOD_MANA_ZONE_SPIRITUAL_POWER = ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "mana_zone_spiritual_power");
 
     // God Blessing Passive Modifiers
     private static final ResourceLocation MOD_GOD_HERMES_SPEED = ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "god_hermes_speed");
@@ -129,6 +130,10 @@ public class ModAttributesHandler {
         double soulSpellPenalty = data.getTechniqueEffectivenessMultiplier() - 1.0;
         applyModifier(player, com.pablo.tenseicraft.magic.spiritual.SpiritualAttributes.SPIRITUAL_SPELL_POWER,
                 MOD_SOUL_DENSITY_SPELL_PENALTY, soulSpellPenalty, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+        boolean manaZoneActive = player.level() != null && data.isManaZoneActive(player.level().getGameTime());
+        applyModifier(player, com.pablo.tenseicraft.magic.spiritual.SpiritualAttributes.SPIRITUAL_SPELL_POWER,
+                MOD_MANA_ZONE_SPIRITUAL_POWER, manaZoneActive ? 0.50 : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
         if (com.pablo.tenseicraft.compat.irons.IronsSpellsCompat.isLoaded()) {
             boolean surge = data.isSpiritSurgeActive(player.level().getGameTime());

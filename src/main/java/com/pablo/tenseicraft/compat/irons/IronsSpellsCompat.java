@@ -44,6 +44,8 @@ public class IronsSpellsCompat {
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "soul_density_irons_spell_penalty");
     private static final ResourceLocation MOD_BOSS_RANK_A_SPELL_POWER =
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "boss_rank_a_spell_power");
+    private static final ResourceLocation MOD_MANA_ZONE_SPELL_POWER =
+            ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "mana_zone_spell_power");
 
     public static void boostBossSpellPower(LivingEntity entity, double bonusSpellPower) {
         if (!isLoaded() || entity == null || entity.level().isClientSide() || bonusSpellPower <= 0.0) return;
@@ -172,6 +174,9 @@ public class IronsSpellsCompat {
             PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
             double soulPenalty = (rpgData != null) ? (rpgData.getTechniqueEffectivenessMultiplier() - 1.0) : 0.0;
             applyModifier(player, AttributeRegistry.SPELL_POWER, MOD_SOUL_DENSITY_IRONS_SPELL_PENALTY, soulPenalty, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+            boolean manaZoneActive = rpgData != null && rpgData.isManaZoneActive(player.level().getGameTime());
+            applyModifier(player, AttributeRegistry.SPELL_POWER, MOD_MANA_ZONE_SPELL_POWER, manaZoneActive ? 0.50 : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         } catch (Throwable t) {
             TenseiCraftMod.LOGGER.error("Error aplicando modificadores de espíritu para Iron's Spells: ", t);
         }
@@ -283,6 +288,16 @@ public class IronsSpellsCompat {
 
             io.redspace.ironsspellbooks.api.spells.SchoolType spellSchool = event.getSchoolType();
             io.redspace.ironsspellbooks.api.spells.SchoolType spiritualSchool = com.pablo.tenseicraft.magic.spiritual.SpiritualSchool.SPIRITUAL.get();
+            boolean isManaZone = com.pablo.tenseicraft.magic.GrimoireElementHelper.isUniversalGrimoireSpellId(event.getSpellId());
+
+            if (isManaZone && !data.hasManaZoneUnlocked()) {
+                event.setCanceled(true);
+                player.displayClientMessage(
+                        Component.translatable("tenseicraft.spell.mana_zone.locked").withStyle(ChatFormatting.RED),
+                        true
+                );
+                return;
+            }
 
             // Bloquear lanzamiento desde Grimorios comunes / Grimorio del Segador o sin Grimorio Personal invocado [X]
             if (event.getCastSource() == io.redspace.ironsspellbooks.api.spells.CastSource.SPELLBOOK) {
@@ -295,7 +310,7 @@ public class IronsSpellsCompat {
                     );
                     return;
                 }
-                if (spellSchool == spiritualSchool) {
+                if (spellSchool == spiritualSchool && !isManaZone) {
                     event.setCanceled(true);
                     player.displayClientMessage(
                             Component.translatable("tenseicraft.irons.spiritual_tech_sword_only"),
@@ -306,7 +321,7 @@ public class IronsSpellsCompat {
             }
 
             // Restricción elemental estricta: en magia de ISB/Grimorio solo puedes lanzar hechizos de tu Elemento Espiritual
-            if (spellSchool != null && spellSchool != spiritualSchool) {
+            if (spellSchool != null && spellSchool != spiritualSchool && !isManaZone) {
                 com.pablo.tenseicraft.items.SpiritualSwordItem.BladeElement playerElement =
                         com.pablo.tenseicraft.magic.GrimoireElementHelper.resolvePlayerElement(player, data);
                 if (!com.pablo.tenseicraft.magic.GrimoireElementHelper.isSchoolAllowed(playerElement, spellSchool)) {

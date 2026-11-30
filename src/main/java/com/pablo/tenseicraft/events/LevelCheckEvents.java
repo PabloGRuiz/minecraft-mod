@@ -206,6 +206,19 @@ public class LevelCheckEvents {
             if (rpgData != null && rpgData.isOppressiveAuraActive(gameTime)) {
                 applyOppressiveAuraTick(serverPlayer, rpgData);
             }
+            if (rpgData != null && rpgData.isManaZoneActive(gameTime)) {
+                applyManaZoneTick(serverPlayer, rpgData);
+            } else if (rpgData != null && rpgData.getManaZoneUntilTick() > 0L) {
+                rpgData.clearManaZone();
+                ModAttributesHandler.updatePlayerAttributes(serverPlayer);
+                ModNetworking.syncToPlayer(serverPlayer);
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                        serverPlayer,
+                        new com.pablo.tenseicraft.network.SyncManaZonePayload(serverPlayer.getId(), 0L, 0.0F, 0)
+                );
+                serverPlayer.serverLevel().playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
+                        SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.85F, 1.15F);
+            }
         }
 
         if (serverPlayer.tickCount % 20 == 0) {
@@ -288,6 +301,43 @@ public class LevelCheckEvents {
                         5, 0.25, 0.35, 0.25, -0.2
                 );
             }
+        }
+    }
+
+    private static void applyManaZoneTick(ServerPlayer player, PlayerRpgData data) {
+        float radius = com.pablo.tenseicraft.magic.spiritual.spells.ManaZoneSpell.computeManaZoneRadius(player, data);
+        double centerX = player.getX();
+        double centerY = player.getY() + 1.0;
+        double centerZ = player.getZ();
+        double radiusSq = radius * radius;
+
+        AABB box = new AABB(
+                centerX - radius, centerY - radius, centerZ - radius,
+                centerX + radius, centerY + radius, centerZ + radius
+        );
+
+        java.util.List<LivingEntity> targets = player.serverLevel().getEntitiesOfClass(
+                LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator()
+        );
+
+        for (LivingEntity target : targets) {
+            double dx = target.getX() - centerX;
+            double dy = (target.getY() + target.getBbHeight() * 0.5) - centerY;
+            double dz = target.getZ() - centerZ;
+            if (dx * dx + dy * dy + dz * dz <= radiusSq) {
+                target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, true, false, false));
+            }
+        }
+
+        ServerLevel sl = player.serverLevel();
+        for (int i = 0; i < 6; i++) {
+            double theta = Math.acos(1.0 - 2.0 * sl.random.nextDouble());
+            double phi = sl.random.nextDouble() * Math.PI * 2.0;
+            double px = centerX + radius * Math.sin(theta) * Math.cos(phi);
+            double py = centerY + radius * Math.cos(theta);
+            double pz = centerZ + radius * Math.sin(theta) * Math.sin(phi);
+            sl.sendParticles(ParticleTypes.ENCHANT, px, py, pz, 1, 0.1, 0.1, 0.1, 0.02);
         }
     }
 

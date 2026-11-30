@@ -303,7 +303,9 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
             held = player.getItemInHand(InteractionHand.OFF_HAND);
         }
 
-        boolean isBondingSword = (held.getItem() instanceof SpiritualSwordItem) && !SpiritualSwordItem.isSoulBound(held);
+        boolean isBondingSword = (held.getItem() instanceof SpiritualSwordItem)
+                && !SpiritualSwordItem.isSoulBound(held)
+                && held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
 
         if (isBondingSword && data.getCurrentMana(player) < 200.0f) {
             player.displayClientMessage(

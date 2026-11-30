@@ -165,7 +165,10 @@ public enum ThreatLevel {
             return outlaw.isHazardTier() ? HAZARD : A;
         }
 
-        // Specific Voidborn variants (Rank B, Rank A, or HAZARD Executor)
+        // Specific Voidborn variants (Rank B, Rank A, or HAZARD Executor; Leech is Rank C or Rank B)
+        if (entity instanceof com.pablo.tenseicraft.entities.VoidbornLeechEntity leech) {
+            return leech.isRankB() ? B : C;
+        }
         if (entity instanceof com.pablo.tenseicraft.entities.VoidbornEntity voidborn) {
             if (voidborn.isExecutor()) {
                 return HAZARD;

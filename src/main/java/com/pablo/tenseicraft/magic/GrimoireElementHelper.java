@@ -250,15 +250,83 @@ public final class GrimoireElementHelper {
     }
 
     /**
+     * Indica si un hechizo universal del Grimorio (ej. Zona de Maná) ignora la restricción elemental.
+     */
+    public static boolean isUniversalGrimoireSpell(AbstractSpell spell) {
+        return spell != null && isUniversalGrimoireSpellId(spell.getSpellId());
+    }
+
+    public static boolean isUniversalGrimoireSpellId(String spellId) {
+        if (spellId == null || spellId.isEmpty()) {
+            return false;
+        }
+        AbstractSpell manaZone = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.MANA_ZONE.get();
+        return manaZone != null && manaZone.getSpellId().equals(spellId);
+    }
+
+    /**
+     * Enseña al jugador el hechizo único Zona de Maná (Mana Zone) de los Magos de la Corte.
+     */
+    public static boolean grantManaZone(ServerPlayer player, PlayerRpgData data) {
+        if (player == null || data == null || data.hasManaZoneUnlocked()) {
+            return false;
+        }
+
+        AbstractSpell manaZone = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.MANA_ZONE.get();
+        if (manaZone == null) {
+            return false;
+        }
+
+        data.setManaZoneUnlocked(true);
+        data.unlockGrimoireSpell(manaZone.getSpellId(), 1);
+
+        if (data.isGrimoireSummoned()) {
+            ItemStack rebuilt = buildGrimoireStack(player, data);
+            Utils.setPlayerSpellbookStack(player, rebuilt);
+            PacketDistributor.sendToPlayer(player, new EquipmentChangedPacket());
+        }
+        ModNetworking.syncToPlayer(player);
+
+        ServerLevel sl = player.serverLevel();
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.15F);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.1F, 1.25F);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.1F, 1.15F);
+        sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                player.getX(), player.getY() + 1.1, player.getZ(), 28, 0.45, 0.6, 0.45, 0.12);
+        sl.sendParticles(ParticleTypes.ENCHANT,
+                player.getX(), player.getY() + 1.2, player.getZ(), 35, 0.5, 0.6, 0.5, 0.12);
+        sl.sendParticles(ParticleTypes.END_ROD,
+                player.getX(), player.getY() + 1.1, player.getZ(), 18, 0.45, 0.5, 0.45, 0.06);
+
+        player.sendSystemMessage(Component.empty());
+        player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.mana_zone.header"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.mana_zone.speech"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.mana_zone.hint"));
+        player.sendSystemMessage(Component.empty());
+
+        ModNetworking.sendQuestToast(player, "spell.tenseicraft.mana_zone", "tenseicraft.elder_wizard.mana_zone.toast", true);
+        return true;
+    }
+
+    /**
      * Cuenta cuántos hechizos válidos para el elemento actual tiene desbloqueados el jugador en su Grimorio.
      */
     public static int countExpectedGrimoireSpells(PlayerRpgData data, BladeElement element) {
         if (data == null) return 0;
+        if (data.hasManaZoneUnlocked()) {
+            AbstractSpell manaZone = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.MANA_ZONE.get();
+            if (manaZone != null) {
+                data.unlockGrimoireSpell(manaZone.getSpellId(), 1);
+            }
+        }
         AbstractSpell starter = getStarterSpell(element);
         int count = (starter != null) ? 1 : 0;
         for (String id : data.getUnlockedGrimoireSpells().keySet()) {
             AbstractSpell sp = SpellRegistry.getSpell(id);
-            if (sp != null && sp != starter && isSchoolAllowed(element, sp.getSchoolType())) {
+            if (sp != null && sp != starter && (isSchoolAllowed(element, sp.getSchoolType()) || isUniversalGrimoireSpell(sp))) {
                 count++;
                 if (count >= 10) break;
             }
@@ -275,6 +343,12 @@ public final class GrimoireElementHelper {
         AbstractSpell starter = getStarterSpell(element);
         if (starter != null && data != null) {
             data.unlockGrimoireSpell(starter.getSpellId(), 1);
+        }
+        if (data != null && data.hasManaZoneUnlocked()) {
+            AbstractSpell manaZone = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.MANA_ZONE.get();
+            if (manaZone != null) {
+                data.unlockGrimoireSpell(manaZone.getSpellId(), 1);
+            }
         }
 
         // Si ya reclamó el hito de Rango C pero cambió de elemento (ej. reroll), garantizar un hechizo de Rango C del nuevo elemento
@@ -317,7 +391,7 @@ public final class GrimoireElementHelper {
                 if (slotIdx >= 10) break;
                 AbstractSpell spell = SpellRegistry.getSpell(entry.getKey());
                 if (spell == null || spell == starter) continue;
-                if (!isSchoolAllowed(element, spell.getSchoolType())) continue;
+                if (!isSchoolAllowed(element, spell.getSchoolType()) && !isUniversalGrimoireSpell(spell)) continue;
                 mutable.addSpellAtIndex(spell, Math.max(1, entry.getValue()), slotIdx++, true);
             }
         }

@@ -43,14 +43,14 @@ public class ThousandBladesSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.EPIC)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(3)
+            .setCooldownSeconds(7)
             .build();
 
     public ThousandBladesSpell() {
         this.baseManaCost = 30;
         this.manaCostPerLevel = 5;
-        this.baseSpellPower = 10;
-        this.spellPowerPerLevel = 2;
+        this.baseSpellPower = 8;
+        this.spellPowerPerLevel = 1;
         this.castTime = 0;
     }
 
@@ -106,7 +106,7 @@ public class ThousandBladesSpell extends AbstractSpell {
         Vec3 look = entity.getLookAngle().normalize();
         Vec3 start = entity.getEyePosition();
         double maxDist = 10.0 + (spellLevel * 1.0);
-        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.30));
+        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.18));
 
         // Efectos de sonido de torbellino de cuchillas
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),

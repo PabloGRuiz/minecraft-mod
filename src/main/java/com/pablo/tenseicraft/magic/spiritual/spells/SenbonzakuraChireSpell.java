@@ -42,14 +42,14 @@ public class SenbonzakuraChireSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.EPIC)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(4)
+            .setCooldownSeconds(9)
             .build();
 
     public SenbonzakuraChireSpell() {
         this.baseManaCost = 30;
         this.manaCostPerLevel = 5;
-        this.baseSpellPower = 14;
-        this.spellPowerPerLevel = 3;
+        this.baseSpellPower = 10;
+        this.spellPowerPerLevel = 2;
         this.castTime = 0;
     }
 
@@ -99,7 +99,7 @@ public class SenbonzakuraChireSpell extends AbstractSpell {
         Vec3 look = entity.getLookAngle().normalize();
         Vec3 start = entity.getEyePosition();
         double maxDist = 14.0 + (spellLevel * 1.5);
-        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.45) + (dex * 0.25));
+        float damage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.22) + (dex * 0.14));
 
         // Sonidos icónicos del despertar de la hoja en pétalos
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),

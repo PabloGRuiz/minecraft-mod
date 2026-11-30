@@ -42,14 +42,14 @@ public class SoulVortexSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.EPIC)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(5)
+            .setCooldownSeconds(9)
             .build();
 
     public SoulVortexSpell() {
         this.baseManaCost = 35;
         this.manaCostPerLevel = 5;
-        this.baseSpellPower = 8;
-        this.spellPowerPerLevel = 2;
+        this.baseSpellPower = 7;
+        this.spellPowerPerLevel = 1;
         this.castTime = 0;
     }
 
@@ -120,7 +120,7 @@ public class SoulVortexSpell extends AbstractSpell {
             serverLevel.sendParticles(ParticleTypes.FLASH, entity.getX(), entity.getY() + 1.0, entity.getZ(), 1, 0, 0, 0, 0);
         }
 
-        float damage = (8.0f + (spirit * 0.60f) + (spellLevel * 1.8f)) * getEntityPowerMultiplier(entity);
+        float damage = (6.5f + (spirit * 0.26f) + (spellLevel * 1.3f)) * getEntityPowerMultiplier(entity);
         AABB area = entity.getBoundingBox().inflate(radius, 3.0, radius);
         List<LivingEntity> targets = serverLevel.getEntitiesOfClass(LivingEntity.class, area,
                 e -> SpiritualSwordItem.isValidCombatTarget(entity, e));

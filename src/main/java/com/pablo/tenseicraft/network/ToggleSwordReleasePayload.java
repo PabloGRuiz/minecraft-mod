@@ -55,7 +55,21 @@ public record ToggleSwordReleasePayload(boolean unused) implements CustomPacketP
             }
 
             if (!SpiritualSwordItem.isSoulBound(stack)) {
-                player.displayClientMessage(Component.translatable("tenseicraft.sword_release.not_soul_bound"), true);
+                if (SpiritualSwordItem.isReadyToName(stack)) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                            player,
+                            new OpenSwordNamingScreenPayload(true)
+                    );
+                    return;
+                }
+                player.displayClientMessage(
+                        Component.translatable(
+                                "tenseicraft.sword_release.not_soul_bound",
+                                SpiritualSwordItem.getStoredXp(stack),
+                                SpiritualSwordItem.XP_REQUIRED_TO_NAME
+                        ),
+                        true
+                );
                 return;
             }
 

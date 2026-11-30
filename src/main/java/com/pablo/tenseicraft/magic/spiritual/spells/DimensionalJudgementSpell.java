@@ -45,14 +45,14 @@ public class DimensionalJudgementSpell extends AbstractSpell {
             .setMinRarity(SpellRarity.LEGENDARY)
             .setSchoolResource(SpiritualSchool.SPIRITUAL_RESOURCE)
             .setMaxLevel(5)
-            .setCooldownSeconds(4)
+            .setCooldownSeconds(10)
             .build();
 
     public DimensionalJudgementSpell() {
         this.baseManaCost = 40;
         this.manaCostPerLevel = 6;
-        this.baseSpellPower = 11;
-        this.spellPowerPerLevel = 3;
+        this.baseSpellPower = 9;
+        this.spellPowerPerLevel = 2;
         this.castTime = 0;
     }
 
@@ -131,7 +131,7 @@ public class DimensionalJudgementSpell extends AbstractSpell {
         List<LivingEntity> targets = serverLevel.getEntitiesOfClass(LivingEntity.class, sphereBox,
                 e -> e != entity && SpiritualSwordItem.isValidCombatTarget(entity, e));
 
-        float totalDamage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.35));
+        float totalDamage = (float) (getSpellPower(spellLevel, entity) + (spirit * 0.20));
 
         // Partículas de cúpula dimensional
         for (int i = 0; i < 40; i++) {
