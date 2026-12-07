@@ -205,6 +205,7 @@ public class VoidbornLeechEntity extends Monster {
 
     public static boolean isSameVoidFaction(@Nullable Entity entity) {
         return entity instanceof VoidbornLeechEntity
+                || entity instanceof VoidbornStalkerEntity
                 || entity instanceof VoidbornEntity
                 || entity instanceof HornlessVoidbornEntity
                 || entity instanceof HornedVoidbornEntity

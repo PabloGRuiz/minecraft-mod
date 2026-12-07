@@ -32,6 +32,7 @@ public class MobRankHandler {
                 || entity instanceof com.pablo.tenseicraft.entities.RedfoxEntity
                 || entity instanceof com.pablo.tenseicraft.entities.CinnamorollEntity
                 || entity instanceof com.pablo.tenseicraft.entities.VoidbornLeechEntity
+                || entity instanceof com.pablo.tenseicraft.entities.VoidbornStalkerEntity
                 || entity instanceof com.pablo.tenseicraft.entities.VoidbornEntity
                 || entity instanceof com.pablo.tenseicraft.entities.HornlessVoidbornEntity
                 || entity instanceof com.pablo.tenseicraft.entities.HornedVoidbornEntity

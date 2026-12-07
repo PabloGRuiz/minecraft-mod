@@ -146,6 +146,7 @@ public class TenseiCraftMod {
         event.put(ModEntities.REIMU_NPC.get(), com.pablo.tenseicraft.entities.ReimuNpcEntity.createAttributes().build());
         event.put(ModEntities.CINNAMOROLL.get(), com.pablo.tenseicraft.entities.CinnamorollEntity.createAttributes().build());
         event.put(ModEntities.VOIDBORN_LEECH.get(), com.pablo.tenseicraft.entities.VoidbornLeechEntity.createAttributes().build());
+        event.put(ModEntities.VOIDBORN_STALKER.get(), com.pablo.tenseicraft.entities.VoidbornStalkerEntity.createAttributes().build());
         event.put(ModEntities.COURT_MAGE.get(), com.pablo.tenseicraft.entities.CourtMageEntity.createAttributes().build());
         event.put(ModEntities.SPIRITUAL_REAPER.get(), com.pablo.tenseicraft.entities.SpiritualReaperEntity.createAttributes().build());
         event.put(ModEntities.OUTLAW.get(), com.pablo.tenseicraft.entities.OutlawEntity.createAttributes().build());

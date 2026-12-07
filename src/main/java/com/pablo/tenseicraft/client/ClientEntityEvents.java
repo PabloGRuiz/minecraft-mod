@@ -73,6 +73,8 @@ public class ClientEntityEvents {
                 com.pablo.tenseicraft.client.model.CinnamorollModel::createBodyLayer);
         event.registerLayerDefinition(com.pablo.tenseicraft.client.model.VoidbornLeechModel.LAYER_LOCATION,
                 com.pablo.tenseicraft.client.model.VoidbornLeechModel::createBodyLayer);
+        event.registerLayerDefinition(com.pablo.tenseicraft.client.model.VoidbornStalkerModel.LAYER_LOCATION,
+                com.pablo.tenseicraft.client.model.VoidbornStalkerModel::createBodyLayer);
         event.registerLayerDefinition(com.pablo.tenseicraft.client.model.GrimoireModel.LAYER_LOCATION,
                 com.pablo.tenseicraft.client.model.GrimoireModel::createBodyLayer);
         event.registerLayerDefinition(com.pablo.tenseicraft.client.model.MagicKnightMantleModel.LAYER_LOCATION,
@@ -181,6 +183,8 @@ public class ClientEntityEvents {
                 com.pablo.tenseicraft.client.renderer.CinnamorollRenderer::new);
         event.registerEntityRenderer(ModEntities.VOIDBORN_LEECH.get(),
                 com.pablo.tenseicraft.client.renderer.VoidbornLeechRenderer::new);
+        event.registerEntityRenderer(ModEntities.VOIDBORN_STALKER.get(),
+                com.pablo.tenseicraft.client.renderer.VoidbornStalkerRenderer::new);
         event.registerEntityRenderer(ModEntities.COURT_MAGE.get(),
                 ctx -> new com.pablo.tenseicraft.client.renderer.RecycledHumanoidRenderer<>(
                         ctx, com.pablo.tenseicraft.entities.CourtMageEntity::getSkinVariant));

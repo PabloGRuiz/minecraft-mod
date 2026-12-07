@@ -242,6 +242,13 @@ public class ModEntities {
                     .clientTrackingRange(10)
                     .build("voidborn_leech"));
 
+    public static final Supplier<EntityType<VoidbornStalkerEntity>> VOIDBORN_STALKER =
+            ENTITIES.register("voidborn_stalker", () -> EntityType.Builder.of(VoidbornStalkerEntity::new, MobCategory.MONSTER)
+                    .sized(0.85f, 2.75f)
+                    .eyeHeight(2.45f)
+                    .clientTrackingRange(12)
+                    .build("voidborn_stalker"));
+
     public static final Supplier<EntityType<CourtMageEntity>> COURT_MAGE =
             ENTITIES.register("court_mage", () -> EntityType.Builder.of(CourtMageEntity::new, MobCategory.CREATURE)
                     .sized(0.6f, 1.8f)

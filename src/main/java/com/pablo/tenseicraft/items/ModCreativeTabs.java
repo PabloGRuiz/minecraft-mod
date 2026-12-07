@@ -43,6 +43,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.HORNED_VOIDBORN_SPAWN_EGG.get());
                         output.accept(ModItems.COLOSSAL_VOIDBORN_SPAWN_EGG.get());
                         output.accept(ModItems.VOIDBORN_LEECH_SPAWN_EGG.get());
+                        output.accept(ModItems.VOIDBORN_STALKER_SPAWN_EGG.get());
                         output.accept(ModItems.ESCAPE_SCROLL.get());
                         output.accept(ModItems.ADVENTURER_CARD.get());
                         output.accept(ModItems.HIGH_EXPERIENCE_BOTTLE.get());

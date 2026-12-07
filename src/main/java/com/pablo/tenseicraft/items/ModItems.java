@@ -200,6 +200,14 @@ public class ModItems {
                     0xA855F7, // Violeta abisal suave
                     new Item.Properties()));
 
+    // Huevo generador de Voidborn Stalker (Acechador nocturno del Vacío)
+    public static final DeferredItem<Item> VOIDBORN_STALKER_SPAWN_EGG = ITEMS.register("voidborn_stalker_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.VOIDBORN_STALKER,
+                    0x0B0812, // Negro abisal profundo
+                    0x6D28D9, // Violeta espectral
+                    new Item.Properties()));
+
     // Huevo generador de Redfox (Aventurera Kitsune errante)
     public static final DeferredItem<Item> REDFOX_SPAWN_EGG = ITEMS.register("redfox_spawn_egg",
             () -> new DeferredSpawnEggItem(
