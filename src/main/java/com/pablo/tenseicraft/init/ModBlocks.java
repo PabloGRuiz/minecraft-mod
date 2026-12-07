@@ -96,6 +96,11 @@ public class ModBlocks {
                             .requiresCorrectToolForDrops()),
             block -> new BlockItem(block, new Item.Properties().rarity(Rarity.EPIC)));
 
+    // Cartel de Se Busca (único por jugador, colocable en muros)
+    public static final DeferredBlock<com.pablo.tenseicraft.blocks.WantedPosterBlock> WANTED_POSTER = registerBlock("wanted_poster",
+            com.pablo.tenseicraft.blocks.WantedPosterBlock::new,
+            com.pablo.tenseicraft.items.WantedPosterItem::new);
+
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> blockSupplier, Function<T, BlockItem> itemFactory) {
         DeferredBlock<T> block = BLOCKS.register(name, blockSupplier);
         ModItems.ITEMS.register(name, () -> itemFactory.apply(block.get()));

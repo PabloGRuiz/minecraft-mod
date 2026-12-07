@@ -269,4 +269,18 @@ public class ModEntities {
                     .eyeHeight(1.62f)
                     .clientTrackingRange(12)
                     .build("outlaw"));
+
+    public static final Supplier<EntityType<TrueHeroLeoEntity>> TRUE_HERO_LEO =
+            ENTITIES.register("true_hero_leo", () -> EntityType.Builder.of(TrueHeroLeoEntity::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(16)
+                    .build("true_hero_leo"));
+
+    public static final Supplier<EntityType<WorldTravelerNpcEntity>> WORLD_TRAVELER =
+            ENTITIES.register("world_traveler", () -> EntityType.Builder.of(WorldTravelerNpcEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.8f)
+                    .eyeHeight(1.62f)
+                    .clientTrackingRange(12)
+                    .build("world_traveler"));
 }

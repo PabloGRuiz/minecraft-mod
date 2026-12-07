@@ -37,14 +37,13 @@ public class RpgPhysicalSkillsScreen extends Screen {
     ) {}
 
     private final Screen parentScreen;
-    private static final int GUI_WIDTH = 380;
-    private static final int GUI_HEIGHT = 248;
-    private static final int PAGE_SIZE = 4;
+    private static final int GUI_WIDTH = 396;
+    private int guiHeight = 280;
 
     private int leftPos;
     private int topPos;
-    private int activeSubTab = 0; // 0 = Técnicas Espirituales, 1 = Artes y Habilidades
-    private int currentPage = 0;
+    private double scrollOffset = 0.0;
+    private double maxScroll = 0.0;
 
     public RpgPhysicalSkillsScreen(Screen parentScreen) {
         super(Component.translatable("tenseicraft.gui.skills_title"));
@@ -54,71 +53,30 @@ public class RpgPhysicalSkillsScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        this.guiHeight = Math.min(324, Math.max(244, this.height - 20));
         this.leftPos = (this.width - GUI_WIDTH) / 2;
-        this.topPos = (this.height - GUI_HEIGHT) / 2;
+        this.topPos = (this.height - guiHeight) / 2;
 
-        // 1. Barra superior unificada
+        // 1. Barra superior unificada (4 pestañas)
         RpgUiHelper.addNavigationBar(this, this::addRenderableWidget, leftPos, topPos, GUI_WIDTH, RpgUiHelper.NavTab.SKILLS);
 
-        Player player = Minecraft.getInstance().player;
-        PlayerRpgData data = (player != null) ? player.getData(ModAttachments.PLAYER_RPG_DATA) : null;
-
-        List<SpiritualTechnique> learnedSpiritual = collectLearnedSpiritual(data);
-        List<LearnedEntry> learnedOther = collectLearnedOther(player, data);
-
-        // 2. Sub-pestañas
-        int tabW = 176;
-        Component tab0Text = Component.literal(activeSubTab == 0 ? "§d§l" : "§7")
-                .append(Component.translatable("tenseicraft.gui.skills.tab.spiritual", learnedSpiritual.size()));
-        this.addRenderableWidget(Button.builder(tab0Text, b -> {
-            activeSubTab = 0;
-            currentPage = 0;
-            this.rebuildWidgets();
-        }).bounds(leftPos + 10, topPos + 43, tabW, 17)
-        .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.skills.tab.spiritual_tooltip")))
-        .build());
-
-        Component tab1Text = Component.literal(activeSubTab == 1 ? "§e§l" : "§7")
-                .append(Component.translatable("tenseicraft.gui.skills.tab.arts", learnedOther.size()));
-        this.addRenderableWidget(Button.builder(tab1Text, b -> {
-            activeSubTab = 1;
-            currentPage = 0;
-            this.rebuildWidgets();
-        }).bounds(leftPos + 194, topPos + 43, tabW, 17)
-        .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.skills.tab.arts_tooltip")))
-        .build());
-
-        // 3. Controles inferiores de paginación
-        int totalItems = (activeSubTab == 0) ? learnedSpiritual.size() : learnedOther.size();
-        int totalPages = Math.max(1, (int) Math.ceil(totalItems / (double) PAGE_SIZE));
-        currentPage = Math.max(0, Math.min(currentPage, totalPages - 1));
-
-        int bottomY = topPos + GUI_HEIGHT - 24;
-        Button prevBtn = Button.builder(Component.literal("§e◀"), b -> {
-            if (currentPage > 0) {
-                currentPage--;
-                this.rebuildWidgets();
-            }
-        }).bounds(leftPos + 10, bottomY, 24, 17).build();
-        prevBtn.active = currentPage > 0;
-        this.addRenderableWidget(prevBtn);
-
-        Button nextBtn = Button.builder(Component.literal("§e▶"), b -> {
-            if (currentPage < totalPages - 1) {
-                currentPage++;
-                this.rebuildWidgets();
-            }
-        }).bounds(leftPos + 92, bottomY, 24, 17).build();
-        nextBtn.active = currentPage < totalPages - 1;
-        this.addRenderableWidget(nextBtn);
-
         if (this.parentScreen != null) {
+            int bottomY = topPos + guiHeight - 24;
             this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.back_btn"), b -> {
                 if (this.minecraft != null) {
                     this.minecraft.setScreen(this.parentScreen);
                 }
             }).bounds(leftPos + GUI_WIDTH - 80, bottomY, 70, 17).build());
         }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (maxScroll > 0.0) {
+            this.scrollOffset = net.minecraft.util.Mth.clamp(this.scrollOffset - scrollY * 22.0, 0.0, this.maxScroll);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     private List<SpiritualTechnique> collectLearnedSpiritual(PlayerRpgData data) {
@@ -170,6 +128,21 @@ public class RpgPhysicalSkillsScreen extends Screen {
                     "§e[" + dashKey + "]",
                     Component.translatable("tenseicraft.gui.skills.dash.subline", dashCdStr).getString(),
                     0xFF3A8FB7,
+                    tt
+            ));
+        }
+
+        // 1b. Percepción Mejorada (Habilidad Pasiva del Viajero de Mundos)
+        if (data.hasSkill(TenseiMinimapHud.SKILL_ENHANCED_PERCEPTION)) {
+            List<Component> tt = new ArrayList<>();
+            tt.add(Component.translatable("tenseicraft.gui.skills.enhanced_perception.tt_title"));
+            tt.add(Component.translatable("tenseicraft.gui.skills.enhanced_perception.tt_ctrl"));
+            wrapLines(tt, Component.translatable("tenseicraft.gui.skills.enhanced_perception.tt_desc").getString(), ChatFormatting.GRAY, 220);
+            entries.add(new LearnedEntry(
+                    Component.translatable("tenseicraft.gui.skills.enhanced_perception.title").getString(),
+                    Component.translatable("tenseicraft.gui.skills.enhanced_perception.ctrl_badge").getString(),
+                    Component.translatable("tenseicraft.gui.skills.enhanced_perception.subline").getString(),
+                    0xFFD4AF37,
                     tt
             ));
         }
@@ -353,140 +326,178 @@ public class RpgPhysicalSkillsScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, this.width, this.height, 0xB8080A12);
-        RpgUiHelper.drawPanelFrame(graphics, leftPos, topPos, GUI_WIDTH, GUI_HEIGHT);
+        RpgUiHelper.drawPanelFrame(graphics, leftPos, topPos, GUI_WIDTH, guiHeight);
 
         Player player = Minecraft.getInstance().player;
         PlayerRpgData data = (player != null) ? player.getData(ModAttachments.PLAYER_RPG_DATA) : null;
 
         List<SpiritualTechnique> learnedSpiritual = collectLearnedSpiritual(data);
         List<LearnedEntry> learnedOther = collectLearnedOther(player, data);
+        boolean showFury = data != null && data.isDenseSoul() && data.isPrimordialFuryTabUnlocked();
 
         // Sub-cabecera
         graphics.drawString(this.font, Component.translatable("tenseicraft.gui.skills.header"), leftPos + 10, topPos + 30, 0xFFFFFFFF, true);
         Component summary = Component.translatable("tenseicraft.gui.skills.summary", learnedSpiritual.size(), SpiritualTechnique.values().length, learnedOther.size());
         graphics.drawString(this.font, summary, leftPos + GUI_WIDTH - 10 - this.font.width(summary), topPos + 30, 0xFFFFFFFF, false);
+        graphics.hLine(leftPos + 8, leftPos + GUI_WIDTH - 8, topPos + 41, 0xFF34394C);
 
-        int totalItems = (activeSubTab == 0) ? learnedSpiritual.size() : learnedOther.size();
-        int totalPages = Math.max(1, (int) Math.ceil(totalItems / (double) PAGE_SIZE));
-        currentPage = Math.max(0, Math.min(currentPage, totalPages - 1));
-
-        List<Component> hoveredTooltip = null;
-        int cardX = leftPos + 10;
-        int cardW = GUI_WIDTH - 20;
+        int viewX = leftPos + 10;
+        int viewTop = topPos + 45;
+        int viewBottom = topPos + guiHeight - (this.parentScreen != null ? 28 : 16);
+        int viewH = viewBottom - viewTop;
+        int cardW = GUI_WIDTH - 28;
         int cardH = 34;
 
-        if (activeSubTab == 0) {
-            if (learnedSpiritual.isEmpty()) {
-                graphics.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.skills.empty_spiritual_1"), leftPos + GUI_WIDTH / 2, topPos + 114, 0xFFAAAAAA);
-                graphics.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.skills.empty_spiritual_2"), leftPos + GUI_WIDTH / 2, topPos + 128, 0xFF888888);
-            } else {
-                String magicKey = ModKeyMappings.MAGIC_MODIFIER_KEY.get().getTranslatedKeyMessage().getString();
-                boolean freeMana = player != null && PlayerRpgData.isHoldingReleasedSpiritualSword(player);
-                int startIdx = currentPage * PAGE_SIZE;
-                int endIdx = Math.min(learnedSpiritual.size(), startIdx + PAGE_SIZE);
-                int itemY = topPos + 64;
+        boolean insideViewport = mouseX >= viewX && mouseX <= viewX + cardW && mouseY >= viewTop && mouseY <= viewBottom;
+        List<Component> hoveredTooltip = null;
 
-                for (int i = startIdx; i < endIdx; i++) {
-                    SpiritualTechnique tech = learnedSpiritual.get(i);
-                    boolean hover = mouseX >= cardX && mouseX <= cardX + cardW && mouseY >= itemY && mouseY <= itemY + cardH;
+        graphics.enableScissor(viewX, viewTop, viewX + cardW, viewBottom);
+        int itemY = viewTop - (int) Math.round(scrollOffset);
+        int startY = itemY;
 
-                    int cardBg = hover ? 0xAA172034 : 0x66101524;
-                    int outline = hover ? 0xFFE5A93C : 0xFF5D3F88;
-                    graphics.fill(cardX, itemY, cardX + cardW, itemY + cardH, cardBg);
-                    graphics.renderOutline(cardX, itemY, cardW, cardH, outline);
+        // --- SECCIÓN 1: TÉCNICAS ESPIRITUALES ---
+        drawSkillsSectionHeader(graphics, viewX, itemY, cardW,
+                Component.translatable("tenseicraft.gui.skills.tab.spiritual", learnedSpiritual.size()));
+        itemY += 16;
 
-                    Component tierTag = switch (tech) {
-                        case HAKUREI -> Component.translatable("tenseicraft.gui.tech_tier_short.unique");
-                        case CONNECT_REALITIES, OPPRESSIVE_AURA -> Component.translatable("tenseicraft.gui.tech_tier_short.advanced");
-                        case FAST_HEALING -> Component.translatable("tenseicraft.gui.tech_tier_short.intermediate");
-                        default -> Component.translatable("tenseicraft.gui.tech_tier_short.beginner");
-                    };
-                    String rawName = (tech == SpiritualTechnique.ELEMENTAL_BALL && player != null)
-                            ? SpiritualTechnique.getDynamicElementalBallNameComponent(player).getString()
-                            : tech.getDisplayNameComponent().getString();
-                    String compactName = rawName
-                            .replace("Técnica Espiritual Nro. ", "Nº ")
-                            .replace("Spiritual Technique No. ", "No. ")
-                            .replace("Spiritual Technique Nº ", "Nº ")
-                            .replace("Spiritual Technique #", "#");
-                    String comboStr = "§e[" + magicKey + "] + " + tech.getSequenceDisplay();
-                    int comboW = this.font.width(comboStr);
-
-                    String line1Left = tierTag.getString() + " §f" + compactName;
-                    graphics.drawString(this.font, RpgUiHelper.clip(this.font, line1Left, cardW - comboW - 18), cardX + 6, itemY + 5, 0xFFFFFFFF, false);
-                    graphics.drawString(this.font, comboStr, cardX + cardW - 6 - comboW, itemY + 5, 0xFFFFFFFF, false);
-
-                    float cdSec = (data != null && player != null)
-                            ? data.getTechniqueCooldownTicks(player, tech) / 20.0f
-                            : tech.getCooldownSeconds();
-                    String cdFormatted = String.format(Locale.ROOT, "%.1f", cdSec);
-                    String statsStr = (freeMana ? "§a0 MP" : "§b" + (int) tech.getManaCost() + " MP")
-                            + " §8| §3" + cdFormatted + "s";
-                    int statsW = this.font.width(statsStr);
-                    String chantLine = "§d" + tech.getChant();
-                    graphics.drawString(this.font, RpgUiHelper.clip(this.font, chantLine, cardW - statsW - 18), cardX + 6, itemY + 19, 0xFFDDDDDD, false);
-                    graphics.drawString(this.font, statsStr, cardX + cardW - 6 - statsW, itemY + 19, 0xFFFFFFFF, false);
-
-                    if (hover) {
-                        List<Component> tt = new ArrayList<>();
-                        tt.add(Component.literal(tech.getColor() + "" + ChatFormatting.BOLD + rawName));
-                        tt.add(Component.translatable("tenseicraft.gui.skills.tt_rank_chant", tierTag, tech.getChant()));
-                        tt.add(Component.translatable("tenseicraft.gui.skills.tt_combo", magicKey, tech.getSequenceDisplay()));
-                        tt.add(Component.translatable(
-                                freeMana ? "tenseicraft.gui.skills.tt_cost_cd_free" : "tenseicraft.gui.skills.tt_cost_cd_normal",
-                                (int) tech.getManaCost(), cdFormatted));
-                        wrapLines(tt, tech.getDescriptionComponent().getString(), ChatFormatting.GRAY, 220);
-                        hoveredTooltip = tt;
-                    }
-
-                    itemY += 37;
-                }
-            }
+        if (learnedSpiritual.isEmpty()) {
+            graphics.drawString(this.font, Component.translatable("tenseicraft.gui.skills.empty_spiritual_1"), viewX + 6, itemY + 2, 0xFFAAAAAA, false);
+            graphics.drawString(this.font, Component.translatable("tenseicraft.gui.skills.empty_spiritual_2"), viewX + 6, itemY + 13, 0xFF777777, false);
+            itemY += 28;
         } else {
-            if (learnedOther.isEmpty()) {
-                graphics.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.skills.empty_arts_1"), leftPos + GUI_WIDTH / 2, topPos + 110, 0xFFAAAAAA);
-                graphics.drawCenteredString(this.font, Component.translatable("tenseicraft.gui.skills.empty_arts_2"), leftPos + GUI_WIDTH / 2, topPos + 124, 0xFF888888);
-            } else {
-                int startIdx = currentPage * PAGE_SIZE;
-                int endIdx = Math.min(learnedOther.size(), startIdx + PAGE_SIZE);
-                int itemY = topPos + 64;
+            String magicKey = ModKeyMappings.MAGIC_MODIFIER_KEY.get().getTranslatedKeyMessage().getString();
+            boolean freeMana = player != null && PlayerRpgData.isHoldingReleasedSpiritualSword(player);
+            for (SpiritualTechnique tech : learnedSpiritual) {
+                boolean hover = insideViewport && mouseX >= viewX && mouseX <= viewX + cardW && mouseY >= itemY && mouseY <= itemY + cardH;
 
-                for (int i = startIdx; i < endIdx; i++) {
-                    LearnedEntry entry = learnedOther.get(i);
-                    boolean hover = mouseX >= cardX && mouseX <= cardX + cardW && mouseY >= itemY && mouseY <= itemY + cardH;
+                graphics.fill(viewX, itemY, viewX + cardW, itemY + cardH, hover ? 0xAA172034 : 0x66101524);
+                graphics.renderOutline(viewX, itemY, cardW, cardH, hover ? 0xFFE5A93C : 0xFF5D3F88);
 
-                    int cardBg = hover ? 0xAA172034 : 0x66101524;
-                    int outline = hover ? 0xFFE5A93C : entry.borderColor();
-                    graphics.fill(cardX, itemY, cardX + cardW, itemY + cardH, cardBg);
-                    graphics.renderOutline(cardX, itemY, cardW, cardH, outline);
+                Component tierTag = switch (tech) {
+                    case HAKUREI -> Component.translatable("tenseicraft.gui.tech_tier_short.unique");
+                    case CONNECT_REALITIES, OPPRESSIVE_AURA -> Component.translatable("tenseicraft.gui.tech_tier_short.advanced");
+                    case FAST_HEALING -> Component.translatable("tenseicraft.gui.tech_tier_short.intermediate");
+                    default -> Component.translatable("tenseicraft.gui.tech_tier_short.beginner");
+                };
+                String rawName = (tech == SpiritualTechnique.ELEMENTAL_BALL && player != null)
+                        ? SpiritualTechnique.getDynamicElementalBallNameComponent(player).getString()
+                        : tech.getDisplayNameComponent().getString();
+                String compactName = rawName
+                        .replace("Técnica Espiritual Nro. ", "Nº ")
+                        .replace("Spiritual Technique No. ", "No. ")
+                        .replace("Spiritual Technique Nº ", "Nº ")
+                        .replace("Spiritual Technique #", "#");
+                String comboStr = "§e[" + magicKey + "] + " + tech.getSequenceDisplay();
+                int comboW = this.font.width(comboStr);
 
-                    int ctrlW = this.font.width(entry.controlBadge());
-                    graphics.drawString(this.font, RpgUiHelper.clip(this.font, entry.title(), cardW - ctrlW - 18), cardX + 6, itemY + 5, 0xFFFFFFFF, false);
-                    graphics.drawString(this.font, entry.controlBadge(), cardX + cardW - 6 - ctrlW, itemY + 5, 0xFFFFFFFF, false);
-                    graphics.drawString(this.font, RpgUiHelper.clip(this.font, entry.subline(), cardW - 12), cardX + 6, itemY + 19, 0xFFBBBBBB, false);
+                String line1Left = tierTag.getString() + " §f" + compactName;
+                graphics.drawString(this.font, RpgUiHelper.clip(this.font, line1Left, cardW - comboW - 18), viewX + 6, itemY + 5, 0xFFFFFFFF, false);
+                graphics.drawString(this.font, comboStr, viewX + cardW - 6 - comboW, itemY + 5, 0xFFFFFFFF, false);
 
-                    if (hover) {
-                        hoveredTooltip = entry.tooltip();
-                    }
+                float cdSec = (data != null && player != null)
+                        ? data.getTechniqueCooldownTicks(player, tech) / 20.0f
+                        : tech.getCooldownSeconds();
+                String cdFormatted = String.format(Locale.ROOT, "%.1f", cdSec);
+                String statsStr = (freeMana ? "§a0 MP" : "§b" + (int) tech.getManaCost() + " MP")
+                        + " §8| §3" + cdFormatted + "s";
+                int statsW = this.font.width(statsStr);
+                String chantLine = "§d" + tech.getChant();
+                graphics.drawString(this.font, RpgUiHelper.clip(this.font, chantLine, cardW - statsW - 18), viewX + 6, itemY + 19, 0xFFDDDDDD, false);
+                graphics.drawString(this.font, statsStr, viewX + cardW - 6 - statsW, itemY + 19, 0xFFFFFFFF, false);
 
-                    itemY += 37;
+                if (hover) {
+                    List<Component> tt = new ArrayList<>();
+                    tt.add(Component.literal(tech.getColor() + "" + ChatFormatting.BOLD + rawName));
+                    tt.add(Component.translatable("tenseicraft.gui.skills.tt_rank_chant", tierTag, tech.getChant()));
+                    tt.add(Component.translatable("tenseicraft.gui.skills.tt_combo", magicKey, tech.getSequenceDisplay()));
+                    tt.add(Component.translatable(
+                            freeMana ? "tenseicraft.gui.skills.tt_cost_cd_free" : "tenseicraft.gui.skills.tt_cost_cd_normal",
+                            (int) tech.getManaCost(), cdFormatted));
+                    wrapLines(tt, tech.getDescriptionComponent().getString(), ChatFormatting.GRAY, 220);
+                    hoveredTooltip = tt;
                 }
+                itemY += 38;
             }
         }
 
-        // Barra inferior
-        Component pageLabel = Component.translatable("tenseicraft.gui.page_label", currentPage + 1, totalPages);
-        graphics.drawCenteredString(this.font, pageLabel, leftPos + 63, topPos + GUI_HEIGHT - 19, 0xFFFFFFFF);
+        itemY += 6;
+
+        // --- SECCIÓN 2: ARTES, MOVILIDAD Y DOMINIOS ---
+        drawSkillsSectionHeader(graphics, viewX, itemY, cardW,
+                Component.translatable("tenseicraft.gui.skills.tab.arts", learnedOther.size()));
+        itemY += 16;
+
+        if (learnedOther.isEmpty()) {
+            graphics.drawString(this.font, Component.translatable("tenseicraft.gui.skills.empty_arts_1"), viewX + 6, itemY + 2, 0xFFAAAAAA, false);
+            graphics.drawString(this.font, Component.translatable("tenseicraft.gui.skills.empty_arts_2"), viewX + 6, itemY + 13, 0xFF777777, false);
+            itemY += 28;
+        } else {
+            for (LearnedEntry entry : learnedOther) {
+                boolean hover = insideViewport && mouseX >= viewX && mouseX <= viewX + cardW && mouseY >= itemY && mouseY <= itemY + cardH;
+
+                graphics.fill(viewX, itemY, viewX + cardW, itemY + cardH, hover ? 0xAA172034 : 0x66101524);
+                graphics.renderOutline(viewX, itemY, cardW, cardH, hover ? 0xFFE5A93C : entry.borderColor());
+
+                int ctrlW = this.font.width(entry.controlBadge());
+                graphics.drawString(this.font, RpgUiHelper.clip(this.font, entry.title(), cardW - ctrlW - 18), viewX + 6, itemY + 5, 0xFFFFFFFF, false);
+                graphics.drawString(this.font, entry.controlBadge(), viewX + cardW - 6 - ctrlW, itemY + 5, 0xFFFFFFFF, false);
+                graphics.drawString(this.font, RpgUiHelper.clip(this.font, entry.subline(), cardW - 12), viewX + 6, itemY + 19, 0xFFBBBBBB, false);
+
+                if (hover && hoveredTooltip == null) {
+                    hoveredTooltip = entry.tooltip();
+                }
+                itemY += 38;
+            }
+        }
+
+        // --- SECCIÓN 3 (SI DESBLOQUEADA): FURIA PRIMORDIAL ---
+        if (showFury) {
+            itemY += 6;
+            drawSkillsSectionHeader(graphics, viewX, itemY, cardW, Component.translatable("tenseicraft.gui.fury.header"));
+            itemY += 16;
+            boolean trained = data.isPrimordialFuryTrained();
+            String releaseKey = ModKeyMappings.RELEASE_SWORD_KEY.get().getTranslatedKeyMessage().getString().toUpperCase();
+            String[][] furyCards = {
+                    { Component.translatable("tenseicraft.gui.fury.card1.title").getString(), Component.translatable("tenseicraft.gui.fury.card1.ctrl", releaseKey).getString(), Component.translatable("tenseicraft.gui.fury.card1.desc").getString() },
+                    { Component.translatable("tenseicraft.gui.fury.card2.title").getString(), Component.translatable("tenseicraft.gui.fury.card2.ctrl").getString(), Component.translatable("tenseicraft.gui.fury.card2.desc").getString() },
+                    { Component.translatable("tenseicraft.gui.fury.card3.title").getString(), Component.translatable("tenseicraft.gui.fury.card3.ctrl").getString(), Component.translatable("tenseicraft.gui.fury.card3.desc").getString() },
+                    { Component.translatable("tenseicraft.gui.fury.card4.title").getString(), Component.translatable("tenseicraft.gui.fury.card4.ctrl").getString(), Component.translatable("tenseicraft.gui.fury.card4.desc").getString() }
+            };
+            for (String[] fc : furyCards) {
+                graphics.fill(viewX, itemY, viewX + cardW, itemY + 38, trained ? 0xCC1B1E32 : 0xAA10131E);
+                graphics.renderOutline(viewX, itemY, cardW, 38, trained ? 0xFFE5A93C : 0xFF31364A);
+                String t = trained ? fc[0] : "§8🔒 " + fc[0].replaceAll("§.", "");
+                String c = trained ? fc[1] : "§8" + fc[1].replaceAll("§.", "");
+                int cw = this.font.width(c);
+                graphics.drawString(this.font, RpgUiHelper.clip(this.font, t, cardW - cw - 16), viewX + 6, itemY + 5, 0xFFFFFFFF, false);
+                graphics.drawString(this.font, c, viewX + cardW - 6 - cw, itemY + 5, 0xFFE0E0E0, false);
+                String desc = trained ? fc[2] : Component.translatable("tenseicraft.gui.fury.locked_desc").getString();
+                graphics.drawString(this.font, RpgUiHelper.clip(this.font, desc, cardW - 12), viewX + 6, itemY + 19, 0xFFCCCCCC, false);
+                itemY += 42;
+            }
+        }
+
+        graphics.disableScissor();
+
+        int totalContentH = itemY - startY;
+        this.maxScroll = Math.max(0.0, totalContentH - viewH);
+        this.scrollOffset = net.minecraft.util.Mth.clamp(this.scrollOffset, 0.0, this.maxScroll);
+        RpgUiHelper.drawScrollbar(graphics, leftPos + GUI_WIDTH - 11, viewTop, viewH, scrollOffset, maxScroll);
 
         String hint = Component.translatable("tenseicraft.gui.skills.footer_hint").getString();
-        int hintX = leftPos + 122;
-        int maxHintW = (this.parentScreen != null) ? (GUI_WIDTH - 208) : (GUI_WIDTH - 132);
-        graphics.drawString(this.font, RpgUiHelper.clip(this.font, hint, maxHintW), hintX, topPos + GUI_HEIGHT - 19, 0xFF999999, false);
+        int maxHintW = (this.parentScreen != null) ? (GUI_WIDTH - 100) : (GUI_WIDTH - 24);
+        graphics.drawString(this.font, RpgUiHelper.clip(this.font, hint, maxHintW), leftPos + 10, topPos + guiHeight - 13, 0xFF999999, false);
 
         super.render(graphics, mouseX, mouseY, partialTick);
 
         if (hoveredTooltip != null && !hoveredTooltip.isEmpty()) {
             graphics.renderComponentTooltip(this.font, hoveredTooltip, mouseX, mouseY);
         }
+    }
+
+    private void drawSkillsSectionHeader(GuiGraphics g, int x, int y, int w, Component title) {
+        g.fill(x, y, x + w, y + 13, 0x881B2136);
+        g.hLine(x, x + w - 1, y + 12, 0xFF8C7233);
+        g.drawString(this.font, title, x + 5, y + 3, 0xFFFFD866, true);
     }
 }

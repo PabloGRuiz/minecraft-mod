@@ -191,9 +191,11 @@ public class LevelCheckEvents {
         PlayerRpgData rpgData = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
         long gameTime = serverPlayer.level().getGameTime();
 
-        // Control y protección de la Cinemática de Resonancia Espiritual
+        // Control y protección de la Cinemática de Resonancia Espiritual o Forma Primordial
         if (rpgData != null && rpgData.isSpiritualResonanceCinematicActive(gameTime)) {
             handleSpiritualResonanceCinematicTick(serverPlayer, rpgData, gameTime);
+        } else if (rpgData != null && rpgData.isPrimordialCinematicActive(gameTime)) {
+            handlePrimordialCinematicTick(serverPlayer, rpgData, gameTime);
         }
 
         if (serverPlayer.onGround() || serverPlayer.isInWater() || serverPlayer.isInLava() || serverPlayer.onClimbable()) {
@@ -408,6 +410,9 @@ public class LevelCheckEvents {
 
         // Flash blanco y onda expansiva de partículas
         level.sendParticles(ParticleTypes.FLASH, px, py + 1.2, pz, 2, 0, 0, 0, 0);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                px, py + 0.5, pz, 0, 0, 0, 0x59D1FF, 5.5f, 44);
 
         // Anillo de choque expansivo (36 partículas en círculo)
         int ringParticles = 36;
@@ -435,6 +440,72 @@ public class LevelCheckEvents {
 
         // Recalcular atributos inmediatamente
         ModAttributesHandler.updatePlayerAttributes(player);
+    }
+
+    private static void handlePrimordialCinematicTick(ServerPlayer player, PlayerRpgData data, long gameTime) {
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 4, false, false, false));
+        player.setDeltaMovement(player.getDeltaMovement().multiply(0.1, 1.0, 0.1));
+
+        if (player.tickCount % 5 == 0) {
+            AABB auraBox = player.getBoundingBox().inflate(14.0);
+            java.util.List<LivingEntity> nearby = player.serverLevel().getEntitiesOfClass(
+                    LivingEntity.class, auraBox,
+                    e -> e != player && e.isAlive() && !e.isAlliedTo(player) && !e.isSpectator()
+            );
+            for (LivingEntity mob : nearby) {
+                if (mob instanceof TamableAnimal tamed && tamed.isOwnedBy(player)) continue;
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 4, false, false, false));
+                mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, 2, false, false, false));
+            }
+        }
+
+        AABB projBox = player.getBoundingBox().inflate(10.0);
+        for (Projectile proj : player.serverLevel().getEntitiesOfClass(Projectile.class, projBox, p -> p.getOwner() != player)) {
+            Vec3 diff = proj.position().subtract(player.position());
+            Vec3 repelDir = new Vec3(diff.x, 0.35, diff.z).normalize().scale(1.25);
+            proj.setDeltaMovement(repelDir);
+            proj.hasImpulse = true;
+            player.serverLevel().sendParticles(ParticleTypes.END_ROD, proj.getX(), proj.getY(), proj.getZ(), 4, 0.1, 0.1, 0.1, 0.05);
+        }
+
+        long remaining = data.getPrimordialCinematicUntilTick() - gameTime;
+        if (remaining > 35) {
+            if (player.tickCount % 2 == 0) {
+                player.serverLevel().sendParticles(
+                        ParticleTypes.END_ROD,
+                        player.getX() + (Math.random() - 0.5) * 1.8,
+                        player.getY() + Math.random() * 2.0,
+                        player.getZ() + (Math.random() - 0.5) * 1.8,
+                        3, 0.05, 0.1, 0.05, 0.04
+                );
+            }
+        } else if (remaining == 35) {
+            ServerLevel level = player.serverLevel();
+            double px = player.getX();
+            double py = player.getY();
+            double pz = player.getZ();
+
+            level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.9f, 0.9f);
+            level.playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.6f, 1.25f);
+            level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.3f, 1.35f);
+            level.sendParticles(ParticleTypes.FLASH, px, py + 1.2, pz, 2, 0, 0, 0, 0);
+
+            com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                    level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                    px, py + 0.5, pz, 0, 0, 0, 0xFFF2AA, 5.5f, 44);
+
+            AABB blastBox = player.getBoundingBox().inflate(10.0);
+            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, blastBox,
+                    e -> e != player && e.isAlive() && !e.isAlliedTo(player) && !e.isSpectator())) {
+                if (target instanceof TamableAnimal tamed && tamed.isOwnedBy(player)) continue;
+                Vec3 dir = target.position().subtract(player.position());
+                Vec3 flat = new Vec3(dir.x, 0.0, dir.z);
+                if (flat.lengthSqr() < 1.0E-4) flat = new Vec3(1.0, 0.0, 0.0);
+                target.setDeltaMovement(flat.normalize().scale(1.65).add(0.0, 0.45, 0.0));
+                target.hurtMarked = true;
+            }
+            ModAttributesHandler.updatePlayerAttributes(player);
+        }
     }
 
     public static void checkAndNotifyDawnAscension(ServerPlayer player) {

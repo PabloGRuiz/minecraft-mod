@@ -162,6 +162,13 @@ public class ShadowStepSpell extends AbstractSpell {
 
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0f, 1.4f);
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.1f, 1.2f);
+        int stepRgb = SpiritualSwordItem.getElementColorRgb(element, false);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                originPos.x, originPos.y + 0.5, originPos.z, 0, 0, 0, stepRgb, 1.4f, 18);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_SLASH_ARC,
+                entity.getX(), entity.getEyeY() - 0.3, entity.getZ(), look.x, look.y, look.z, stepRgb, 2.0f, 22);
 
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }

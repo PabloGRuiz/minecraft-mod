@@ -108,6 +108,9 @@ public class SenbonzakuraChireSpell extends AbstractSpell {
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.4f, 1.4f);
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.6f, 1.3f);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_SLASH_ARC,
+                start.x, start.y - 0.2, start.z, look.x, look.y, look.z, 0xFFA6D9, 3.2f, 36);
 
         // Despliegue masivo del enjambre de pétalos cortantes en cono frontal
         for (double d = 1.5; d <= maxDist; d += 0.7) {

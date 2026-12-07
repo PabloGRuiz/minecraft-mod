@@ -109,6 +109,9 @@ public class SenbonzakuraVortexSpell extends AbstractSpell {
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 1.5f, 1.4f);
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                 SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.7f, 1.2f);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_VORTEX_SWIRL,
+                entity.getX(), entity.getY() + 0.5, entity.getZ(), 0, 0, 0, 0xFFA6D9, (float) radius, 48);
 
         // Despliegue de espirales de 360 grados de pétalos de cerezo a diferentes alturas y radios
         for (double r = 1.5; r <= radius; r += 1.5) {

@@ -87,6 +87,9 @@ public class ConnectRealitiesSpell extends AbstractSpell {
         serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1.0, pos.z, 80, 2.5, 1.2, 2.5, 0.2);
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.8, pos.z, 40, 2.0, 0.5, 2.0, 0.1);
         serverLevel.sendParticles(ParticleTypes.DRAGON_BREATH, pos.x, pos.y + 0.5, pos.z, 50, 3.0, 0.8, 3.0, 0.05);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                pos.x, pos.y + 0.5, pos.z, 0, 0, 0, 0xA833FF, 4.5f, 34);
 
         serverLevel.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.2F, 1.6F);
         serverLevel.playSound(null, pos.x, pos.y, pos.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 1.0F, 0.9F);

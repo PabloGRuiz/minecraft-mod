@@ -57,7 +57,8 @@ public class BossScalingHandler {
         return entity instanceof com.pablo.tenseicraft.entities.WindMasterBossEntity
                 || entity instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity
                 || entity instanceof com.pablo.tenseicraft.entities.CultistBossEntity
-                || entity instanceof com.pablo.tenseicraft.entities.ReimuBossEntity;
+                || entity instanceof com.pablo.tenseicraft.entities.ReimuBossEntity
+                || entity instanceof com.pablo.tenseicraft.entities.TrueHeroLeoEntity;
     }
 
     /**
@@ -105,7 +106,8 @@ public class BossScalingHandler {
                 || entity instanceof com.pablo.tenseicraft.entities.CultistBossEntity
                 || entity instanceof com.pablo.tenseicraft.entities.ReimuBossEntity
                 || entity instanceof com.pablo.tenseicraft.entities.ColossalVoidbornEntity
-                || entity instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity) {
+                || entity instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity
+                || entity instanceof com.pablo.tenseicraft.entities.TrueHeroLeoEntity) {
             return true;
         }
 
@@ -264,6 +266,7 @@ public class BossScalingHandler {
         if (entity instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity) return 1100;
         if (entity instanceof com.pablo.tenseicraft.entities.CultistBossEntity) return 1800;
         if (entity instanceof com.pablo.tenseicraft.entities.ReimuBossEntity) return 3500;
+        if (entity instanceof com.pablo.tenseicraft.entities.TrueHeroLeoEntity) return 6000;
         if (entity instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity) return 1600;
         if (entity instanceof com.pablo.tenseicraft.entities.ColossalVoidbornEntity) return 2200;
 

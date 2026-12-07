@@ -105,6 +105,10 @@ public class SoulVortexSpell extends AbstractSpell {
         double radius = 6.0;
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.9f, 1.25f);
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.1f, 1.6f);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_VORTEX_SWIRL,
+                entity.getX(), entity.getY() + 0.4, entity.getZ(), 0, 0, 0,
+                SpiritualSwordItem.getElementColorRgb(element, false), (float) radius, 38);
 
         // Anillos concéntricos de partículas
         for (double r = 2.0; r <= radius; r += 2.0) {

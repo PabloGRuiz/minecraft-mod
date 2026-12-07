@@ -735,6 +735,8 @@ public class NpcDialogueScreen extends Screen {
             guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.redfox"), textX, textY + 11, 0xFFE0E0E0, false);
         } else if ("elder_wizard".equals(npcType)) {
             guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.elder_wizard"), textX, textY + 11, 0xFFCC66FF, false);
+        } else if ("world_traveler".equals(npcType)) {
+            guiGraphics.drawString(this.font, Component.translatable("tenseicraft.social.npc_title.world_traveler"), textX, textY + 11, 0xFF55DDFF, false);
         } else if ("villager".equals(npcType)) {
             guiGraphics.drawString(this.font, Component.literal("§e").append(Component.translatable("tenseicraft.social.npc_type_villager")), textX, textY + 11, 0xFFAAAAAA, false);
         } else {

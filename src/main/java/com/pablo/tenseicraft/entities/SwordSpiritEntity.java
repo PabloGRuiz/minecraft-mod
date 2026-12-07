@@ -231,10 +231,7 @@ public class SwordSpiritEntity extends Monster implements RpgCombatDuelist {
             this.despawnTimer = 3600;
         }
 
-        // 3. Aura Elemental continua alrededor de la espada
-        if (this.tickCount % 4 == 0) {
-            SpiritualSwordItem.spawnHeldElementalAura(serverLevel, this, getBladeElement());
-        }
+        // 3. Aura elemental alrededor del cuerpo del Espíritu de la Espada renderizada en cliente vía LodestoneAuraVfx
 
         // 4. Mecánica de DASH si el jugador tiene la habilidad desbloqueada
         if (this.dashCooldown > 0) this.dashCooldown--;

@@ -21,6 +21,7 @@ public class MobRankHandler {
                 || entity instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity
                 || entity instanceof com.pablo.tenseicraft.entities.CultistBossEntity
                 || entity instanceof com.pablo.tenseicraft.entities.ReimuBossEntity
+                || entity instanceof com.pablo.tenseicraft.entities.TrueHeroLeoEntity
                 || entity instanceof com.pablo.tenseicraft.entities.ReimuNpcEntity
                 || entity instanceof com.pablo.tenseicraft.entities.VoidbornExecutorEntity
                 || entity instanceof com.pablo.tenseicraft.entities.GuildMasterNpcEntity

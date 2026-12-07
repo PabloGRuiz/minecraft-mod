@@ -171,6 +171,10 @@ public class DimensionalJudgementSpell extends AbstractSpell {
         serverLevel.sendParticles(ParticleTypes.FLASH, targetPos.x, targetPos.y, targetPos.z, 1, 0, 0, 0, 0);
         serverLevel.playSound(null, targetPos.x, targetPos.y, targetPos.z,
                 SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.8f, 1.8f);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                targetPos.x, targetPos.y + 0.5, targetPos.z, 0, 0, 0,
+                SpiritualSwordItem.getElementColorRgb(element, false), (float) radius, 34);
 
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }

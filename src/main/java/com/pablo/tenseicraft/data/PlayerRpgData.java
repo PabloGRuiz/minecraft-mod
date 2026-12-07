@@ -52,6 +52,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     private int reaperFactionStanding = 0;
     private int courtFactionStanding = 0;
     private boolean hasSpawnedAtCapital = false;
+    private boolean hasMetWorldTraveler = false;
     private int rpgLevel = 1;
     private int rpgXp = 0;
 
@@ -68,6 +69,9 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     // Resonancia Espiritual (Modo Supremo a 200 de Afinidad)
     private long spiritualResonanceUntilTick = 0;
     private long spiritualResonanceCinematicUntilTick = 0;
+
+    // Forma Primordial (Cinemática de activación en almas Alta/Irregular)
+    private long primordialCinematicUntilTick = 0;
 
     // Guardián Espiritual Vinculado (Obtenido al ascender a Rango B: "starry", "chubby", "brambi")
     public static final int MAX_GUARDIAN_VITAL_ENERGY = 100;
@@ -98,6 +102,11 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
 
     // Reputation & Morality System (-100 to +100, starts at 0 = Neutral)
     private int reputationScore = 0;
+    private long bounty = 0L;
+    private long lastLeoHuntTick = 0L;
+    // Bolsa virtual de Tencs (puede ser negativa si se cobra una recompensa mayor al saldo)
+    private long tencsBalance = 0L;
+    private long lastPatrolTick = 0L;
 
     // Physical Skill Tree & God of War Trial State
     private boolean hasKilledFirstMonster = false;
@@ -345,6 +354,49 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
 
     public boolean isCriminal() {
         return reputationScore < 0;
+    }
+
+    public long getBounty() {
+        return Math.max(0L, bounty);
+    }
+
+    public void setBounty(long amount) {
+        this.bounty = Math.max(0L, amount);
+    }
+
+    public long addBounty(long delta) {
+        long old = this.bounty;
+        this.bounty = Math.max(0L, this.bounty + delta);
+        return this.bounty - old;
+    }
+
+    public long getLastLeoHuntTick() {
+        return lastLeoHuntTick;
+    }
+
+    public void setLastLeoHuntTick(long tick) {
+        this.lastLeoHuntTick = Math.max(0L, tick);
+    }
+
+    public long getTencsBalance() {
+        return tencsBalance;
+    }
+
+    public void setTencsBalance(long balance) {
+        this.tencsBalance = balance;
+    }
+
+    public long addTencsBalance(long delta) {
+        this.tencsBalance += delta;
+        return this.tencsBalance;
+    }
+
+    public long getLastPatrolTick() {
+        return lastPatrolTick;
+    }
+
+    public void setLastPatrolTick(long tick) {
+        this.lastPatrolTick = Math.max(0L, tick);
     }
 
     public int getPhysicalSkillPoints() {
@@ -898,6 +950,20 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         return spiritualResonanceCinematicUntilTick;
     }
 
+    public void activatePrimordialCinematic(long currentTick, int cinematicTicks) {
+        this.primordialCinematicUntilTick = currentTick + cinematicTicks;
+        this.auraVisibleUntilTick = Math.max(this.auraVisibleUntilTick, currentTick + 525L);
+        this.oppressiveAuraUntilTick = Math.max(this.oppressiveAuraUntilTick, currentTick + cinematicTicks);
+    }
+
+    public boolean isPrimordialCinematicActive(long currentTick) {
+        return currentTick < primordialCinematicUntilTick;
+    }
+
+    public long getPrimordialCinematicUntilTick() {
+        return primordialCinematicUntilTick;
+    }
+
     public String getChosenGuardian() {
         return chosenGuardian != null ? chosenGuardian : "";
     }
@@ -1181,6 +1247,14 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.hasSpawnedAtCapital = spawned;
     }
 
+    public boolean hasMetWorldTraveler() {
+        return hasMetWorldTraveler;
+    }
+
+    public void setHasMetWorldTraveler(boolean met) {
+        this.hasMetWorldTraveler = met;
+    }
+
     public int getRpgLevel() {
         return Math.max(1, rpgLevel);
     }
@@ -1235,7 +1309,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
             double athenaMult = tier == 1 ? 1.15 : (tier == 2 ? 1.20 : 1.25);
             spiritMult *= athenaMult;
         }
-        int amount = Math.max(1, (int) Math.round(baseAmount * spiritMult));
+        int amount = Math.max(1, (int) Math.round(baseAmount * spiritMult * com.pablo.tenseicraft.config.RpgServerConfig.getRpgXpMultiplier()));
 
         this.rpgXp += amount;
         boolean leveledUp = false;
@@ -1607,6 +1681,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.reaperFactionStanding = other.reaperFactionStanding;
         this.courtFactionStanding = other.courtFactionStanding;
         this.hasSpawnedAtCapital = other.hasSpawnedAtCapital;
+        this.hasMetWorldTraveler = other.hasMetWorldTraveler;
         this.rpgLevel = other.rpgLevel;
         this.rpgXp = other.rpgXp;
         this.channelMagicUses = other.channelMagicUses;
@@ -1636,6 +1711,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.lastDashTick = other.lastDashTick;
         this.spiritualResonanceUntilTick = other.spiritualResonanceUntilTick;
         this.spiritualResonanceCinematicUntilTick = other.spiritualResonanceCinematicUntilTick;
+        this.primordialCinematicUntilTick = other.primordialCinematicUntilTick;
         this.chosenGuardian = other.chosenGuardian;
         this.summonedGuardianUuid = other.summonedGuardianUuid;
         this.guardianVitalEnergy = other.guardianVitalEnergy;
@@ -1664,6 +1740,10 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.manaZoneRadius = other.manaZoneRadius;
         this.unlockedGrimoireSpells.clear();
         this.unlockedGrimoireSpells.putAll(other.unlockedGrimoireSpells);
+        this.bounty = other.bounty;
+        this.lastLeoHuntTick = other.lastLeoHuntTick;
+        this.tencsBalance = other.tencsBalance;
+        this.lastPatrolTick = other.lastPatrolTick;
     }
 
     @Override
@@ -1691,6 +1771,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         tag.putInt("ReaperFactionStanding", getFactionStanding(FactionType.SPIRITUAL_REAPERS));
         tag.putInt("CourtFactionStanding", getFactionStanding(FactionType.COURT_MAGES));
         tag.putBoolean("HasSpawnedAtCapital", hasSpawnedAtCapital);
+        tag.putBoolean("HasMetWorldTraveler", hasMetWorldTraveler);
         tag.putInt("RpgLevel", rpgLevel);
         tag.putInt("RpgXp", rpgXp);
         tag.putInt("ChannelMagicUses", channelMagicUses);
@@ -1699,6 +1780,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         tag.putLong("OppressiveAuraUntilTick", oppressiveAuraUntilTick);
         tag.putLong("SpiritualResonanceUntilTick", spiritualResonanceUntilTick);
         tag.putLong("SpiritualResonanceCinematicUntilTick", spiritualResonanceCinematicUntilTick);
+        tag.putLong("PrimordialCinematicUntilTick", primordialCinematicUntilTick);
         tag.putString("ChosenGuardian", getChosenGuardian());
         if (summonedGuardianUuid != null) {
             tag.putUUID("SummonedGuardianUuid", summonedGuardianUuid);
@@ -1710,6 +1792,10 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         tag.putFloat("AttackSpeedRatio", attackSpeedRatio);
         tag.putFloat("JumpHeightRatio", jumpHeightRatio);
         tag.putInt("ReputationScore", reputationScore);
+        tag.putLong("Bounty", bounty);
+        tag.putLong("LastLeoHuntTick", lastLeoHuntTick);
+        tag.putLong("TencsBalance", tencsBalance);
+        tag.putLong("LastPatrolTick", lastPatrolTick);
         tag.putInt("BonusPendingPoints", bonusPendingPoints);
         tag.putBoolean("HasKilledFirstMonster", hasKilledFirstMonster);
         tag.putBoolean("WarTrialCompleted", warTrialCompleted);
@@ -1839,6 +1925,9 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         if (tag.contains("SpiritualResonanceCinematicUntilTick", Tag.TAG_LONG)) {
             this.spiritualResonanceCinematicUntilTick = tag.getLong("SpiritualResonanceCinematicUntilTick");
         }
+        if (tag.contains("PrimordialCinematicUntilTick", Tag.TAG_LONG)) {
+            this.primordialCinematicUntilTick = tag.getLong("PrimordialCinematicUntilTick");
+        }
         if (tag.contains("ChosenGuardian", Tag.TAG_STRING)) {
             this.chosenGuardian = tag.getString("ChosenGuardian");
         }
@@ -1865,6 +1954,18 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         }
         if (tag.contains("ReputationScore", Tag.TAG_INT)) {
             this.reputationScore = tag.getInt("ReputationScore");
+        }
+        if (tag.contains("Bounty", Tag.TAG_LONG)) {
+            this.bounty = Math.max(0L, tag.getLong("Bounty"));
+        }
+        if (tag.contains("LastLeoHuntTick", Tag.TAG_LONG)) {
+            this.lastLeoHuntTick = Math.max(0L, tag.getLong("LastLeoHuntTick"));
+        }
+        if (tag.contains("TencsBalance", Tag.TAG_LONG)) {
+            this.tencsBalance = tag.getLong("TencsBalance");
+        }
+        if (tag.contains("LastPatrolTick", Tag.TAG_LONG)) {
+            this.lastPatrolTick = Math.max(0L, tag.getLong("LastPatrolTick"));
         }
         if (tag.contains("BonusPendingPoints", Tag.TAG_INT)) {
             this.bonusPendingPoints = tag.getInt("BonusPendingPoints");
@@ -2015,6 +2116,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         this.courtFactionStanding = tag.contains("CourtFactionStanding", Tag.TAG_INT)
                 ? Math.max(0, Math.min(MAX_FACTION_STANDING, tag.getInt("CourtFactionStanding"))) : 0;
         this.hasSpawnedAtCapital = tag.getBoolean("HasSpawnedAtCapital");
+        this.hasMetWorldTraveler = tag.getBoolean("HasMetWorldTraveler");
         if (tag.contains("RpgLevel", Tag.TAG_INT)) {
             this.rpgLevel = Math.max(1, tag.getInt("RpgLevel"));
         }

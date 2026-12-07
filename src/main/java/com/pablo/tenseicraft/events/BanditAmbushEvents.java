@@ -1,6 +1,7 @@
 package com.pablo.tenseicraft.events;
 
 import com.pablo.tenseicraft.TenseiCraftMod;
+import com.pablo.tenseicraft.data.AdventurerRank;
 import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
 import com.pablo.tenseicraft.entities.BanditEntity;
@@ -67,9 +68,12 @@ public class BanditAmbushEvents {
             return;
         }
 
-        // Elegible si ha asignado puntos o tiene algún rango de aventurero
-        boolean isEligible = data.getRank().getIndex() > 0 || data.getAllocatedPointsCount() > 0 || !data.getChosenMilestones().isEmpty();
+        // Solo elegible a partir de Rango C de aventurero
+        boolean isEligible = data.getRank().getIndex() >= AdventurerRank.C.getIndex();
         if (!isEligible) {
+            if (data.isPendingAmbushToday()) {
+                data.setPendingAmbushToday(false);
+            }
             return;
         }
 
@@ -105,6 +109,11 @@ public class BanditAmbushEvents {
         }
 
         long currentDay = player.serverLevel().getDayTime() / 24000L;
+        if (data.getRank().getIndex() < AdventurerRank.C.getIndex()) {
+            data.setPendingAmbushToday(false);
+            data.setLastAmbushCheckDay(currentDay);
+            return;
+        }
         long lastDay = data.getLastAmbushCheckDay();
 
         if (lastDay == -1L) {

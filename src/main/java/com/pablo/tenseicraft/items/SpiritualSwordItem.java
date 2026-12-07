@@ -474,7 +474,10 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         boolean denseSoul = pData != null && pData.isDenseSoul();
         setDenseSoulBlade(stack, denseSoul);
         if (denseSoul) {
-            setFirstRelease(stack, true);
+            // Almas de densidad Alta o Irregular: la espada permanece permanentemente sellada (sin despertar ni habilidades)
+            setFirstReleaseUnlocked(stack, false);
+            setFirstRelease(stack, false);
+            stack.remove(DataComponents.CUSTOM_MODEL_DATA);
             syncAwakenedSpell(stack, false);
         } else {
             // En estado base recién enlazado se mantiene la textura base spiritual_sword00 (sin CustomModelData)
@@ -829,15 +832,10 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
     }
 
     private static void spawnElementalWavePoint(ServerLevel level, double x, double y, double z, BladeElement element) {
-        level.sendParticles(com.pablo.tenseicraft.init.ModParticles.elementalOrb(element),
-                x, y, z, 3, 0.22, 0.22, 0.22, 0.02);
-        switch (element) {
-            case IGNIS -> level.sendParticles(ParticleTypes.FLAME, x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
-            case FULGUR -> level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 4, 0.25, 0.25, 0.25, 0.06);
-            case GLACIES -> level.sendParticles(ParticleTypes.SNOWFLAKE, x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
-            case UMBRA -> level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
-            default -> {}
-        }
+        int rgb = com.pablo.tenseicraft.init.ModParticles.getElementColorRgb(element);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_VORTEX_SWIRL,
+                x, y, z, 0.0, 1.0, 0.0, rgb, 0.75F, 6);
     }
 
     public static void applyElementalStatusEffect(ServerLevel level, @org.jetbrains.annotations.Nullable LivingEntity attacker, LivingEntity target, BladeElement element, float hitDamage) {
@@ -944,7 +942,15 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
     }
 
     public static boolean syncAwakenedSpell(ItemStack stack, boolean allowResonance) {
-        int maxSlots = allowResonance ? 4 : 3;
+        if (isDenseSoulBlade(stack) || !allowResonance) {
+            ISpellContainer cur = ISpellContainer.get(stack);
+            if (cur == null || !cur.isEmpty() || cur.isSpellWheel() || cur.mustEquip() || cur.getMaxSpellCount() != 0) {
+                ISpellContainer.set(stack, ISpellContainer.create(0, false, false));
+                return true;
+            }
+            return false;
+        }
+        int maxSlots = 4;
         // Regla: Las técnicas de la Espada Espiritual SOLO aparecen en la interfaz/rueda del ISB al tener la espada liberada (Primera Liberación activa).
         if (!isFirstRelease(stack)) {
             ISpellContainer cur = ISpellContainer.get(stack);
@@ -1102,17 +1108,30 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         if (living instanceof ServerPlayer sp && isSoulBound(stack)) {
             PlayerRpgData denseCheck = sp.getData(ModAttachments.PLAYER_RPG_DATA);
             if (denseCheck != null && denseCheck.isDenseSoul()) {
-                if (!isFirstRelease(stack)) {
-                    setFirstRelease(stack, true);
-                    syncAwakenedSpell(stack, false);
+                boolean changed = false;
+                if (isFirstRelease(stack)) {
+                    setFirstRelease(stack, false);
+                    changed = true;
+                }
+                if (isFirstReleaseUnlocked(stack)) {
+                    setFirstReleaseUnlocked(stack, false);
+                    changed = true;
+                }
+                if (stack.has(DataComponents.CUSTOM_MODEL_DATA)) {
+                    stack.remove(DataComponents.CUSTOM_MODEL_DATA);
+                    changed = true;
+                }
+                if (syncAwakenedSpell(stack, false)) {
+                    changed = true;
+                }
+                if (changed) {
                     com.pablo.tenseicraft.events.ModAttributesHandler.updatePlayerAttributes(sp);
                     net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
                             sp,
                             new io.redspace.ironsspellbooks.network.EquipmentChangedPacket()
                     );
                 }
-                // Almas densas (Alta/Irregular): la espada permanece siempre liberada visualmente
-                // y con sus técnicas activas, pero SIN saturación, SIN +50% y SIN drenaje de maná.
+                // Almas densas (Alta/Irregular): la espada permanece sellada y dependen por completo de la Forma Primordial.
                 return;
             }
         }
@@ -1243,15 +1262,9 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
             }
         }
 
-        // 2. Aura pasiva de partículas alrededor de la hoja cada 4 ticks (o cada 2 ticks en Overdrive)
+        // 2. La espada ya no desprende partículas en la hoja: el aura envolvente alrededor del cuerpo del jugador
+        // se renderiza directamente en cliente vía LodestoneAuraVfx mientras la espada esté activada.
         boolean overdrive = living.getPersistentData().getLong("RpgSwordOverdriveUntil") > level.getGameTime();
-        if (entity.tickCount % (overdrive ? 2 : 4) == 0) {
-            if (senbon) {
-                spawnSenbonzakuraHeldAura(serverLevel, living);
-            } else if (element != BladeElement.NONE) {
-                spawnHeldElementalAura(serverLevel, living, element);
-            }
-        }
 
         // 3. Pulso elemental de Trance Espiritual (Overdrive) cada segundo alrededor del portador
         if (overdrive && entity.tickCount % 20 == 0 && living instanceof ServerPlayer serverPlayer) {
@@ -1366,33 +1379,35 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
                 }
             }
 
-            // Solo se activa el elemento en golpe si tiene afinidad al máximo (100) o está liberada
-            if (isSenbonzakura(stack)) {
-                serverLevel.playSound(null, target.blockPosition(), SoundEvents.CHERRY_LEAVES_BREAK, SoundSource.PLAYERS, 1.2F, 1.3F);
-                serverLevel.sendParticles(ParticleTypes.CHERRY_LEAVES, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 20, 0.4, 0.4, 0.4, 0.08);
-                serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 1, 0, 0, 0, 0);
+            // Solo se activa el elemento/habilidad en golpe si el alma no está sellada por densidad Alta/Irregular
+            if (!isDenseSoulBlade(stack)) {
+                if (isSenbonzakura(stack)) {
+                    serverLevel.playSound(null, target.blockPosition(), SoundEvents.CHERRY_LEAVES_BREAK, SoundSource.PLAYERS, 1.2F, 1.3F);
+                    serverLevel.sendParticles(ParticleTypes.CHERRY_LEAVES, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 20, 0.4, 0.4, 0.4, 0.08);
+                    serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 1, 0, 0, 0, 0);
 
-                // Ataque en área característico: Pétalos cortantes a todos los enemigos en 4.0 bloques
-                AABB cleaveArea = target.getBoundingBox().inflate(4.0, 1.5, 4.0);
-                float cleaveDamage = 3.0f + (affinity * 0.025f);
-                if (attacker instanceof Player p) {
-                    PlayerRpgData pData = p.getData(ModAttachments.PLAYER_RPG_DATA);
-                    if (pData != null) {
-                        int sp = pData.getTotalStatPoints(p, StatType.SPIRIT);
-                        int dx = pData.getTotalStatPoints(p, StatType.DEXTERITY);
-                        cleaveDamage += (float) (sp * 0.18 + dx * 0.12);
+                    // Ataque en área característico: Pétalos cortantes a todos los enemigos en 4.0 bloques
+                    AABB cleaveArea = target.getBoundingBox().inflate(4.0, 1.5, 4.0);
+                    float cleaveDamage = 3.0f + (affinity * 0.025f);
+                    if (attacker instanceof Player p) {
+                        PlayerRpgData pData = p.getData(ModAttachments.PLAYER_RPG_DATA);
+                        if (pData != null) {
+                            int sp = pData.getTotalStatPoints(p, StatType.SPIRIT);
+                            int dx = pData.getTotalStatPoints(p, StatType.DEXTERITY);
+                            cleaveDamage += (float) (sp * 0.18 + dx * 0.12);
+                        }
                     }
+                    List<LivingEntity> nearbyTargets = serverLevel.getEntitiesOfClass(LivingEntity.class, cleaveArea,
+                            e -> e != target && e != attacker && isValidCombatTarget(attacker, e));
+                    for (LivingEntity nearby : nearbyTargets) {
+                        DamageSource src = (attacker instanceof Player p) ? attacker.damageSources().playerAttack(p) : serverLevel.damageSources().magic();
+                        nearby.hurt(src, cleaveDamage);
+                        nearby.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, true));
+                        serverLevel.sendParticles(ParticleTypes.CHERRY_LEAVES, nearby.getX(), nearby.getY() + nearby.getBbHeight() * 0.5, nearby.getZ(), 10, 0.3, 0.3, 0.3, 0.05);
+                    }
+                } else if (element != BladeElement.NONE && (affinity >= 100 || released)) {
+                    spawnElementalImpactBurst(serverLevel, target, element);
                 }
-                List<LivingEntity> nearbyTargets = serverLevel.getEntitiesOfClass(LivingEntity.class, cleaveArea,
-                        e -> e != target && e != attacker && isValidCombatTarget(attacker, e));
-                for (LivingEntity nearby : nearbyTargets) {
-                    DamageSource src = (attacker instanceof Player p) ? attacker.damageSources().playerAttack(p) : serverLevel.damageSources().magic();
-                    nearby.hurt(src, cleaveDamage);
-                    nearby.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, true));
-                    serverLevel.sendParticles(ParticleTypes.CHERRY_LEAVES, nearby.getX(), nearby.getY() + nearby.getBbHeight() * 0.5, nearby.getZ(), 10, 0.3, 0.3, 0.3, 0.05);
-                }
-            } else if (element != BladeElement.NONE && (affinity >= 100 || released)) {
-                spawnElementalImpactBurst(serverLevel, target, element);
             }
         }
         return result;
@@ -1436,39 +1451,20 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
     }
 
     public static void spawnHeldElementalAura(ServerLevel level, LivingEntity wielder, BladeElement element) {
-        Vec3 look = wielder.getLookAngle();
-        Vec3 right = new Vec3(-look.z, 0, look.x).normalize();
-        double bx = wielder.getX() + look.x * 0.65 + right.x * 0.38;
-        double by = wielder.getY() + wielder.getEyeHeight() - 0.35 + look.y * 0.45;
-        double bz = wielder.getZ() + look.z * 0.65 + right.z * 0.38;
-
-        level.sendParticles(com.pablo.tenseicraft.init.ModParticles.elementalOrb(element),
-                bx, by, bz, 2, 0.14, 0.18, 0.14, 0.015);
+        int rgb = com.pablo.tenseicraft.init.ModParticles.getElementColorRgb(element);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_PILLAR_SURGE,
+                wielder.getX(), wielder.getY() + 0.15, wielder.getZ(),
+                0.0, 1.0, 0.0, rgb, 0.85F, 12);
     }
 
     public static void spawnElementalSlashArc(ServerLevel level, LivingEntity wielder, BladeElement element) {
         Vec3 look = wielder.getLookAngle().normalize();
-        Vec3 right = new Vec3(-look.z, 0, look.x);
-        if (right.lengthSqr() < 1.0E-4) {
-            right = new Vec3(1, 0, 0);
-        } else {
-            right = right.normalize();
-        }
-
-        double centerX = wielder.getX() + look.x * 1.45;
-        double centerY = wielder.getY() + wielder.getEyeHeight() - 0.2 + look.y * 1.1;
-        double centerZ = wielder.getZ() + look.z * 1.45;
-
-        var orb = com.pablo.tenseicraft.init.ModParticles.elementalOrb(element);
-        for (int i = -3; i <= 3; i++) {
-            double offset = i * 0.32;
-            double curveBack = -Math.abs(i) * 0.08;
-            double px = centerX + right.x * offset + look.x * curveBack;
-            double py = centerY - i * 0.06;
-            double pz = centerZ + right.z * offset + look.z * curveBack;
-
-            level.sendParticles(orb, px, py, pz, 2, 0.06, 0.06, 0.06, 0.025);
-        }
+        int rgb = com.pablo.tenseicraft.init.ModParticles.getElementColorRgb(element);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_SLASH_ARC,
+                wielder.getX(), wielder.getY() + wielder.getEyeHeight() - 0.25, wielder.getZ(),
+                look.x, look.y, look.z, rgb, 1.55F, 14);
     }
 
     public static void spawnElementalImpactBurst(ServerLevel level, LivingEntity target, BladeElement element) {
@@ -1476,8 +1472,10 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         double ty = target.getY() + target.getBbHeight() * 0.55;
         double tz = target.getZ();
 
-        level.sendParticles(com.pablo.tenseicraft.init.ModParticles.elementalOrb(element),
-                tx, ty, tz, 18, 0.38, 0.45, 0.38, 0.08);
+        int rgb = com.pablo.tenseicraft.init.ModParticles.getElementColorRgb(element);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                tx, ty, tz, 0.0, 1.0, 0.0, rgb, 1.15F, 14);
 
         switch (element) {
             case IGNIS -> {
@@ -1565,8 +1563,11 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         Component affTag = (affinity >= 200) ? Component.translatable("tenseicraft.spiritual_sword.affinity_mastered") : Component.empty();
         tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.affinity_line", affinity, maxAffinity, affTag, bar));
 
-        if (denseSoulBlade && firstRelease) {
-            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.dense_released"));
+        if (denseSoulBlade) {
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.dense_sealed_desc"));
+            tooltipComponents.add(Component.empty());
+            tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.enchant_immune").withStyle(ChatFormatting.DARK_GRAY));
+            return;
         } else if (!trialPassed) {
             if (affinity < 100) {
                 tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.affinity_req_100").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
@@ -1707,5 +1708,21 @@ public class SpiritualSwordItem extends SwordItem implements IPresetSpellContain
         tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.reforge_hint").withStyle(ChatFormatting.DARK_GRAY));
         tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.toggle_release_hint").withStyle(ChatFormatting.YELLOW));
         tooltipComponents.add(Component.translatable("tenseicraft.spiritual_sword.enchant_immune").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    public static int getElementColorRgb(BladeElement element, boolean senbonzakura) {
+        if (senbonzakura) {
+            return 0xFFA6D9;
+        }
+        if (element == null) {
+            return 0x59D1FF;
+        }
+        return switch (element) {
+            case IGNIS -> 0xFF8014;
+            case FULGUR -> 0xFFF22E;
+            case GLACIES -> 0x40E0FF;
+            case UMBRA -> 0xAD26FF;
+            default -> 0x59D1FF;
+        };
     }
 }

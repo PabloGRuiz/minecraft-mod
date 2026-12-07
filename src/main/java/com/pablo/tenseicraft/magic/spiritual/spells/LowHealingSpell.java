@@ -87,6 +87,9 @@ public class LowHealingSpell extends AbstractSpell {
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
                         SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 1.4f);
+                com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                        serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                        caster.getX(), caster.getEyeY() - 0.2, caster.getZ(), 0, 0, 0, 0x55FF99, 1.0f, 16);
             }
         }
 

@@ -1,0 +1,42 @@
+package com.pablo.tenseicraft.network;
+
+import com.pablo.tenseicraft.TenseiCraftMod;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+/**
+ * S2C: Abre la pantalla de tienda de facción (Mago de la Corte o Segador Espiritual).
+ */
+public record OpenFactionShopPayload(int entityId, String shopId, String npcName) implements CustomPacketPayload {
+
+    public static final Type<OpenFactionShopPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "open_faction_shop"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, OpenFactionShopPayload> STREAM_CODEC =
+            StreamCodec.composite(
+                    ByteBufCodecs.VAR_INT, OpenFactionShopPayload::entityId,
+                    ByteBufCodecs.STRING_UTF8, OpenFactionShopPayload::shopId,
+                    ByteBufCodecs.STRING_UTF8, OpenFactionShopPayload::npcName,
+                    OpenFactionShopPayload::new
+            );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    public static void handle(OpenFactionShopPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null) {
+                mc.setScreen(new com.pablo.tenseicraft.client.gui.FactionShopScreen(
+                        payload.entityId(), payload.shopId(), payload.npcName()));
+            }
+        });
+    }
+}

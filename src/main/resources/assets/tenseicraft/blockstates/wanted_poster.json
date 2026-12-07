@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "tenseicraft:block/wanted_poster"
+    },
+    "facing=south": {
+      "model": "tenseicraft:block/wanted_poster",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "tenseicraft:block/wanted_poster",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "tenseicraft:block/wanted_poster",
+      "y": 90
+    }
+  }
+}

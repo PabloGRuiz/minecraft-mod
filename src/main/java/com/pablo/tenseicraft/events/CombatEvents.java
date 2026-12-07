@@ -324,10 +324,12 @@ public class CombatEvents {
             return;
         }
 
-        // Invulnerabilidad total durante la cinemática de Resonancia Espiritual
+        // Invulnerabilidad total durante la cinemática de Resonancia Espiritual o Forma Primordial
         if (victim instanceof net.minecraft.world.entity.player.Player victimPlayer) {
             com.pablo.tenseicraft.data.PlayerRpgData victimData = victimPlayer.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
-            if (victimData != null && victimData.isSpiritualResonanceCinematicActive(victim.level().getGameTime())) {
+            long gTime = victim.level().getGameTime();
+            if (victimData != null && (victimData.isSpiritualResonanceCinematicActive(gTime)
+                    || victimData.isPrimordialCinematicActive(gTime))) {
                 event.setNewDamage(0.0f);
                 return;
             }

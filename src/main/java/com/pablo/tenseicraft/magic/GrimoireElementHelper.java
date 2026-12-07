@@ -401,7 +401,9 @@ public final class GrimoireElementHelper {
     }
 
     public static void spawnElementParticles(ServerLevel level, double x, double y, double z, BladeElement element) {
-        level.sendParticles(com.pablo.tenseicraft.init.ModParticles.elementalOrb(element),
-                x, y, z, 2, 0.22, 0.25, 0.22, 0.015);
+        int rgb = com.pablo.tenseicraft.init.ModParticles.getElementColorRgb(element);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_VORTEX_SWIRL,
+                x, y, z, 0.0, 1.0, 0.0, rgb, 0.65F, 10);
     }
 }

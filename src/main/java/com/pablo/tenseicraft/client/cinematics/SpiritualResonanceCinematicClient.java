@@ -36,8 +36,9 @@ public class SpiritualResonanceCinematicClient {
     private static int shockwaveTick = 35;
     private static CameraType savedCameraType = CameraType.FIRST_PERSON;
     private static boolean isHoldingSenbonzakura = false;
+    private static int cinematicMode = 0;
 
-    public static void startCinematic(int entityId, int duration, int shockwave) {
+    public static void startCinematic(int entityId, int duration, int shockwave, int mode) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         if (mc.player.getId() != entityId) return;
@@ -47,6 +48,7 @@ public class SpiritualResonanceCinematicClient {
         currentTick = 0;
         totalTicks = duration;
         shockwaveTick = shockwave;
+        cinematicMode = mode;
 
         // Guardar perspectiva previa del jugador y enfocar en primer plano frontal
         savedCameraType = mc.options.getCameraType();
@@ -83,6 +85,17 @@ public class SpiritualResonanceCinematicClient {
         }
 
         currentTick++;
+
+        // Partículas convergentes de energía con Lodestone durante la concentración (ticks 0..34)
+        if (currentTick < shockwaveTick && currentTick % 2 == 0) {
+            boolean isPrimordial = (cinematicMode == com.pablo.tenseicraft.network.StartSpiritualResonanceCinematicPayload.MODE_PRIMORDIAL_FORM);
+            int rgb = isPrimordial ? 0xFFF2AA : (isHoldingSenbonzakura ? 0xFFB7C5 : 0x59D1FF);
+            com.pablo.tenseicraft.client.renderer.LodestoneAuraVfx.handleNetworkVfx(
+                    new com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload(
+                            com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_VORTEX_SWIRL,
+                            mc.player.getX(), mc.player.getY() + 0.6, mc.player.getZ(),
+                            0, 0, 0, rgb, 1.6f, 6));
+        }
 
         // En el tick de la explosión (35), pasar la cámara a tercera persona trasera para contemplar el aura exaltada
         if (currentTick == shockwaveTick) {
@@ -194,14 +207,21 @@ public class SpiritualResonanceCinematicClient {
 
         // Título cinematográfico de la transformación (aparece a partir del tick 20)
         if (currentTick >= 20 && currentTick <= totalTicks - 5) {
-            Component titleComp = Component.translatable(isHoldingSenbonzakura
-                    ? "tenseicraft.cinematic.resonance.senbonzakura.title"
-                    : "tenseicraft.cinematic.resonance.title");
-            Component subComp = Component.translatable(isHoldingSenbonzakura
-                    ? "tenseicraft.cinematic.resonance.senbonzakura.sub"
-                    : "tenseicraft.cinematic.resonance.sub");
+            boolean isPrimordial = (cinematicMode == com.pablo.tenseicraft.network.StartSpiritualResonanceCinematicPayload.MODE_PRIMORDIAL_FORM);
+            Component titleComp = Component.translatable(
+                    isPrimordial
+                            ? "tenseicraft.cinematic.primordial.title"
+                            : (isHoldingSenbonzakura
+                                    ? "tenseicraft.cinematic.resonance.senbonzakura.title"
+                                    : "tenseicraft.cinematic.resonance.title"));
+            Component subComp = Component.translatable(
+                    isPrimordial
+                            ? "tenseicraft.cinematic.primordial.sub"
+                            : (isHoldingSenbonzakura
+                                    ? "tenseicraft.cinematic.resonance.senbonzakura.sub"
+                                    : "tenseicraft.cinematic.resonance.sub"));
 
-            int titleColor = isHoldingSenbonzakura ? 0xFFFFB7C5 : 0xFFFFD700;
+            int titleColor = isPrimordial ? 0xFFFFF2A6 : (isHoldingSenbonzakura ? 0xFFFFB7C5 : 0xFFFFD700);
             int subColor = 0xFFE0E0E0;
 
             int titleW = font.width(titleComp);

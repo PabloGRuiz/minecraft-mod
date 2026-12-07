@@ -49,3 +49,10 @@ type="required"
 versionRange="[1.21.1-3.0.0,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.tenseicraft]]
+modId="lodestone"
+type="required"
+versionRange="[1.8.0,)"
+ordering="AFTER"
+side="BOTH"

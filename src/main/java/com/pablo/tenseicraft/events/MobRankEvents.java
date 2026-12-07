@@ -41,40 +41,46 @@ public class MobRankEvents {
         if (!(mob instanceof Enemy || mob instanceof Monster)) {
             return;
         }
-        if (MobRankHandler.isBossOrBlacklisted(mob) || IrregularMobHandler.isIrregular(mob)) {
+        if (MobRankHandler.isBossOrBlacklisted(mob)
+                || IrregularMobHandler.isIrregular(mob)
+                || com.pablo.tenseicraft.mobs.RareMobHandler.isRare(mob)) {
             return;
         }
         if (mob.getPersistentData().getBoolean("RpgMobScaled")) {
             return;
         }
 
-        double tier = IrregularMobHandler.computeWorldEffectiveTier(mob.level(), mob.getX(), mob.getY(), mob.getZ());
-        if (tier < 0.4) {
-            return;
-        }
-
         mob.getPersistentData().putBoolean("RpgMobScaled", true);
+
+        // Alinear estadísticas mínimas acordes al rango base por capacidades del monstruo
+        ThreatLevel baseRank = ThreatLevel.determineBaseThreatLevel(mob);
+        mob.setData(ModAttachments.MOB_RANK, baseRank.getRankIndex());
+
+        double tier = IrregularMobHandler.computeWorldEffectiveTier(mob.level(), mob.getX(), mob.getY(), mob.getZ());
+        double worldBonus = Math.min(0.25, tier * 0.06);
 
         AttributeInstance maxHp = mob.getAttribute(Attributes.MAX_HEALTH);
         if (maxHp != null) {
-            double newHp = Math.round(maxHp.getBaseValue() * (1.0 + tier * 0.40));
+            double floorHp = Math.max(maxHp.getBaseValue(), baseRank.getTargetHp() * 0.85);
+            double newHp = Math.round(floorHp * (1.0 + worldBonus));
             maxHp.setBaseValue(newHp);
             mob.setHealth((float) newHp);
         }
 
         AttributeInstance dmg = mob.getAttribute(Attributes.ATTACK_DAMAGE);
         if (dmg != null && dmg.getBaseValue() > 0.0) {
-            dmg.setBaseValue(dmg.getBaseValue() * (1.0 + tier * 0.25));
+            double floorDmg = Math.max(dmg.getBaseValue(), baseRank.getTargetDamage() * 0.85);
+            dmg.setBaseValue(floorDmg * (1.0 + worldBonus * 0.8));
         }
 
         AttributeInstance armor = mob.getAttribute(Attributes.ARMOR);
         if (armor != null) {
-            armor.setBaseValue(armor.getBaseValue() + Math.min(12.0, tier * 1.5));
+            armor.setBaseValue(Math.max(armor.getBaseValue(), baseRank.getTargetArmor() * 0.85));
         }
 
-        AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            speed.setBaseValue(speed.getBaseValue() * (1.0 + Math.min(0.20, tier * 0.03)));
+        AttributeInstance toughness = mob.getAttribute(Attributes.ARMOR_TOUGHNESS);
+        if (toughness != null) {
+            toughness.setBaseValue(Math.max(toughness.getBaseValue(), baseRank.getTargetToughness() * 0.8));
         }
 
         if (mob instanceof com.pablo.tenseicraft.entities.BanditEntity bandit) {
@@ -118,6 +124,18 @@ public class MobRankEvents {
 
         for (ItemEntity drop : event.getDrops()) {
             ItemStack stack = drop.getItem();
+            if (stack.isEmpty()) {
+                continue;
+            }
+            int maxStack = stack.getMaxStackSize();
+            // Los objetos que no stackean (armas, armaduras, grimorios, accesorios, etc.) NUNCA se multiplican ni superan 1
+            if (maxStack <= 1) {
+                if (stack.getCount() > 1) {
+                    stack.setCount(1);
+                    drop.setItem(stack);
+                }
+                continue;
+            }
             int originalCount = stack.getCount();
             float rawCount = originalCount * multiplier;
             int guaranteed = (int) rawCount;
@@ -125,7 +143,7 @@ public class MobRankEvents {
             if (entity.getRandom().nextFloat() < remainder) {
                 guaranteed++;
             }
-            stack.setCount(Math.max(1, guaranteed));
+            stack.setCount(Math.min(maxStack, Math.max(1, guaranteed)));
             drop.setItem(stack);
         }
     }
@@ -148,9 +166,13 @@ public class MobRankEvents {
             return;
         }
 
-        // Irregular mobs drop 4x experience upon death (balanceado)
+        // Irregular mobs drop 4x experience; Rare mobs drop 2.5x experience
         if (IrregularMobHandler.isIrregular(entity)) {
             event.setDroppedExperience(Math.min(250, Math.max(25, baseExp * 4)));
+            return;
+        }
+        if (com.pablo.tenseicraft.mobs.RareMobHandler.isRare(entity)) {
+            event.setDroppedExperience(Math.min(180, Math.max(18, Math.round(baseExp * 2.5f))));
             return;
         }
 

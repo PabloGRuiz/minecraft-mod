@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "tenseicraft:experience_amulet"
+    "tenseicraft:experience_amulet",
+    "tenseicraft:mana_focus_pendant",
+    "tenseicraft:archmage_amethyst_amulet"
   ]
 }

@@ -74,7 +74,7 @@ public class QuestHudClientEvents {
                 int screenWidth = guiGraphics.guiWidth();
                 int width = 196;
                 int height = 28;
-                int x = screenWidth - width - 10;
+                int x = TenseiMinimapHud.getMinimapLeftX(screenWidth) - width - 8;
                 int y = 10;
 
                 int bgAlpha = (int) (alpha * 230.0F) << 24;
@@ -165,7 +165,7 @@ public class QuestHudClientEvents {
         int width = 182;
         int height = (extraLine != null) ? 49 : 38;
         int x = guiGraphics.guiWidth() - width - 10;
-        int y = toastVisible ? 44 : 10;
+        int y = Math.max(TenseiMinimapHud.getMinimapBottomY() + 6, toastVisible ? 44 : 10);
 
         int bgColor = 0xCC12141F;
         int borderColor = isDone ? 0xFF55FF55 : 0xFFD4AF37;

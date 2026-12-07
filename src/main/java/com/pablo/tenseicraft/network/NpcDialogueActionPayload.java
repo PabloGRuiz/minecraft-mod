@@ -111,6 +111,8 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 handleReimuAction(player, reimu, payload.actionType());
             } else if (entity instanceof com.pablo.tenseicraft.entities.ElderWizardNpcEntity wizard) {
                 handleElderWizardAction(player, wizard, payload.actionType());
+            } else if (entity instanceof com.pablo.tenseicraft.entities.WorldTravelerNpcEntity traveler) {
+                handleWorldTravelerAction(player, traveler, payload.actionType());
             }
         });
     }
@@ -175,7 +177,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     responseDialogue = "tenseicraft.dialogue.adventurer.hire_already_hired";
                 } else {
                     int hireCost = adventurer.getRank().getHireCost();
-                    int emeraldCount = countEmeralds(player);
+                    long emeraldCount = countEmeralds(player);
                     if (emeraldCount < hireCost && !player.isCreative()) {
                         responseDialogue = OpenNpcDialoguePayload.encodeText(
                                 hireCost == 1 ? "tenseicraft.dialogue.adventurer.hire_no_emeralds_one" : "tenseicraft.dialogue.adventurer.hire_no_emeralds_many",
@@ -445,26 +447,13 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
         ));
     }
 
-    private static int countEmeralds(Player player) {
-        int total = 0;
-        for (ItemStack stack : player.getInventory().items) {
-            if (!stack.isEmpty() && stack.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
-                total += stack.getCount();
-            }
-        }
-        return total;
+    private static long countEmeralds(Player player) {
+        return com.pablo.tenseicraft.economy.TencEconomyHelper.getEffectiveBalance(player);
     }
 
     private static void consumeEmeralds(Player player, int amount) {
-        if (player.isCreative()) return;
-        int remaining = amount;
-        for (ItemStack stack : player.getInventory().items) {
-            if (!stack.isEmpty() && stack.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
-                int take = Math.min(remaining, stack.getCount());
-                stack.shrink(take);
-                remaining -= take;
-                if (remaining <= 0) break;
-            }
+        if (player instanceof ServerPlayer serverPlayer) {
+            com.pablo.tenseicraft.economy.TencEconomyHelper.spend(serverPlayer, amount);
         }
     }
 
@@ -1536,6 +1525,44 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                 false,
                 0,
                 rpgData.hasCourtGrimoire(),
+                0,
+                false,
+                0,
+                false,
+                responseDialogue
+        ));
+    }
+
+    private static void handleWorldTravelerAction(ServerPlayer player, com.pablo.tenseicraft.entities.WorldTravelerNpcEntity traveler, int action) {
+        PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+        if (rpgData == null) return;
+
+        String responseDialogue = "tenseicraft.dialogue.world_traveler.greeting";
+        if (action == ACTION_CHAT) {
+            int idx = player.getRandom().nextInt(4);
+            responseDialogue = "tenseicraft.dialogue.world_traveler.guide_" + (idx + 1);
+            traveler.addAffinity(player, 2);
+            player.serverLevel().playSound(null, traveler.getX(), traveler.getY(), traveler.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.7F, 1.25F);
+        } else if (action == ACTION_GIFT) {
+            responseDialogue = "tenseicraft.dialogue.world_traveler.gift_refuse";
+            player.serverLevel().playSound(null, traveler.getX(), traveler.getY(), traveler.getZ(),
+                    SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.8F, 1.1F);
+        }
+
+        PacketDistributor.sendToPlayer(player, new OpenNpcDialoguePayload(
+                traveler.getId(),
+                "???",
+                "world_traveler",
+                0,
+                rpgData.getRank().getIndex(),
+                traveler.getAffinity(player),
+                false,
+                false,
+                0L,
+                false,
+                0,
+                false,
                 0,
                 false,
                 0,

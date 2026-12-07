@@ -113,6 +113,11 @@ public class CelestialPiercerSpell extends AbstractSpell {
                 SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5f, 1.8f);
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                 SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0f, 1.4f);
+        Vec3 endPos = start.add(dir.scale(maxDist));
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_BEAM_TRAIL,
+                start.x, start.y, start.z, endPos.x, endPos.y, endPos.z,
+                SpiritualSwordItem.getElementColorRgb(element, false), 1.4f, 40);
 
         Set<LivingEntity> hitEntities = new HashSet<>();
 

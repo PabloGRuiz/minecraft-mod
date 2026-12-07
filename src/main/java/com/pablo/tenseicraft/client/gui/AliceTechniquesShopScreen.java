@@ -128,13 +128,8 @@ public class AliceTechniquesShopScreen extends Screen {
 
     public static int getPlayerEmeralds(Player player) {
         if (player == null) return 0;
-        int count = 0;
-        for (ItemStack stack : player.getInventory().items) {
-            if (stack.is(com.pablo.tenseicraft.items.ModItems.TENC.get())) {
-                count += stack.getCount();
-            }
-        }
-        return count;
+        long total = com.pablo.tenseicraft.economy.TencEconomyHelper.getEffectiveBalance(player);
+        return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, total));
     }
 
     @Override

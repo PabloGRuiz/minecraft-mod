@@ -204,14 +204,26 @@ public class PlayerQuestData implements INBTSerializable<CompoundTag> {
             }
         }
 
-        // Give items
+        // Give items (Tencs / Tencs Reales van directamente a la bolsa virtual de Tencs)
         ItemStack rewardStack = quest.createRewardItemStack();
         if (!rewardStack.isEmpty()) {
-            boolean added = player.getInventory().add(rewardStack);
-            if (!added && !rewardStack.isEmpty()) {
-                ItemEntity itemEntity = new ItemEntity(player.level(), player.getX(), player.getY() + 0.5,
-                        player.getZ(), rewardStack);
-                player.level().addFreshEntity(itemEntity);
+            if (rewardStack.is(com.pablo.tenseicraft.items.ModItems.TENC.get())
+                    || rewardStack.is(com.pablo.tenseicraft.items.ModItems.ROYAL_TENC.get())) {
+                long unit = rewardStack.is(com.pablo.tenseicraft.items.ModItems.ROYAL_TENC.get())
+                        ? com.pablo.tenseicraft.items.RoyalTencItem.TENC_VALUE
+                        : 1L;
+                long tencReward = (long) rewardStack.getCount() * unit;
+                com.pablo.tenseicraft.economy.TencEconomyHelper.deposit(player, tencReward);
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        "tenseicraft.quest.claimed.tencs",
+                        com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(tencReward)));
+            } else {
+                boolean added = player.getInventory().add(rewardStack);
+                if (!added && !rewardStack.isEmpty()) {
+                    ItemEntity itemEntity = new ItemEntity(player.level(), player.getX(), player.getY() + 0.5,
+                            player.getZ(), rewardStack);
+                    player.level().addFreshEntity(itemEntity);
+                }
             }
         }
 

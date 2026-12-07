@@ -145,7 +145,9 @@ public class SpiritualResonanceSpell extends AbstractSpell {
                     ModNetworking.syncToPlayer(serverPlayer);
 
                     // Enviar paquete cinemático al jugador local
-                    PacketDistributor.sendToPlayer(serverPlayer, new StartSpiritualResonanceCinematicPayload(player.getId(), cinematicTicks, 35));
+                    PacketDistributor.sendToPlayer(serverPlayer,
+                            new StartSpiritualResonanceCinematicPayload(
+                                    player.getId(), cinematicTicks, 35, StartSpiritualResonanceCinematicPayload.MODE_RESONANCE));
 
                     // Sincronizar Aura visible y Aura opresora para todos los jugadores que observan
                     float auraPower = data.getAuraStat(player) * 2.0f;

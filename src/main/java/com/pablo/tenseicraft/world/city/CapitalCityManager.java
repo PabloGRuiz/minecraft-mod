@@ -385,6 +385,21 @@ public class CapitalCityManager {
                     spawned++;
                 }
             }
+
+            // 5b. Viajero de Mundos ("???") -> Recibiendo cerca de la Puerta Sur / Spawn de la Capital Real
+            BlockPos gateSpawn = getSouthGateSpawnPos(overworld, baseY);
+            int wtX = gateSpawn.getX() + 3;
+            int wtZ = gateSpawn.getZ() - 4;
+            AABB entranceBounds = cityBounds.inflate(24.0D);
+            if ((forceLoadLandmarks || overworld.isPositionEntityTicking(new BlockPos(wtX, baseY, wtZ)))
+                    && overworld.getEntitiesOfClass(com.pablo.tenseicraft.entities.WorldTravelerNpcEntity.class, entranceBounds).isEmpty()) {
+                com.pablo.tenseicraft.entities.WorldTravelerNpcEntity wt =
+                        spawnOnAvenue(overworld, ModEntities.WORLD_TRAVELER.get(), wtX, baseY, wtZ, forceLoadLandmarks);
+                if (wt != null) {
+                    wt.setHomePos(wt.blockPosition());
+                    spawned++;
+                }
+            }
         }
 
         // 6. Población ciudadana distribuida por las avenidas de la ciudad:

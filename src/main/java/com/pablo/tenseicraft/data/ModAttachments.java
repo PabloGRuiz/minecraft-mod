@@ -6,6 +6,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.network.codec.ByteBufCodecs;
 import java.util.function.Supplier;
 
 public class ModAttachments {
@@ -20,6 +21,14 @@ public class ModAttachments {
     public static final Supplier<AttachmentType<Integer>> MOB_RANK =
             ATTACHMENT_TYPES.register("mob_rank", () -> AttachmentType.builder(() -> 0)
                     .serialize(Codec.INT)
+                    .sync(ByteBufCodecs.VAR_INT)
+                    .build());
+
+    /** 0 = Normal, 1 = Rare (+2 ranks), 2 = Irregular */
+    public static final Supplier<AttachmentType<Integer>> MOB_VARIANT =
+            ATTACHMENT_TYPES.register("mob_variant", () -> AttachmentType.builder(() -> 0)
+                    .serialize(Codec.INT)
+                    .sync(ByteBufCodecs.VAR_INT)
                     .build());
 
     public static final Supplier<AttachmentType<com.pablo.tenseicraft.quests.PlayerQuestData>> PLAYER_QUEST_DATA =

@@ -122,9 +122,6 @@ public class GrimoireEntity extends Entity {
             if (!resolved.getId().equals(getElementId())) {
                 setElementId(resolved.getId());
             }
-            if (this.tickCount % 8 == 0) {
-                GrimoireElementHelper.spawnElementParticles(serverLevel, nx, ny + 0.12, nz, resolved);
-            }
             return;
         }
 
@@ -142,9 +139,6 @@ public class GrimoireEntity extends Entity {
             SpiritualSwordItem.BladeElement resolved = bearer.getGrimoireElement();
             if (resolved != null && !resolved.getId().equals(getElementId())) {
                 setElementId(resolved.getId());
-            }
-            if (this.tickCount % 8 == 0 && resolved != null) {
-                GrimoireElementHelper.spawnElementParticles(serverLevel, nx, ny + 0.12, nz, resolved);
             }
             return;
         }

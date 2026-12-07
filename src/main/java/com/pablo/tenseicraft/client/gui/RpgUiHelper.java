@@ -8,23 +8,21 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.util.function.Consumer;
 
 /**
  * Utilidades compartidas de interfaz para unificar el diseño, la barra superior
- * de navegación y el recorte seguro de textos en todas las pantallas de TenseiCraft.
+ * simplificada de 4 pestañas, scrollbars y el recorte seguro de textos en TenseiCraft.
  */
 public final class RpgUiHelper {
 
     public enum NavTab {
         PROFILE("tenseicraft.gui.nav.profile"),
-        QUESTS("tenseicraft.gui.nav.quests"),
         SKILLS("tenseicraft.gui.nav.skills"),
-        POWER("tenseicraft.gui.nav.power"),
-        FACTIONS("tenseicraft.gui.nav.factions"),
-        PARTY("tenseicraft.gui.nav.party"),
-        FURY("tenseicraft.gui.nav.fury");
+        QUESTS("tenseicraft.gui.nav.quests"),
+        PARTY("tenseicraft.gui.nav.party");
 
         private final String translationKey;
 
@@ -41,7 +39,13 @@ public final class RpgUiHelper {
         }
     }
 
+    private static NavTab lastOpenedTab = NavTab.PROFILE;
+
     private RpgUiHelper() {}
+
+    public static NavTab getLastOpenedTab() {
+        return lastOpenedTab;
+    }
 
     public static void drawPanelFrame(GuiGraphics g, int leftPos, int topPos, int width, int height) {
         g.fillGradient(leftPos, topPos, leftPos + width, topPos + height, 0xF2101320, 0xF2181D2E);
@@ -50,43 +54,43 @@ public final class RpgUiHelper {
         g.hLine(leftPos + 8, leftPos + width - 8, topPos + 26, 0xFF8C7233);
     }
 
+    public static void drawScrollbar(GuiGraphics g, int x, int y, int trackHeight, double scrollOffset, double maxScroll) {
+        if (maxScroll <= 1.0 || trackHeight <= 16) return;
+        g.fill(x, y, x + 4, y + trackHeight, 0x66101320);
+        g.renderOutline(x, y, 4, trackHeight, 0x884A4D60);
+
+        double viewRatio = trackHeight / (trackHeight + maxScroll);
+        int thumbH = Math.max(18, (int) Math.round(trackHeight * viewRatio));
+        double progress = Mth.clamp(scrollOffset / maxScroll, 0.0, 1.0);
+        int thumbY = y + (int) Math.round(progress * (trackHeight - thumbH));
+
+        g.fill(x + 1, thumbY, x + 3, thumbY + thumbH, 0xFFD4AF37);
+    }
+
     public static void addNavigationBar(Screen screen, Consumer<Button> addWidget,
                                         int leftPos, int topPos, int guiWidth, NavTab activeTab) {
+        if (activeTab != null) {
+            lastOpenedTab = activeTab;
+        }
+
         int startX = leftPos + 8;
         int endX = leftPos + guiWidth - 26;
-        int gap = 3;
+        int gap = 4;
 
         Minecraft mc = Minecraft.getInstance();
-        boolean showFuryTab = (activeTab == NavTab.FURY);
-        if (!showFuryTab && mc.player != null) {
-            com.pablo.tenseicraft.data.PlayerRpgData rpgData = mc.player.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_RPG_DATA);
-            if (rpgData != null && rpgData.isDenseSoul() && rpgData.isPrimordialFuryTabUnlocked()) {
-                showFuryTab = true;
-            }
-        }
-
-        java.util.List<NavTab> visibleTabs = new java.util.ArrayList<>();
-        for (NavTab t : NavTab.values()) {
-            if (t == NavTab.FURY && !showFuryTab) continue;
-            visibleTabs.add(t);
-        }
-
-        int btnW = (endX - startX - gap * (visibleTabs.size() - 1)) / visibleTabs.size();
+        NavTab[] tabs = NavTab.values();
+        int btnW = (endX - startX - gap * (tabs.length - 1)) / tabs.length;
         int y = topPos + 6;
 
-        for (int i = 0; i < visibleTabs.size(); i++) {
-            NavTab tab = visibleTabs.get(i);
+        for (int i = 0; i < tabs.length; i++) {
+            NavTab tab = tabs[i];
             int bx = startX + i * (btnW + gap);
             boolean isActive = (tab == activeTab);
-            String prefix = isActive ? (tab == NavTab.FURY ? "§f§l" : "§6§l") : (tab == NavTab.FURY ? "§e" : "§7");
-            String tabText = clip(mc.font, tab.getLabel(), Math.max(24, btnW - 4));
+            String prefix = isActive ? "§6§l" : "§7";
+            String tabText = clip(mc.font, tab.getLabel(), Math.max(30, btnW - 6));
             Component label = Component.literal(prefix + tabText);
             String keyName = getKeyLabelForTab(tab);
-            Component tooltipText = switch (tab) {
-                case FURY -> Component.translatable("tenseicraft.gui.nav.tooltip.fury");
-                case FACTIONS -> Component.translatable("tenseicraft.gui.nav.tooltip.factions");
-                default -> Component.translatable("tenseicraft.gui.nav.tooltip.default", tab.getLabelComponent(), keyName);
-            };
+            Component tooltipText = Component.translatable("tenseicraft.gui.nav.tooltip.default", tab.getLabelComponent(), keyName);
 
             Button btn = Button.builder(label, b -> {
                 if (!isActive) {
@@ -111,26 +115,21 @@ public final class RpgUiHelper {
     private static String getKeyLabelForTab(NavTab tab) {
         return switch (tab) {
             case PROFILE -> ModKeyMappings.OPEN_STATS_KEY.get().getTranslatedKeyMessage().getString();
-            case QUESTS -> ModKeyMappings.OPEN_QUESTS_KEY.get().getTranslatedKeyMessage().getString();
             case SKILLS -> ModKeyMappings.OPEN_SKILLS_KEY.get().getTranslatedKeyMessage().getString();
-            case POWER -> ModKeyMappings.OPEN_POWER_CONTROL_KEY.get().getTranslatedKeyMessage().getString();
-            case FACTIONS -> Component.translatable("tenseicraft.gui.nav.key_menu").getString();
+            case QUESTS -> ModKeyMappings.OPEN_QUESTS_KEY.get().getTranslatedKeyMessage().getString();
             case PARTY -> ModKeyMappings.PARTY_KEY.get().getTranslatedKeyMessage().getString();
-            case FURY -> ModKeyMappings.RELEASE_SWORD_KEY.get().getTranslatedKeyMessage().getString();
         };
     }
 
-    private static void openTabScreen(NavTab tab) {
+    public static void openTabScreen(NavTab tab) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        lastOpenedTab = tab;
         switch (tab) {
             case PROFILE -> mc.setScreen(new RpgStatsScreen(null));
-            case QUESTS -> mc.setScreen(new RpgQuestsScreen(null));
             case SKILLS -> mc.setScreen(new RpgPhysicalSkillsScreen(null));
-            case POWER -> mc.setScreen(new PowerControlScreen(null));
-            case FACTIONS -> mc.setScreen(new RpgFactionsScreen(null));
+            case QUESTS -> mc.setScreen(new RpgQuestsScreen(null));
             case PARTY -> mc.setScreen(new PartyScreen());
-            case FURY -> mc.setScreen(new PrimordialFuryScreen(null));
         }
     }
 

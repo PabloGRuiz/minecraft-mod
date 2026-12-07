@@ -3,6 +3,7 @@ package com.pablo.tenseicraft.commands;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.pablo.tenseicraft.TenseiCraftMod;
@@ -696,6 +697,122 @@ public class RpgStatsCommand {
                                             return executeSetReputation(context.getSource(), targets, amt);
                                         }))));
         cmd.then(repNode);
+
+        // ==========================================
+        // 6b. BOUNTY & WANTED POSTER CATEGORY: /<root> bounty <get|set|add> & /<root> wantedposter [player]
+        // ==========================================
+        LiteralArgumentBuilder<CommandSourceStack> bountyNode = Commands.literal("bounty")
+                .then(Commands.literal("get")
+                        .executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                            if (data != null) {
+                                context.getSource().sendSuccess(() -> Component.translatable("tenseicraft.cmd.bounty.get_self",
+                                        com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(data.getBounty()),
+                                        com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(data.getBounty() / com.pablo.tenseicraft.items.RoyalTencItem.TENC_VALUE)), false);
+                            }
+                            return 1;
+                        })
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .requires(source -> source.hasPermission(2))
+                                .executes(context -> {
+                                    ServerPlayer target = EntityArgument.getPlayer(context, "target");
+                                    PlayerRpgData data = target.getData(ModAttachments.PLAYER_RPG_DATA);
+                                    if (data != null) {
+                                        context.getSource().sendSuccess(() -> Component.translatable("tenseicraft.cmd.bounty.get_other",
+                                                target.getName(),
+                                                com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(data.getBounty()),
+                                                com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(data.getBounty() / com.pablo.tenseicraft.items.RoyalTencItem.TENC_VALUE)), false);
+                                    }
+                                    return 1;
+                                })))
+                .then(Commands.literal("set")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("amount", LongArgumentType.longArg(0L, 1_000_000_000L))
+                                .executes(context -> executeSetBounty(context.getSource(),
+                                        Collections.singleton(context.getSource().getPlayerOrException()),
+                                        LongArgumentType.getLong(context, "amount")))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(context -> executeSetBounty(context.getSource(),
+                                                EntityArgument.getPlayers(context, "targets"),
+                                                LongArgumentType.getLong(context, "amount"))))))
+                .then(Commands.literal("add")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("amount", LongArgumentType.longArg(1L, 1_000_000_000L))
+                                .executes(context -> executeAddBounty(context.getSource(),
+                                        Collections.singleton(context.getSource().getPlayerOrException()),
+                                        LongArgumentType.getLong(context, "amount")))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(context -> executeAddBounty(context.getSource(),
+                                                EntityArgument.getPlayers(context, "targets"),
+                                                LongArgumentType.getLong(context, "amount"))))));
+        cmd.then(bountyNode);
+
+        LiteralArgumentBuilder<CommandSourceStack> posterNode = Commands.literal("wantedposter")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> executeGiveWantedPoster(context.getSource().getPlayerOrException(),
+                        context.getSource().getPlayerOrException()))
+                .then(Commands.argument("target", EntityArgument.player())
+                        .executes(context -> executeGiveWantedPoster(context.getSource().getPlayerOrException(),
+                                EntityArgument.getPlayer(context, "target"))));
+        cmd.then(posterNode);
+
+        // ==========================================
+        // 6c. VIRTUAL TENCS WALLET: /<root> tencs <get|set|add>
+        // ==========================================
+        LiteralArgumentBuilder<CommandSourceStack> tencsNode = Commands.literal("tencs")
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                    if (data != null) {
+                        context.getSource().sendSuccess(() -> Component.translatable("tenseicraft.cmd.tencs.get_self",
+                                com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(data.getTencsBalance())), false);
+                    }
+                    return 1;
+                })
+                .then(Commands.literal("get")
+                        .executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                            if (data != null) {
+                                context.getSource().sendSuccess(() -> Component.translatable("tenseicraft.cmd.tencs.get_self",
+                                        com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(data.getTencsBalance())), false);
+                            }
+                            return 1;
+                        })
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .requires(source -> source.hasPermission(2))
+                                .executes(context -> {
+                                    ServerPlayer target = EntityArgument.getPlayer(context, "target");
+                                    PlayerRpgData data = target.getData(ModAttachments.PLAYER_RPG_DATA);
+                                    if (data != null) {
+                                        context.getSource().sendSuccess(() -> Component.translatable("tenseicraft.cmd.tencs.get_other",
+                                                target.getName(),
+                                                com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(data.getTencsBalance())), false);
+                                    }
+                                    return 1;
+                                })))
+                .then(Commands.literal("set")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("amount", LongArgumentType.longArg(-1_000_000_000L, 1_000_000_000L))
+                                .executes(context -> executeSetTencs(context.getSource(),
+                                        Collections.singleton(context.getSource().getPlayerOrException()),
+                                        LongArgumentType.getLong(context, "amount")))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(context -> executeSetTencs(context.getSource(),
+                                                EntityArgument.getPlayers(context, "targets"),
+                                                LongArgumentType.getLong(context, "amount"))))))
+                .then(Commands.literal("add")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("amount", LongArgumentType.longArg(-1_000_000_000L, 1_000_000_000L))
+                                .executes(context -> executeAddTencs(context.getSource(),
+                                        Collections.singleton(context.getSource().getPlayerOrException()),
+                                        LongArgumentType.getLong(context, "amount")))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(context -> executeAddTencs(context.getSource(),
+                                                EntityArgument.getPlayers(context, "targets"),
+                                                LongArgumentType.getLong(context, "amount"))))));
+        cmd.then(tencsNode);
 
         // ==========================================
         // 7. SWORD CATEGORY: /<root> sword ...
@@ -1441,6 +1558,11 @@ public class RpgStatsCommand {
         com.pablo.tenseicraft.data.ReputationTier repTier = data.getReputationTier();
         String repScoreStr = (data.getReputationScore() > 0 ? "+" : "") + data.getReputationScore();
         player.sendSystemMessage(Component.translatable("tenseicraft.cmd.info.reputation", repTier.getDisplayName(), repScoreStr));
+        if (data.getBounty() > 0L) {
+            player.sendSystemMessage(Component.translatable("tenseicraft.cmd.info.bounty",
+                    com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(data.getBounty()),
+                    com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(data.getBounty() / com.pablo.tenseicraft.items.RoyalTencItem.TENC_VALUE)));
+        }
         String heraldSummary = com.pablo.tenseicraft.events.DivineHeraldManager.getStatusSummary(player);
         player.sendSystemMessage(heraldSummary.startsWith("tenseicraft.") ? Component.translatable(heraldSummary) : Component.literal(heraldSummary));
 
@@ -1624,6 +1746,90 @@ public class RpgStatsCommand {
             com.pablo.tenseicraft.events.ReputationEvents.modifyReputation(player, amount, "tenseicraft.reputation.reason.admin_grant");
         }
         source.sendSuccess(() -> Component.translatable("tenseicraft.cmd.reputation.add_source", amount, targets.size()), true);
+        return targets.size();
+    }
+
+    private static int executeSetBounty(CommandSourceStack source, Collection<ServerPlayer> targets, long amount) {
+        for (ServerPlayer player : targets) {
+            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null) {
+                if (amount > 0L && data.getReputationScore() > -100) {
+                    data.setReputationScore(-100);
+                }
+                data.setBounty(amount);
+                ModNetworking.syncToPlayer(player);
+                if (player.getServer() != null && player.getServer().overworld() != null) {
+                    com.pablo.tenseicraft.world.city.WantedPosterManager.syncCapitalPostersForPlayer(
+                            player.getServer().overworld(), player, amount);
+                }
+                player.sendSystemMessage(Component.translatable("tenseicraft.cmd.bounty.set_target",
+                        com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(amount),
+                        com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(amount / com.pablo.tenseicraft.items.RoyalTencItem.TENC_VALUE)));
+                com.pablo.tenseicraft.events.TrueHeroLeoHuntEvents.tryTriggerHunt(player);
+            }
+        }
+        source.sendSuccess(() -> Component.translatable("tenseicraft.cmd.bounty.set_source",
+                com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(amount), targets.size()), true);
+        return targets.size();
+    }
+
+    private static int executeAddBounty(CommandSourceStack source, Collection<ServerPlayer> targets, long amount) {
+        for (ServerPlayer player : targets) {
+            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null) {
+                if (data.getReputationScore() > -100) {
+                    data.setReputationScore(-100);
+                }
+                com.pablo.tenseicraft.events.ReputationEvents.increaseBounty(player, amount);
+            }
+        }
+        source.sendSuccess(() -> Component.translatable("tenseicraft.cmd.bounty.add_source",
+                com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(amount), targets.size()), true);
+        return targets.size();
+    }
+
+    private static int executeGiveWantedPoster(ServerPlayer receiver, ServerPlayer target) {
+        PlayerRpgData data = target.getData(ModAttachments.PLAYER_RPG_DATA);
+        long bounty = (data != null && data.getBounty() > 0L) ? data.getBounty() : 1000L;
+        ItemStack stack = com.pablo.tenseicraft.items.WantedPosterItem.createForPlayer(
+                target.getUUID(), target.getScoreboardName(), bounty);
+        if (!receiver.getInventory().add(stack)) {
+            receiver.drop(stack, false);
+        }
+        receiver.sendSystemMessage(Component.translatable("tenseicraft.cmd.wanted_poster.given",
+                target.getScoreboardName(),
+                com.pablo.tenseicraft.items.WantedPosterItem.formatTencs(bounty)));
+        return 1;
+    }
+
+    private static int executeSetTencs(CommandSourceStack source, Collection<ServerPlayer> targets, long amount) {
+        for (ServerPlayer player : targets) {
+            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null) {
+                data.setTencsBalance(amount);
+                ModNetworking.syncReputationAndBounty(player);
+                player.sendSystemMessage(Component.translatable("tenseicraft.cmd.tencs.set_target",
+                        com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(amount)));
+            }
+        }
+        source.sendSuccess(() -> Component.translatable("tenseicraft.cmd.tencs.set_source",
+                com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(amount), targets.size()), true);
+        return targets.size();
+    }
+
+    private static int executeAddTencs(CommandSourceStack source, Collection<ServerPlayer> targets, long amount) {
+        for (ServerPlayer player : targets) {
+            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null) {
+                long newBal = data.addTencsBalance(amount);
+                ModNetworking.syncReputationAndBounty(player);
+                player.sendSystemMessage(Component.translatable("tenseicraft.cmd.tencs.add_target",
+                        com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(amount),
+                        com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(newBal)));
+            }
+        }
+        source.sendSuccess(() -> Component.translatable("tenseicraft.cmd.tencs.add_source",
+                com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(amount), targets.size()), true);
         return targets.size();
     }
 

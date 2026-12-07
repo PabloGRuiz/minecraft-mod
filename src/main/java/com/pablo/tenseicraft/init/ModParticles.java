@@ -38,19 +38,22 @@ public final class ModParticles {
         return ColorParticleOption.create(ELEMENTAL_ORB.get(), argb);
     }
 
-    public static ColorParticleOption elementalOrb(SpiritualSwordItem.BladeElement element) {
-        int color = switch (element != null ? element : SpiritualSwordItem.BladeElement.NONE) {
-            case IGNIS -> 0xFFFF6B1A;   // Naranja solar vivo
-            case FULGUR -> 0xFFFFE63B;  // Amarillo relámpago
-            case GLACIES -> 0xFF6BE8FF; // Cian escarcha
-            case UMBRA -> 0xFF9B30FF;   // Púrpura abisal
-            case LUX -> 0xFFFFF5B8;     // Dorado luminoso
-            case NATURA -> 0xFF3CE068;  // Verde esmeralda
-            case SANGUIS -> 0xFFE0162B; // Carmesí sangre
-            case ARCANA -> 0xFFE65CFF;  // Magenta arcano
-            case NONE -> 0xFF88F2FF;    // Aqua espiritual puro
+    public static int getElementColorRgb(SpiritualSwordItem.BladeElement element) {
+        return switch (element != null ? element : SpiritualSwordItem.BladeElement.NONE) {
+            case IGNIS -> 0xFF6B1A;   // Naranja solar vivo
+            case FULGUR -> 0xFFE63B;  // Amarillo relámpago
+            case GLACIES -> 0x6BE8FF; // Cian escarcha
+            case UMBRA -> 0x9B30FF;   // Púrpura abisal
+            case LUX -> 0xFFF5B8;     // Dorado luminoso
+            case NATURA -> 0x3CE068;  // Verde esmeralda
+            case SANGUIS -> 0xE0162B; // Carmesí sangre
+            case ARCANA -> 0xE65CFF;  // Magenta arcano
+            case NONE -> 0x88F2FF;    // Aqua espiritual puro
         };
-        return elementalOrb(color);
+    }
+
+    public static ColorParticleOption elementalOrb(SpiritualSwordItem.BladeElement element) {
+        return elementalOrb(0xFF000000 | getElementColorRgb(element));
     }
 
     private ModParticles() {}

@@ -65,6 +65,22 @@ public class IronsSpellsCompat {
 
     private static Boolean ironsLoaded = null;
 
+    private static boolean isSpiritualSwordExclusiveSpell(String spellId) {
+        if (spellId == null) return false;
+        return spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_RESONANCE.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_SLASH.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SOUL_VORTEX.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SHADOW_STEP.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_OVERDRIVE.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.CELESTIAL_PIERCER.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.DIMENSIONAL_JUDGEMENT.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRIT_DOMINION.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.THOUSAND_BLADES.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SENBONZAKURA_CHIRE.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SENBONZAKURA_VORTEX.get().getSpellId())
+                || spellId.equals(com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_BEAM.get().getSpellId());
+    }
+
     public static boolean isLoaded() {
         if (ironsLoaded == null) {
             ironsLoaded = ModList.get().isLoaded("irons_spellbooks");
@@ -335,14 +351,15 @@ public class IronsSpellsCompat {
             }
 
             if (data.isDenseSoul()) {
-                String resId = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_RESONANCE.get().getSpellId();
-                if (resId.equals(event.getSpellId())) {
+                boolean isSwordCast = event.getCastSource() == io.redspace.ironsspellbooks.api.spells.CastSource.SWORD
+                        || isSpiritualSwordExclusiveSpell(event.getSpellId());
+                if (isSwordCast) {
                     event.setCanceled(true);
                     if (!player.level().isClientSide()) {
-                        player.displayClientMessage(
-                                Component.translatable("tenseicraft.irons.dense_soul_no_resonance"),
-                                true
-                        );
+                        String key = com.pablo.tenseicraft.magic.spiritual.SpiritualSpells.SPIRITUAL_RESONANCE.get().getSpellId().equals(event.getSpellId())
+                                ? "tenseicraft.irons.dense_soul_no_resonance"
+                                : "tenseicraft.irons.dense_soul_no_sword_abilities";
+                        player.displayClientMessage(Component.translatable(key), true);
                         player.level().playSound(
                                 null,
                                 player.getX(), player.getY(), player.getZ(),

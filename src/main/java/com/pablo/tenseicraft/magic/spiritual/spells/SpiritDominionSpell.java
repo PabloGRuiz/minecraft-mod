@@ -114,6 +114,10 @@ public class SpiritDominionSpell extends AbstractSpell {
                 SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.2f, 0.9f);
         serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                 SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.9f, 0.5f);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                entity.getX(), entity.getY() + 0.3, entity.getZ(), 0, 0, 0,
+                SpiritualSwordItem.getElementColorRgb(element, false), (float) radius, 40);
 
         // Ondas concéntricas de choque gravitacional
         for (double r = 1.0; r <= radius; r += 1.2) {

@@ -97,6 +97,9 @@ public class LowPurificationSpell extends AbstractSpell {
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getY() + 1.0, target.getZ(), 30, 0.4, 0.6, 0.4, 0.1);
             serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, target.getX(), target.getY() + 0.5, target.getZ(), 10, 0.3, 0.4, 0.3, 0.05);
+            com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                    serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_PILLAR_SURGE,
+                    target.getX(), target.getY() + 0.2, target.getZ(), 0, 0, 0, 0xFFF2AA, 1.2f, 22);
         }
 
         super.onCast(level, spellLevel, caster, castSource, playerMagicData);

@@ -26,6 +26,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import org.joml.Matrix4f;
+import team.lodestar.lodestone.registry.client.LodestoneRenderTypes;
+import team.lodestar.lodestone.systems.rendering.rendeertype.RenderTypeToken;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +45,16 @@ public class KiAuraRenderer {
     public static final ResourceLocation AURA_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/misc/ki_aura.png");
 
+    private static final RenderTypeToken AURA_TOKEN = RenderTypeToken.createToken(AURA_TEXTURE);
+    private static volatile RenderType cachedAdditiveAuraRenderType;
+
+    public static RenderType getAuraRenderType() {
+        if (cachedAdditiveAuraRenderType == null) {
+            cachedAdditiveAuraRenderType = LodestoneRenderTypes.ADDITIVE_TEXTURE.apply(AURA_TOKEN).getRenderType();
+        }
+        return cachedAdditiveAuraRenderType;
+    }
+
     public record ActiveAura(long expireTick, float auraPower, float r, float g, float b) {}
     private static final Map<Integer, ActiveAura> ACTIVE_AURAS = new ConcurrentHashMap<>();
 
@@ -59,8 +71,16 @@ public class KiAuraRenderer {
         ACTIVE_AURAS.put(entityId, new ActiveAura(expireTick, auraPower, r, g, b));
     }
 
+    public static void clearEntityAura(int entityId) {
+        ACTIVE_AURAS.remove(entityId);
+    }
+
     public static void setOppressiveAura(int entityId, long startTick, long expireTick, float maxRadius, float auraPower, float r, float g, float b) {
         ACTIVE_OPPRESSIVE_AURAS.put(entityId, new ActiveOppressiveAura(startTick, expireTick, maxRadius, auraPower, r, g, b));
+    }
+
+    public static void clearOppressiveAura(int entityId) {
+        ACTIVE_OPPRESSIVE_AURAS.remove(entityId);
     }
 
     public static void setManaZone(int entityId, long startTick, long expireTick, float maxRadius, float r, float g, float b) {
@@ -69,6 +89,18 @@ public class KiAuraRenderer {
 
     public static void clearManaZone(int entityId) {
         ACTIVE_MANA_ZONES.remove(entityId);
+    }
+
+    public static Map<Integer, ActiveAura> getActiveAuras() {
+        return ACTIVE_AURAS;
+    }
+
+    public static Map<Integer, ActiveOppressiveAura> getActiveOppressiveAuras() {
+        return ACTIVE_OPPRESSIVE_AURAS;
+    }
+
+    public static Map<Integer, ActiveManaZone> getActiveManaZones() {
+        return ACTIVE_MANA_ZONES;
     }
 
     @SubscribeEvent
@@ -99,17 +131,41 @@ public class KiAuraRenderer {
             }
         }
 
-        // Si es un jugador, verificar si su aura está activa y leer su stat en tiempo real
-        if (entity instanceof Player player) {
+        // Si es un jugador, el aura descontrolada (cono/esfera de Ki) solo se manifiesta en Resonancia, Furia Primordial o aura explícita
+        boolean hasExplicitAura = shouldRender;
+        if (!hasExplicitAura && entity instanceof Player player) {
             PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
             if (data != null) {
-                if (data.isAuraVisible(currentTick) || shouldRender) {
+                boolean resonance = data.isSpiritualResonanceActive(currentTick);
+                boolean primordial = data.isPrimordialFuryActive() || HumoEffectManager.isMantleActive(player);
+                if (resonance || primordial || data.isAuraVisible(currentTick)) {
                     shouldRender = true;
-                    // Consultar siempre las estadísticas en vivo del jugador
-                    auraPower = Math.max(auraPower, data.getAuraStat(player));
-                    float[] col = getPlayerAuraRgb(player);
-                    r = col[0]; g = col[1]; b = col[2];
+                    auraPower = Math.max(resonance || primordial ? 140.0f : auraPower, data.getAuraStat(player));
+                    if (primordial) {
+                        r = 1.0f;
+                        g = 0.92f;
+                        b = 0.58f;
+                    } else {
+                        float[] col = getPlayerAuraRgb(player);
+                        r = col[0]; g = col[1]; b = col[2];
+                    }
                 }
+            }
+        }
+
+        // Jefe Supremo: El Verdadero Héroe Leo siempre manifiesta su aura dorada colosal (o Fénix en fase 2)
+        if (!hasExplicitAura && entity instanceof com.pablo.tenseicraft.entities.TrueHeroLeoEntity leo) {
+            shouldRender = true;
+            if (leo.isPhoenixResurrecting() || leo.isPhoenixAwakened()) {
+                auraPower = 225.0f;
+                r = 1.0f;
+                g = 0.42f;
+                b = 0.08f;
+            } else {
+                auraPower = 175.0f;
+                r = 1.0f;
+                g = 0.82f;
+                b = 0.14f;
             }
         }
 
@@ -254,7 +310,7 @@ public class KiAuraRenderer {
             if (renderZone) {
                 renderManaZoneSphere(poseStack, bufferSource, mc.player, currentTick, partialTick, manaZone, true);
             }
-            bufferSource.endBatch(RenderType.entityTranslucentEmissive(AURA_TEXTURE));
+            bufferSource.endBatch(getAuraRenderType());
 
             poseStack.popPose();
         }
@@ -298,20 +354,40 @@ public class KiAuraRenderer {
         float rotAngle = (gameTime + partialTick) * 2.8F;
         poseStack.mulPose(Axis.YP.rotationDegrees(rotAngle));
 
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(AURA_TEXTURE));
+        VertexConsumer consumer = bufferSource.getBuffer(getAuraRenderType());
         Matrix4f matrix = poseStack.last().pose();
 
-        // 1. Capa Exterior: Malla Esférica-Cónica translúcida y envolvente (Alpha 0.32)
-        renderSphericalConicalMesh(consumer, matrix, auraRadius, auraHeight, vOffset, r, g, b, 0.32f);
+        // 1. Capa Exterior: Malla Esférica-Cónica aditiva envolvente
+        renderSphericalConicalMesh(consumer, matrix, auraRadius, auraHeight, vOffset, r, g, b, 0.36f);
 
-        // 2. Capa Interior: Núcleo esférico más denso y concentrado (Alpha 0.42)
+        // 2. Capa Media Contrarrotante: Filamentos energéticos intensos
+        poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(-rotAngle * 2.2F));
-        Matrix4f coreMatrix = poseStack.last().pose();
+        Matrix4f midMatrix = poseStack.last().pose();
         float coreV = -((gameTime + partialTick) * 0.17F) % 1.0F;
         float coreR = Math.min(1.0f, r * 1.25f);
         float coreG = Math.min(1.0f, g * 1.25f);
         float coreB = Math.min(1.0f, b * 1.25f);
-        renderSphericalConicalMesh(consumer, coreMatrix, auraRadius * 0.75f, auraHeight * 0.90f, coreV, coreR, coreG, coreB, 0.42f);
+        renderSphericalConicalMesh(consumer, midMatrix, auraRadius * 0.78f, auraHeight * 0.92f, coreV, coreR, coreG, coreB, 0.44f);
+        poseStack.popPose();
+
+        // 3. Núcleo Interior Blanco-Radiante: brillo nuclear alrededor del torso
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(rotAngle * 3.1F));
+        Matrix4f hotMatrix = poseStack.last().pose();
+        float hotV = -((gameTime + partialTick) * 0.24F) % 1.0F;
+        float hotR = Math.min(1.0f, r * 0.55f + 0.45f);
+        float hotG = Math.min(1.0f, g * 0.55f + 0.45f);
+        float hotB = Math.min(1.0f, b * 0.55f + 0.45f);
+        renderSphericalConicalMesh(consumer, hotMatrix, auraRadius * 0.56f, auraHeight * 0.80f, hotV, hotR, hotG, hotB, 0.34f);
+        poseStack.popPose();
+
+        // 4. Anillos de Onda de Choque en el suelo que pulsan bajo los pies
+        float shockWave = ((gameTime + partialTick) * 0.08f) % 1.0f;
+        float ringRadius = auraRadius * (0.95f + shockWave * 0.75f);
+        float ringAlpha = (1.0f - shockWave) * 0.50f;
+        renderFloorPressureRing(consumer, matrix, ringRadius, hotR, hotG, hotB, ringAlpha);
+        renderFloorPressureRing(consumer, matrix, auraRadius * 0.92f, r, g, b, 0.38f);
 
         poseStack.popPose();
     }
@@ -466,7 +542,7 @@ public class KiAuraRenderer {
         float vOffset = -((gameTime + partialTick) * 0.07f) % 1.0f;
         float rotAngle = (gameTime + partialTick) * 1.6f;
 
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(AURA_TEXTURE));
+        VertexConsumer consumer = bufferSource.getBuffer(getAuraRenderType());
 
         // 1. Capa Exterior del Cilindro (Gran barrera translúcida)
         poseStack.pushPose();
@@ -572,7 +648,7 @@ public class KiAuraRenderer {
 
         float vOffset = -((gameTime + partialTick) * 0.045f) % 1.0f;
         float rotAngle = (gameTime + partialTick) * 0.9f;
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(AURA_TEXTURE));
+        VertexConsumer consumer = bufferSource.getBuffer(getAuraRenderType());
 
         // 1. Esfera exterior de Mana Zone
         poseStack.pushPose();

@@ -194,6 +194,12 @@ public class ClientEntityEvents {
         event.registerEntityRenderer(ModEntities.OUTLAW.get(),
                 ctx -> new com.pablo.tenseicraft.client.renderer.RecycledHumanoidRenderer<>(
                         ctx, com.pablo.tenseicraft.entities.OutlawEntity::getSkinVariant));
+        event.registerEntityRenderer(ModEntities.TRUE_HERO_LEO.get(),
+                com.pablo.tenseicraft.client.renderer.TrueHeroLeoRenderer::new);
+        event.registerEntityRenderer(ModEntities.WORLD_TRAVELER.get(),
+                com.pablo.tenseicraft.client.renderer.WorldTravelerNpcRenderer::new);
+        event.registerBlockEntityRenderer(com.pablo.tenseicraft.init.ModBlockEntities.WANTED_POSTER.get(),
+                com.pablo.tenseicraft.client.renderer.WantedPosterBlockEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.HOLLOW_ROCK.get(),
                 (ctx) -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 2.2f, false));
         event.registerEntityRenderer(ModEntities.SPIRITUAL_BEAM.get(),

@@ -76,12 +76,27 @@ public class PrimordialFuryEvents {
             return;
         }
 
-        // ¡DESATAR FURIA PRIMORDIAL!
+        // ¡DESATAR FURIA PRIMORDIAL + CINEMÁTICA DEL MANTO CELESTIAL!
+        long gameTime = player.level().getGameTime();
+        int cinematicTicks = 70;
+        long totalDurationTicks = 525L; // ~70 ticks cinemática + ~455 ticks combate
         data.setPrimordialFuryActive(true);
         data.setCelestialMantleActive(true);
+        data.activatePrimordialCinematic(gameTime, cinematicTicks);
         ModAttributesHandler.updatePlayerAttributes(player);
         ModNetworking.syncToPlayer(player);
+
+        float auraPower = Math.max(95.0f, data.getAuraStat(player) * 1.85f);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new com.pablo.tenseicraft.network.StartSpiritualResonanceCinematicPayload(
+                        player.getId(), cinematicTicks, 35,
+                        com.pablo.tenseicraft.network.StartSpiritualResonanceCinematicPayload.MODE_PRIMORDIAL_FORM));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new SyncEntitySmokePayload(player.getId(), true, 0L));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new com.pablo.tenseicraft.network.SyncEntityAuraPayload(player.getId(), totalDurationTicks, auraPower, 0xFFF2AA));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new com.pablo.tenseicraft.network.SyncOppressiveAuraPayload(player.getId(), (long) cinematicTicks, 14.0f, auraPower, 0xFFF2AA));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, cinematicTicks + 10, 4, false, false, true));
 
         ServerLevel sl = player.serverLevel();
         double px = player.getX();
@@ -98,6 +113,9 @@ public class PrimordialFuryEvents {
         sl.sendParticles(ParticleTypes.END_ROD, px, py + 1.1, pz, 50, 0.8, 1.0, 0.8, 0.18);
         spawnShockwaveRing(sl, px, py + 0.15, pz, 4.5, 36, ParticleTypes.CLOUD);
         spawnShockwaveRing(sl, px, py + 0.35, pz, 3.5, 28, ParticleTypes.END_ROD);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                px, py + 0.4, pz, 0, 0, 0, 0xFFF2AA, 5.0f, 40);
 
         // Empuje inicial a enemigos cercanos al desatar el aura
         AABB pushArea = player.getBoundingBox().inflate(6.0, 3.0, 6.0);
@@ -149,12 +167,16 @@ public class PrimordialFuryEvents {
             ModAttributesHandler.updatePlayerAttributes(player);
             ModNetworking.syncToPlayer(player);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new SyncEntitySmokePayload(player.getId(), false, 0L));
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                    new com.pablo.tenseicraft.network.SyncEntityAuraPayload(player.getId(), 0L, 0.0f, 0));
             return;
         }
 
-        // Drenar la barra gradualmente (modo temporal estilo Tachy)
-        float nextCharge = data.getPrimordialFuryCharge() - DRAIN_PER_TICK;
-        data.setPrimordialFuryCharge(nextCharge);
+        // Pausar drenado durante la cinemática de activación para no desperdiciar tiempo útil de combate
+        if (!data.isPrimordialCinematicActive(gameTime)) {
+            float nextCharge = data.getPrimordialFuryCharge() - DRAIN_PER_TICK;
+            data.setPrimordialFuryCharge(nextCharge);
+        }
         player.fallDistance = 0.0F;
 
         // Buffs grosos durante Furia Primordial
@@ -179,6 +201,8 @@ public class PrimordialFuryEvents {
             ModAttributesHandler.updatePlayerAttributes(player);
             ModNetworking.syncToPlayer(player);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new SyncEntitySmokePayload(player.getId(), false, 0L));
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                    new com.pablo.tenseicraft.network.SyncEntityAuraPayload(player.getId(), 0L, 0.0f, 0));
 
             ServerLevel sl = player.serverLevel();
             sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.9f, 1.1f);
@@ -334,6 +358,9 @@ public class PrimordialFuryEvents {
         }
         Vec3 sweepPos = eye.add(look.scale(2.4));
         sl.sendParticles(ParticleTypes.SWEEP_ATTACK, sweepPos.x, sweepPos.y, sweepPos.z, 2, 0.4, 0.2, 0.4, 0.0);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_SLASH_ARC,
+                eye.x, eye.y, eye.z, look.x, look.y, look.z, 0xFFF2AA, 2.5f, 24);
 
         // Daño en cono frontal (hasta 4.8 bloques de alcance)
         float dmg = computeComboDamage(player, data, 10.0f);
@@ -382,6 +409,9 @@ public class PrimordialFuryEvents {
         spawnShockwaveRing(sl, center.x, center.y + 0.15, center.z, 2.5, 24, ParticleTypes.CLOUD);
         spawnShockwaveRing(sl, center.x, center.y + 0.2, center.z, 4.5, 36, ParticleTypes.END_ROD);
         spawnShockwaveRing(sl, center.x, center.y + 0.1, center.z, 5.5, 40, new BlockParticleOption(ParticleTypes.BLOCK, groundState));
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                center.x, center.y + 0.25, center.z, 0, 0, 0, 0xFFF2AA, 3.5f, 34);
 
         float dmg = computeComboDamage(player, data, 16.0f);
         AABB area = new AABB(center.x - 5.5, center.y - 2.0, center.z - 5.5, center.x + 5.5, center.y + 3.5, center.z + 5.5);
@@ -439,6 +469,9 @@ public class PrimordialFuryEvents {
         spawnShockwaveRing(sl, cx, cy + 0.2, cz, 3.0, 28, ParticleTypes.CLOUD);
         spawnShockwaveRing(sl, cx, cy + 0.35, cz, 5.0, 42, ParticleTypes.END_ROD);
         spawnShockwaveRing(sl, cx, cy + 0.15, cz, 6.5, 48, new BlockParticleOption(ParticleTypes.BLOCK, groundState));
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                cx, cy + 0.35, cz, 0, 0, 0, 0xFFF2AA, 5.5f, 44);
 
         float dmg = computeComboDamage(player, data, 22.0f);
         AABB area = new AABB(cx - 6.5, cy - 2.0, cz - 6.5, cx + 6.5, cy + 4.0, cz + 6.5);
@@ -474,6 +507,9 @@ public class PrimordialFuryEvents {
             sl.sendParticles(ParticleTypes.CLOUD, strikeCenter.x, player.getY() + 0.2 + h, strikeCenter.z, 2, 0.4, 0.05, 0.4, 0.03);
         }
         sl.sendParticles(ParticleTypes.SWEEP_ATTACK, strikeCenter.x, strikeCenter.y + 0.5, strikeCenter.z, 3, 0.5, 0.6, 0.5, 0.0);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_SLASH_ARC,
+                strikeCenter.x, strikeCenter.y + 0.2, strikeCenter.z, flatLook.x, 0.75, flatLook.z, 0xFFF2AA, 2.4f, 24);
 
         float dmg = computeComboDamage(player, data, 14.0f);
         AABB area = new AABB(strikeCenter.x - 3.5, player.getY() - 1.0, strikeCenter.z - 3.5,

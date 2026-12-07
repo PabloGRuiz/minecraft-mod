@@ -40,6 +40,8 @@ public record SyncManaZonePayload(int entityId, long durationTicks, float maxRad
                     float g = ((payload.colorRgb() >> 8) & 0xFF) / 255.0F;
                     float b = (payload.colorRgb() & 0xFF) / 255.0F;
                     KiAuraRenderer.setManaZone(payload.entityId(), currentTick, expireTick, payload.maxRadius(), r, g, b);
+                    com.pablo.tenseicraft.client.renderer.LodestoneAuraVfx.triggerActivationBurst(
+                            payload.entityId(), r, g, b, Math.max(1.4f, payload.maxRadius() / 7.0f), true);
                 }
             }
         });

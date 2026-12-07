@@ -32,12 +32,18 @@ public record SyncOppressiveAuraPayload(int entityId, long durationTicks, float 
         context.enqueueWork(() -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (mc.level != null) {
-                long currentTick = mc.level.getGameTime();
-                long expireTick = currentTick + payload.durationTicks();
-                float r = ((payload.colorRgb() >> 16) & 0xFF) / 255.0f;
-                float g = ((payload.colorRgb() >> 8) & 0xFF) / 255.0f;
-                float b = (payload.colorRgb() & 0xFF) / 255.0f;
-                KiAuraRenderer.setOppressiveAura(payload.entityId(), currentTick, expireTick, payload.maxRadius(), payload.auraPower(), r, g, b);
+                if (payload.durationTicks() <= 0L) {
+                    KiAuraRenderer.clearOppressiveAura(payload.entityId());
+                } else {
+                    long currentTick = mc.level.getGameTime();
+                    long expireTick = currentTick + payload.durationTicks();
+                    float r = ((payload.colorRgb() >> 16) & 0xFF) / 255.0f;
+                    float g = ((payload.colorRgb() >> 8) & 0xFF) / 255.0f;
+                    float b = (payload.colorRgb() & 0xFF) / 255.0f;
+                    KiAuraRenderer.setOppressiveAura(payload.entityId(), currentTick, expireTick, payload.maxRadius(), payload.auraPower(), r, g, b);
+                    com.pablo.tenseicraft.client.renderer.LodestoneAuraVfx.triggerActivationBurst(
+                            payload.entityId(), r, g, b, Math.max(1.5f, payload.maxRadius() / 6.0f), true);
+                }
             }
         });
     }

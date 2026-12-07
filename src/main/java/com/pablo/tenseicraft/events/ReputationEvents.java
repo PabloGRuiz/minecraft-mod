@@ -6,9 +6,21 @@ import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
 import com.pablo.tenseicraft.data.ThreatLevel;
 import com.pablo.tenseicraft.entities.AdventurerNpcEntity;
+import com.pablo.tenseicraft.entities.AliceNpcEntity;
 import com.pablo.tenseicraft.entities.BanditEntity;
+import com.pablo.tenseicraft.entities.CourtMageEntity;
+import com.pablo.tenseicraft.entities.ElderWizardNpcEntity;
+import com.pablo.tenseicraft.entities.GuildMasterNpcEntity;
+import com.pablo.tenseicraft.entities.MeguNpcEntity;
+import com.pablo.tenseicraft.entities.RedfoxEntity;
+import com.pablo.tenseicraft.entities.ReimuNpcEntity;
+import com.pablo.tenseicraft.entities.SpiritualReaperEntity;
 import com.pablo.tenseicraft.entities.TownswomanNpcEntity;
+import com.pablo.tenseicraft.entities.WindMasterNpcEntity;
+import com.pablo.tenseicraft.items.RoyalTencItem;
+import com.pablo.tenseicraft.items.WantedPosterItem;
 import com.pablo.tenseicraft.network.ModNetworking;
+import com.pablo.tenseicraft.world.city.WantedPosterManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +62,7 @@ public class ReputationEvents {
         int changed = data.addReputation(amount);
         if (changed == 0) return;
 
-        ModNetworking.syncToPlayer(player);
+        ModNetworking.syncReputationAndBounty(player);
 
         ChatFormatting color = (amount > 0) ? ChatFormatting.GREEN : ChatFormatting.RED;
         String sign = (amount > 0) ? "+" : "";
@@ -61,6 +73,54 @@ public class ReputationEvents {
                 .append(Component.translatable(reasonKey, args).withStyle(ChatFormatting.YELLOW));
 
         player.displayClientMessage(msg, true);
+
+        if (oldScore > -100 && data.getReputationScore() <= -100 && data.getBounty() == 0L) {
+            increaseBounty(player, com.pablo.tenseicraft.config.RpgServerConfig.getBountyPerCivilianKill());
+        }
+    }
+
+    public static void increaseBounty(ServerPlayer player, long delta) {
+        if (player == null || delta <= 0L) return;
+        PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+        if (data == null) return;
+
+        long added = data.addBounty(delta);
+        if (added <= 0L) return;
+
+        ModNetworking.syncReputationAndBounty(player);
+
+        if (player.getServer() != null && player.getServer().overworld() != null) {
+            WantedPosterManager.syncCapitalPostersForPlayer(player.getServer().overworld(), player, data.getBounty());
+        }
+
+        String totalStr = WantedPosterItem.formatTencs(data.getBounty());
+        String deltaStr = WantedPosterItem.formatTencs(added);
+        String royalStr = WantedPosterItem.formatTencs(data.getBounty() / RoyalTencItem.TENC_VALUE);
+        player.displayClientMessage(
+                Component.translatable("tenseicraft.bounty.actionbar_increased", deltaStr, totalStr),
+                true
+        );
+        player.sendSystemMessage(Component.translatable("tenseicraft.bounty.increased_chat", deltaStr, totalStr, royalStr));
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.85F, 0.75F);
+
+        TrueHeroLeoHuntEvents.tryTriggerHunt(player);
+    }
+
+    public static boolean isFriendlyCivilianOrNpc(LivingEntity victim) {
+        return victim instanceof Villager
+                || victim instanceof TownswomanNpcEntity
+                || victim instanceof AdventurerNpcEntity
+                || victim instanceof IronGolem
+                || victim instanceof GuildMasterNpcEntity
+                || victim instanceof MeguNpcEntity
+                || victim instanceof ElderWizardNpcEntity
+                || victim instanceof AliceNpcEntity
+                || victim instanceof CourtMageEntity
+                || victim instanceof SpiritualReaperEntity
+                || victim instanceof WindMasterNpcEntity
+                || victim instanceof ReimuNpcEntity
+                || victim instanceof RedfoxEntity;
     }
 
     /**
@@ -73,19 +133,56 @@ public class ReputationEvents {
 
         LivingEntity victim = event.getEntity();
 
-        // --- NEGATIVE REPUTATION: INJURING / KILLING INNOCENTS ---
-        if (victim instanceof Villager || victim instanceof TownswomanNpcEntity) {
-            modifyReputation(player, -15, "tenseicraft.reputation.reason.killed_civilian");
+        // --- COBRO DE RECOMPENSA EN PVP (CON PENALIZACIÓN / DEUDA AL CRIMINAL PARA EVITAR FARMEO) ---
+        if (victim instanceof ServerPlayer victimPlayer && victimPlayer != player) {
+            PlayerRpgData victimData = victimPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
+            PlayerRpgData killerData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (victimData != null && killerData != null && victimData.getBounty() > 0L) {
+                long claimed = victimData.getBounty();
+                killerData.addTencsBalance(claimed);
+                victimData.addTencsBalance(-claimed); // Puede quedar en negativo si no tenía fondos suficientes
+                victimData.setBounty(0L);
+
+                ModNetworking.syncReputationAndBounty(player);
+                ModNetworking.syncReputationAndBounty(victimPlayer);
+
+                if (player.getServer() != null && player.getServer().overworld() != null) {
+                    WantedPosterManager.syncCapitalPostersForPlayer(player.getServer().overworld(), victimPlayer, 0L);
+                }
+
+                player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.15F);
+
+                String amtStr = WantedPosterItem.formatTencs(claimed);
+                String victimBalStr = com.pablo.tenseicraft.network.WalletActionPayload.formatSignedBalance(victimData.getTencsBalance());
+                Component broadcast = Component.translatable("tenseicraft.bounty.claimed_broadcast",
+                        player.getScoreboardName(), victimPlayer.getScoreboardName(), amtStr);
+                if (player.getServer() != null) {
+                    for (ServerPlayer sp : player.getServer().getPlayerList().getPlayers()) {
+                        sp.sendSystemMessage(broadcast);
+                    }
+                }
+                victimPlayer.sendSystemMessage(Component.translatable("tenseicraft.bounty.victim_deducted", amtStr, victimBalStr));
+            }
             return;
         }
 
-        if (victim instanceof AdventurerNpcEntity) {
-            modifyReputation(player, -20, "tenseicraft.reputation.reason.killed_adventurer");
-            return;
-        }
+        // --- NEGATIVE REPUTATION / BOUNTY AT -100: KILLING INNOCENTS & FRIENDLY NPCS ---
+        if (isFriendlyCivilianOrNpc(victim)) {
+            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+            boolean wasAlreadyPublicEnemyMax = (data != null && data.getReputationScore() <= -100);
 
-        if (victim instanceof IronGolem) {
-            modifyReputation(player, -10, "tenseicraft.reputation.reason.killed_golem");
+            if (victim instanceof Villager || victim instanceof TownswomanNpcEntity) {
+                modifyReputation(player, -15, "tenseicraft.reputation.reason.killed_civilian");
+            } else if (victim instanceof IronGolem) {
+                modifyReputation(player, -10, "tenseicraft.reputation.reason.killed_golem");
+            } else {
+                modifyReputation(player, -20, "tenseicraft.reputation.reason.killed_adventurer");
+            }
+
+            if (wasAlreadyPublicEnemyMax) {
+                increaseBounty(player, com.pablo.tenseicraft.config.RpgServerConfig.getBountyPerCivilianKill());
+            }
             return;
         }
 

@@ -112,6 +112,10 @@ public class SpiritualSlashSpell extends AbstractSpell {
 
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.2f, 0.75f);
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.PLAYERS, 0.9f, 1.35f);
+        int rgb = SpiritualSwordItem.getElementColorRgb(element, false);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_SLASH_ARC,
+                start.x, start.y, start.z, look.x, look.y, look.z, rgb, 2.2f, 26);
 
         float spellMultiplier = getEntityPowerMultiplier(entity);
         float baseDamage = (7.0f + (spirit * 0.28f) + (spellLevel * 1.4f)) * spellMultiplier;

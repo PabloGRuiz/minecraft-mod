@@ -1,0 +1,197 @@
+================================================================================
+                        TENSEICRAFT - GUIA DE COMANDOS
+================================================================================
+
+--------------------------------------------------------------------------------
+1. COMANDOS PARA COMPILAR Y ABRIR EL JUEGO (PowerShell en esta carpeta)
+--------------------------------------------------------------------------------
+Ruta del proyecto: d:\Projects\Personal\Minecraft-mod
+
+- Abrir el cliente de pruebas de Minecraft:
+    .\gradlew.bat runClient
+
+- Compilar el mod (genera build\libs\tenseicraft-1.0.2.jar):
+    .\gradlew.bat build
+
+- Compilar y abrir el juego en un solo paso:
+    .\gradlew.bat build; .\gradlew.bat runClient
+
+- Abrir servidor dedicado de pruebas:
+    .\gradlew.bat runServer
+
+- Limpiar caché de compilación si algo falla:
+    .\gradlew.bat clean build
+
+
+--------------------------------------------------------------------------------
+2. COMANDOS IN-GAME: KITS DE PRUEBA (/kit | /tckit | /tenseikit)
+--------------------------------------------------------------------------------
+  /kit
+      Muestra la lista de kits disponibles.
+
+  /kit regular
+      Rango D (Nivel 45, a punto de subir a Rango C), 44 puntos libres,
+      armadura y set completo de armas/herramientas de hierro y frascos XP.
+
+  /kit avanzado   (alias: /kit advanced)
+      Rango A (Nivel 90), stats aleatorias repartidas, Densidad de Alma Normal,
+      armadura de diamante y Espada Espiritual con afinidad al máximo lista
+      para nombrar.
+
+  /kit avanzado2  (aliases: /kit avanzado 2 | /kit advanced2 | /kit advanced 2)
+      Igual que avanzado, pero con Densidad de Alma Irregular, Forma Primordial
+      desbloqueada y cargada al 100% ([Z]) y Espada Espiritual lista para nombrar.
+
+  /kit advanced_mage  (aliases: /kit advanced mage | /kit mago_avanzado | /kit mage)
+      Rango A (Nivel 90), stats orientadas a Espíritu, Grimorio Personal ya
+      invocado con hechizo inicial + 2 hechizos elementales + Mana Zone ([X]).
+
+
+--------------------------------------------------------------------------------
+3. COMANDOS IN-GAME: PRUEBA DE AURAS LODESTONE (OP) (/auratest | /tcaura)
+--------------------------------------------------------------------------------
+  /auratest list
+      Lista todos los presets de colores disponibles.
+
+  /auratest ki [preset] [poder] [segundos]
+      Activa aura de Ki con el preset elegido.
+
+  /auratest oppressive [preset] [radio] [segundos]
+      Activa Aura Opresiva cilíndrica de prueba.
+
+  /auratest manazone [preset] [radio] [segundos]
+      Activa esfera de Mana Zone de prueba.
+
+  /auratest rank <f|e|d|c|b|a|hazard|calamity|disaster|genesis> [segundos]
+      Previsualiza el aura correspondiente a un Rango de Amenaza.
+
+  /auratest rgb <#RRGGBB> [poder] [segundos]
+      Activa un aura de Ki con un color hexadecimal personalizado.
+
+  /auratest clear
+      Limpia todas las auras de prueba activas.
+
+
+--------------------------------------------------------------------------------
+4. COMANDOS IN-GAME: GRUPO / PARTY (/party | /p)
+--------------------------------------------------------------------------------
+  /party                  -> Abre el menú de grupo (GUI).
+  /party gui              -> Abre el menú de grupo (GUI).
+  /party create           -> Crea un nuevo grupo.
+  /party invite <jugador> -> Invita a un jugador al grupo.
+  /party accept           -> Acepta una invitación pendiente.
+  /party leave            -> Abandona tu grupo actual.
+  /party disband          -> Disuelve el grupo (solo líder).
+  /party kick <jugador>   -> Expulsa a un miembro (solo líder).
+  /party info             -> Muestra los miembros e información del grupo.
+
+
+--------------------------------------------------------------------------------
+5. COMANDOS IN-GAME: PRINCIPALES (/tc | /tenseicraft)
+--------------------------------------------------------------------------------
+
+[A. Información y Uso General (Jugador)]
+  /tc help
+      Muestra la ayuda rápida del mod.
+  /tc info
+      Muestra tu ficha RPG (rango, nivel, stats, moral, recompensa, dios, etc.).
+  /tc choose <fortitude|dexterity|spirit|luck>
+      Asigna 1 punto de atributo pendiente.
+  /tc ascend
+      Intenta ascender al siguiente Rango de Aventurero si cumples los requisitos.
+  /tc name_sword
+      Abre la pantalla para nombrar tu Espada Espiritual lista.
+  /tc reputation get
+      Consulta tu reputación actual.
+  /tc bounty get
+      Consulta tu recompensa actual en Tencs y Tencs Reales.
+  /tc tencs [get]
+      Consulta el saldo de tu Bolsa Virtual de Tencs.
+  /tc faction status
+      Muestra tu relación con Gremio, Segadores Espirituales y Magos de la Corte.
+  /tc god <accept|decline|return|abandon|status>
+      Interactúa con el sistema de Bendición Divina y tu Dios Olímpico.
+  /tc aura
+      Muestra o activa tu aura de Ki.
+
+[B. Progresión, Stats y Habilidades (OP)]
+  /tc level set <nivel> [jugadores]
+  /tc xp <cantidad> [jugadores]
+  /tc stats info [jugador]
+  /tc stats add <stat> <cantidad> [jugadores]
+  /tc stats set <stat> <cantidad> [jugadores]
+  /tc stats reset [jugadores]
+  /tc points add <cantidad> [jugadores]
+  /tc points set <cantidad> [jugadores]
+  /tc skills add <cantidad> [jugadores]
+  /tc skills unlock <id_habilidad|all> [jugadores]
+  /tc skills reset [jugadores]
+  /tc rank set <F|E|D|C|B|A> [jugadores]
+  /tc rank ascend [jugador]
+  /tc reset [jugadores]
+      Reinicia el progreso RPG completo.
+  /tc quests reset [jugadores]
+      Reinicia las misiones del jugador.
+
+[C. Reputación, Recompensa y Carteles de Se Busca (OP)]
+  /tc reputation get <jugador>
+  /tc reputation add <-100..100> [jugadores]
+  /tc reputation set <-100..100> [jugadores]
+  /tc bounty get <jugador>
+  /tc bounty set <tencs> [jugadores]
+      Fija la recompensa (si > 0 ajusta rep a -100, coloca carteles en la Capital
+      y dispara la cacería de El Verdadero Héroe Leo si es Rango B+ y >= 100,000).
+  /tc bounty add <tencs> [jugadores]
+  /tc wantedposter [jugador]
+      Entrega el ítem colocable de Cartel de Se Busca único de ese jugador.
+  /tc tencs get <jugador>  |  /tc tencs set <monto> [jugadores]  |  /tc tencs add <monto> [jugadores]
+      Consulta o modifica la Bolsa Virtual de Tencs (admite valores negativos).
+
+[D. Espada Espiritual, Alma y Furia Primordial (OP)]
+  /tc sword info
+  /tc sword give [jugador]
+  /tc sword affinity <0..200>
+  /tc sword add <cantidad>
+  /tc sword toggle
+  /tc sword first_release <true|false>
+  /tc sword release <tipo>
+  /tc sword element <ignis|fulgur|glacies|umbra|lux|natura|sanguis|arcana>
+  /tc sword style <estilo>
+  /tc sword variant <0|1>
+  /tc sword resonance <tipo>
+  /tc sword all
+  /tc sword reroll
+  /tc affinity <0..200>  |  /tc affinity add <cantidad>
+  /tc soul info [jugador]  |  /tc soul set <minor|moderate|high|irregular> [jugadores]  |  /tc soul reroll [jugadores]
+  /tc furia max [jugadores]
+      Carga la Furia Primordial al 100%.
+  /tc manto [jugadores]  (aliases: /tc mantocelestial | /tc smoke)
+      Activa/desactiva el Manto Celestial.
+
+[E. Dioses y Facciones (OP)]
+  /tc god call
+  /tc god astral
+  /tc god set <dios> [jugadores]
+  /tc god affinity set <valor> [jugadores]
+  /tc god affinity add <valor> [jugadores]
+  /tc god reroll_birth [jugadores]
+  /tc faction set <faccion> <valor> [jugadores]
+  /tc faction add <faccion> <valor> [jugadores]
+
+[F. Mundo, Capital Real y Eventos (OP)]
+  /tc city info            -> Información de la Capital Real.
+  /tc city spawn_npcs      -> Regenera los NPCs de la Capital Real.
+  /tc city tp              -> Teletransporta a la Puerta Sur de la Capital Real.
+  /tc world rift [enter|exit]  (alias: /tc rift)
+  /tc world alice [spawn]      (alias: /tc alice)
+  /tc world ambush             (alias: /tc ambush)
+  /tc world revenge            (alias: /tc revenge)
+  /tc world irregular          (alias: /tc irregular)
+  /tc world trial war
+  /tc world guild              (aliases: /tc guild | /tc locate guild)
+  /tc world kit                (alias: /tc kit)
+
+[G. Localización Vanilla extendida (OP)]
+  /locate guild  |  /locate guild_house  |  /locate gremio
+  /locate structure guild  |  guild_house  |  gremio
+================================================================================

@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "tenseicraft:ancient_ring",
-    "tenseicraft:warrior_ring"
+    "tenseicraft:warrior_ring",
+    "tenseicraft:mana_crystal_ring",
+    "tenseicraft:court_arcane_ring"
   ]
 }

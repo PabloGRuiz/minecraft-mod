@@ -31,11 +31,17 @@ public record SyncEntityAuraPayload(int entityId, long durationTicks, float aura
         context.enqueueWork(() -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (mc.level != null) {
-                long expireTick = mc.level.getGameTime() + payload.durationTicks();
-                float r = ((payload.colorRgb() >> 16) & 0xFF) / 255.0f;
-                float g = ((payload.colorRgb() >> 8) & 0xFF) / 255.0f;
-                float b = (payload.colorRgb() & 0xFF) / 255.0f;
-                KiAuraRenderer.setEntityAura(payload.entityId(), expireTick, payload.auraPower(), r, g, b);
+                if (payload.durationTicks() <= 0L) {
+                    KiAuraRenderer.clearEntityAura(payload.entityId());
+                } else {
+                    long expireTick = mc.level.getGameTime() + payload.durationTicks();
+                    float r = ((payload.colorRgb() >> 16) & 0xFF) / 255.0f;
+                    float g = ((payload.colorRgb() >> 8) & 0xFF) / 255.0f;
+                    float b = (payload.colorRgb() & 0xFF) / 255.0f;
+                    KiAuraRenderer.setEntityAura(payload.entityId(), expireTick, payload.auraPower(), r, g, b);
+                    com.pablo.tenseicraft.client.renderer.LodestoneAuraVfx.triggerActivationBurst(
+                            payload.entityId(), r, g, b, Math.max(1.0f, payload.auraPower() / 40.0f), false);
+                }
             }
         });
     }

@@ -39,7 +39,7 @@ public class MenuKeyClientEvents {
         }
 
         while (ModKeyMappings.OPEN_POWER_CONTROL_KEY.get().consumeClick()) {
-            mc.setScreen(new PowerControlScreen(null));
+            mc.setScreen(new RpgStatsScreen(null, true));
         }
 
         while (ModKeyMappings.PARTY_KEY.get().consumeClick()) {

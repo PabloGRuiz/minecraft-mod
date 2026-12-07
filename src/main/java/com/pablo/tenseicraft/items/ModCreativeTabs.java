@@ -20,9 +20,17 @@ public class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.tenseicraft.rpg_tab"))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.TENC.get());
+                        output.accept(ModItems.ROYAL_TENC.get());
+                        output.accept(com.pablo.tenseicraft.init.ModBlocks.WANTED_POSTER.get());
+                        output.accept(ModItems.TRUE_HERO_LEO_SPAWN_EGG.get());
+                        output.accept(ModItems.WORLD_TRAVELER_SPAWN_EGG.get());
                         output.accept(ModItems.EXPERIENCE_AMULET.get());
                         output.accept(ModItems.ANCIENT_RING.get());
                         output.accept(ModItems.WARRIOR_RING.get());
+                        output.accept(ModItems.MANA_CRYSTAL_RING.get());
+                        output.accept(ModItems.COURT_ARCANE_RING.get());
+                        output.accept(ModItems.MANA_FOCUS_PENDANT.get());
+                        output.accept(ModItems.ARCHMAGE_AMETHYST_AMULET.get());
                         output.accept(ModItems.SPIRITUAL_SWORD.get());
                         output.accept(ModItems.ADVENTURER_SPAWN_EGG.get());
                         output.accept(ModItems.TOWNSWOMAN_SPAWN_EGG.get());

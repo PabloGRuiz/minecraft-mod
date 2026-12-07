@@ -470,6 +470,12 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
 
         player.serverLevel().sendParticles(ParticleTypes.HEART, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 20, 0.5, 0.5, 0.5, 0.1);
         player.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 18, 0.4, 0.4, 0.4, 0.1);
+        SpawnLodestoneVfxPayload.send(
+                player.serverLevel(), SpawnLodestoneVfxPayload.TYPE_BEAM_TRAIL,
+                start.x, start.y, start.z, end.x, end.y, end.z, 0x55FF88, 1.2f, 22);
+        SpawnLodestoneVfxPayload.send(
+                player.serverLevel(), SpawnLodestoneVfxPayload.TYPE_PILLAR_SURGE,
+                target.getX(), target.getY() + 0.2, target.getZ(), 0, 0, 0, 0x55FF88, 1.4f, 24);
 
         player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 1.2f);
         player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.9f, 1.8f);
@@ -510,6 +516,9 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1.0, pos.z, 80, 2.5, 1.2, 2.5, 0.2);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.8, pos.z, 40, 2.0, 0.5, 2.0, 0.1);
         level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.x, pos.y + 0.5, pos.z, 50, 3.0, 0.8, 3.0, 0.05);
+        SpawnLodestoneVfxPayload.send(
+                level, SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                pos.x, pos.y + 0.5, pos.z, 0, 0, 0, 0xA833FF, 4.5f, 34);
 
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.2f, 1.6f);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.PLAYERS, 1.0f, 0.9f);
@@ -577,6 +586,9 @@ public record CastSpellPayload(String spellId) implements CustomPacketPayload {
         // Ondas de presión en el suelo
         level.sendParticles(ParticleTypes.SONIC_BOOM, player.getX(), player.getY() + 0.2, player.getZ(), 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 0.5, player.getZ(), 60, 1.5, 0.3, 1.5, 0.15);
+        SpawnLodestoneVfxPayload.send(
+                level, SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                player.getX(), player.getY() + 0.25, player.getZ(), 0, 0, 0, colorRgb, Math.min(4.0f, maxRadius * 0.25f), 32);
 
         player.displayClientMessage(
                 Component.translatable("tenseicraft.spell.cast.oppressive_aura", String.format(java.util.Locale.ROOT, "%.1f", maxRadius)),

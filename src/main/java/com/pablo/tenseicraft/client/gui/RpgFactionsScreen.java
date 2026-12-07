@@ -37,7 +37,7 @@ public class RpgFactionsScreen extends Screen {
         this.leftPos = (this.width - GUI_WIDTH) / 2;
         this.topPos = (this.height - GUI_HEIGHT) / 2;
 
-        RpgUiHelper.addNavigationBar(this, this::addRenderableWidget, leftPos, topPos, GUI_WIDTH, RpgUiHelper.NavTab.FACTIONS);
+        RpgUiHelper.addNavigationBar(this, this::addRenderableWidget, leftPos, topPos, GUI_WIDTH, RpgUiHelper.NavTab.QUESTS);
 
         int bottomY = topPos + GUI_HEIGHT - 24;
         this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.factions.view_quests_btn"), b -> {

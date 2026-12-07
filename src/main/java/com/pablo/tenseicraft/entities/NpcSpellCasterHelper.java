@@ -186,9 +186,11 @@ public final class NpcSpellCasterHelper {
             }
         }
 
-        level.sendParticles(ModParticles.elementalOrb(safeElem),
-                caster.getX(), caster.getY() + 1.35, caster.getZ(),
-                8, 0.35, 0.35, 0.35, 0.04);
+        int rgb = ModParticles.getElementColorRgb(safeElem);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                caster.getX(), caster.getY() + 1.25, caster.getZ(),
+                0.0, 1.0, 0.0, rgb, 1.0F, 10);
         level.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 0.85F, 1.15F);
 
@@ -201,13 +203,10 @@ public final class NpcSpellCasterHelper {
                                                  BladeElement element, float damage) {
         Vec3 start = caster.getEyePosition();
         Vec3 end = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
-        Vec3 diff = end.subtract(start);
-        int steps = Math.max(6, Math.min(24, (int) Math.ceil(diff.length() * 2.0)));
-        for (int i = 1; i <= steps; i++) {
-            double t = i / (double) steps;
-            Vec3 p = start.add(diff.scale(t));
-            level.sendParticles(ModParticles.elementalOrb(element), p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        int rgb = ModParticles.getElementColorRgb(element);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_BEAM_TRAIL,
+                start.x, start.y, start.z, end.x, end.y, end.z, rgb, 0.9F, 14);
         target.hurt(caster.damageSources().indirectMagic(caster, caster), damage);
         applyElementalHitEffect(level, caster, target, element, 1);
     }
@@ -215,9 +214,11 @@ public final class NpcSpellCasterHelper {
     public static void applyElementalHitEffect(ServerLevel level, LivingEntity attacker, LivingEntity target,
                                              BladeElement element, int potency) {
         if (element == null || target == null || !target.isAlive()) return;
-        level.sendParticles(ModParticles.elementalOrb(element),
+        int rgb = ModParticles.getElementColorRgb(element);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                level, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_VORTEX_SWIRL,
                 target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
-                6 + potency * 3, 0.3, 0.3, 0.3, 0.04);
+                0.0, 1.0, 0.0, rgb, 0.85F + potency * 0.2F, 8 + potency * 4);
 
         switch (element) {
             case IGNIS -> target.igniteForSeconds(3 + potency * 2);

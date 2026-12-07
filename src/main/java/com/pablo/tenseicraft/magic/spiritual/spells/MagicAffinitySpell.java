@@ -94,6 +94,9 @@ public class MagicAffinitySpell extends AbstractSpell {
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.ENCHANT, entity.getX(), entity.getY() + 1.2, entity.getZ(), 40, 0.5, 0.6, 0.5, 0.2);
             serverLevel.sendParticles(ParticleTypes.GLOW, entity.getX(), entity.getY() + 0.8, entity.getZ(), 20, 0.4, 0.5, 0.4, 0.05);
+            com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                    serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_VORTEX_SWIRL,
+                    entity.getX(), entity.getY() + 0.3, entity.getZ(), 0, 0, 0, 0x45D9FF, 1.8f, 26);
         }
 
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);

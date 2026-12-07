@@ -103,6 +103,18 @@ public class ModNetworking {
                 BuySpiritualSkillPayload::handle
         );
 
+        // Faction Vendor Shop (Court Mages & Spiritual Reapers)
+        registrar.playToClient(
+                OpenFactionShopPayload.TYPE,
+                OpenFactionShopPayload.STREAM_CODEC,
+                OpenFactionShopPayload::handle
+        );
+        registrar.playToServer(
+                BuyFactionItemPayload.TYPE,
+                BuyFactionItemPayload.STREAM_CODEC,
+                BuyFactionItemPayload::handle
+        );
+
         // Unlock Skill (Client -> Server)
         registrar.playToServer(
                 UnlockSkillPayload.TYPE,
@@ -178,6 +190,13 @@ public class ModNetworking {
                 SyncManaZonePayload.TYPE,
                 SyncManaZonePayload.STREAM_CODEC,
                 SyncManaZonePayload::handle
+        );
+
+        // Spawn Lodestone VFX Bursts & Trails (Server -> Client)
+        registrar.playToClient(
+                SpawnLodestoneVfxPayload.TYPE,
+                SpawnLodestoneVfxPayload.STREAM_CODEC,
+                SpawnLodestoneVfxPayload::handle
         );
 
         // Beam Clash: Left Click Spam (Client -> Server)
@@ -278,6 +297,20 @@ public class ModNetworking {
                 PrimordialFuryComboPayload.STREAM_CODEC,
                 PrimordialFuryComboPayload::handle
         );
+
+        // Delta ligero de Reputación, Recompensa y Bolsa de Tencs (Server -> Client)
+        registrar.playToClient(
+                SyncReputationBountyPayload.TYPE,
+                SyncReputationBountyPayload.STREAM_CODEC,
+                SyncReputationBountyPayload::handle
+        );
+
+        // Acciones de Bolsa Virtual de Tencs (Client -> Server)
+        registrar.playToServer(
+                WalletActionPayload.TYPE,
+                WalletActionPayload.STREAM_CODEC,
+                WalletActionPayload::handle
+        );
     }
 
     public static void openPartyScreen(ServerPlayer player) {
@@ -318,6 +351,22 @@ public class ModNetworking {
         if (data != null) {
             CompoundTag tag = data.serializeNBT(player.registryAccess());
             PacketDistributor.sendToPlayer(player, new SyncRpgDataPayload(tag));
+        }
+    }
+
+    /**
+     * Envía solo el delta de Reputación y Recompensa sin serializar todo el NBT de PlayerRpgData.
+     */
+    public static void syncReputationAndBounty(ServerPlayer player) {
+        if (player == null) return;
+        PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+        if (data != null) {
+            PacketDistributor.sendToPlayer(player,
+                    new SyncReputationBountyPayload(
+                            data.getReputationScore(),
+                            data.getBounty(),
+                            data.getLastLeoHuntTick(),
+                            data.getTencsBalance()));
         }
     }
 

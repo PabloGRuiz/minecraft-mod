@@ -6,6 +6,9 @@ import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
 import com.pablo.tenseicraft.data.StatType;
 import com.pablo.tenseicraft.data.ThreatLevel;
+import com.pablo.tenseicraft.items.RoyalTencItem;
+import com.pablo.tenseicraft.items.WantedPosterItem;
+import com.pablo.tenseicraft.network.UpdatePowerControlPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,73 +18,99 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.PacketDistributor;
 import top.theillusivec4.curios.api.CuriosApi;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Pantalla unificada de Personaje (expandida verticalmente con scroll suave):
+ * - Barra lateral fija: Modelo 3D, Hito XP, Moral/Recompensa y acción principal.
+ * - Panel derecho scrolleable: Atributos (+1), Control de Poder, Bendición Divina y Guardián, Accesorios y Técnicas.
+ */
 public class RpgStatsScreen extends Screen {
 
+    private record ClickBox(int x, int y, int w, int h, Runnable action, List<Component> tooltip) {}
+
     private final Screen parentScreen;
-    private static final int GUI_WIDTH = 390;
-    private static final int GUI_HEIGHT = 248;
+    private static final int GUI_WIDTH = 406;
+    private int guiHeight = 280;
     private int leftPos;
     private int topPos;
-    private int activeSubTab = 0; // 0 = Atributos, 1 = Bendición, 2 = Equipo y Técnicas
+
+    private double scrollOffset = 0.0;
+    private double maxScroll = 0.0;
+    private final List<ClickBox> dynamicClickBoxes = new ArrayList<>();
+
+    private float powerOut = 1.0F;
+    private float moveSpeed = 1.0F;
+    private float atkSpeed = 1.0F;
+    private float jumpHeight = 1.0F;
 
     public RpgStatsScreen(Screen parentScreen) {
+        this(parentScreen, false);
+    }
+
+    public RpgStatsScreen(Screen parentScreen, boolean scrollToPower) {
         super(Component.translatable("tenseicraft.gui.stats_title"));
         this.parentScreen = parentScreen;
+        if (scrollToPower) {
+            this.scrollOffset = 188.0;
+        }
+        syncLocalPowerFromPlayer();
+    }
+
+    private void syncLocalPowerFromPlayer() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            PlayerRpgData data = mc.player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null) {
+                this.powerOut = data.getPowerOutputRatio();
+                this.moveSpeed = data.getMoveSpeedRatio();
+                this.atkSpeed = data.getAttackSpeedRatio();
+                this.jumpHeight = data.getJumpHeightRatio();
+            }
+        }
+    }
+
+    private void pushPowerControl() {
+        PacketDistributor.sendToServer(new UpdatePowerControlPayload(powerOut, moveSpeed, atkSpeed, jumpHeight));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            PlayerRpgData data = mc.player.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null) {
+                data.setPowerControl(powerOut, moveSpeed, atkSpeed, jumpHeight);
+            }
+        }
     }
 
     @Override
     protected void init() {
         super.init();
+        this.guiHeight = Math.min(324, Math.max(244, this.height - 20));
         this.leftPos = (this.width - GUI_WIDTH) / 2;
-        this.topPos = (this.height - GUI_HEIGHT) / 2;
+        this.topPos = (this.height - guiHeight) / 2;
 
-        // 1. Barra superior unificada
+        // 1. Barra superior simplificada de 4 pestañas
         RpgUiHelper.addNavigationBar(this, this::addRenderableWidget, leftPos, topPos, GUI_WIDTH, RpgUiHelper.NavTab.PROFILE);
 
         Player player = Minecraft.getInstance().player;
         PlayerRpgData data = (player != null) ? player.getData(ModAttachments.PLAYER_RPG_DATA) : null;
-        int level = (data != null) ? data.getRpgLevel() : 1;
 
-        // 2. Sub-pestañas del panel derecho (Atributos | Bendición | Equipo/Téc.)
-        int rightX = leftPos + 122;
-        int subY = topPos + 44;
-        int subW = 84;
-        String[] subKeys = {
-                "tenseicraft.gui.stats.tab.attributes",
-                "tenseicraft.gui.stats.tab.blessing",
-                "tenseicraft.gui.stats.tab.gear_tech"
-        };
-        for (int i = 0; i < subKeys.length; i++) {
-            final int tabIdx = i;
-            boolean active = (this.activeSubTab == tabIdx);
-            Button subBtn = Button.builder(Component.literal(active ? "§e§l" : "§7").append(Component.translatable(subKeys[i])), b -> {
-                this.activeSubTab = tabIdx;
-                this.rebuildWidgets();
-            }).bounds(rightX + i * (subW + 3), subY, subW, 16).build();
-            subBtn.active = !active;
-            this.addRenderableWidget(subBtn);
-        }
-
-        // 3. Botón inferior izquierdo (Bendición / Ascender / Volver al Inventario)
+        // 2. Botón inferior izquierdo (Bendición / Ascender / Volver al Inventario)
         int leftBtnX = leftPos + 10;
-        int leftBtnY = topPos + GUI_HEIGHT - 26;
+        int leftBtnY = topPos + guiHeight - 26;
         int leftBtnW = 104;
         if (data != null && !data.hasDivineBlessingUnlocked()) {
             this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.stats.no_blessing_btn"), b -> {
                 if (this.minecraft != null && this.minecraft.player != null) {
-                    this.minecraft.player.displayClientMessage(
-                            Component.translatable("tenseicraft.gui.stats.no_blessing_chat"),
-                            false
-                    );
+                    this.minecraft.player.displayClientMessage(Component.translatable("tenseicraft.gui.stats.no_blessing_chat"), false);
                 }
             }).bounds(leftBtnX, leftBtnY, leftBtnW, 18)
             .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.stats.no_blessing_tooltip")))
@@ -90,9 +119,7 @@ public class RpgStatsScreen extends Screen {
             this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.gui.stats.ascend_btn"), b -> {
                 if (this.minecraft != null && this.minecraft.player != null) {
                     this.minecraft.player.displayClientMessage(
-                            Component.translatable("tenseicraft.gui.stats.ascend_chat", data.getCurrentMilestoneCap()),
-                            false
-                    );
+                            Component.translatable("tenseicraft.gui.stats.ascend_chat", data.getCurrentMilestoneCap()), false);
                 }
             }).bounds(leftBtnX, leftBtnY, leftBtnW, 18)
             .tooltip(Tooltip.create(Component.translatable("tenseicraft.gui.stats.ascend_tooltip")))
@@ -108,35 +135,38 @@ public class RpgStatsScreen extends Screen {
                 }
             }).bounds(leftBtnX, leftBtnY, leftBtnW, 18).build());
         }
-
-        // 4. Botones de asignación (+1) solo en la sub-pestaña de Atributos
-        if (this.activeSubTab == 0 && data != null) {
-            int pending = data.getPendingPointsCount(level);
-            if (pending > 0) {
-                int btnX = leftPos + GUI_WIDTH - 28;
-                int cardStartY = topPos + 78;
-                int cardStep = 39;
-
-                addStatUpgradeButton(btnX, cardStartY + 8, "fortitude", "§c+", pending);
-                addStatUpgradeButton(btnX, cardStartY + cardStep + 8, "dexterity", "§b+", pending);
-                addStatUpgradeButton(btnX, cardStartY + cardStep * 2 + 8, "spirit", "§d+", pending);
-                addStatUpgradeButton(btnX, cardStartY + cardStep * 3 + 8, "luck", "§a+", pending);
-            }
-        }
     }
 
-    private void addStatUpgradeButton(int x, int y, String statId, String label, int pending) {
-        Button btn = Button.builder(Component.literal(label), b -> {
-            if (this.minecraft != null && this.minecraft.player != null) {
-                this.minecraft.player.connection.sendCommand("tenseicraft choose " + statId);
-                this.rebuildWidgets();
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (maxScroll > 0.0) {
+            this.scrollOffset = Mth.clamp(this.scrollOffset - scrollY * 22.0, 0.0, this.maxScroll);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            int scrollTop = topPos + 45;
+            int scrollBottom = topPos + guiHeight - 10;
+            if (mouseY >= scrollTop && mouseY <= scrollBottom) {
+                for (ClickBox box : dynamicClickBoxes) {
+                    if (mouseX >= box.x() && mouseX <= box.x() + box.w()
+                            && mouseY >= box.y() && mouseY <= box.y() + box.h()) {
+                        box.action().run();
+                        if (this.minecraft != null) {
+                            this.minecraft.getSoundManager().play(
+                                    net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                        }
+                        return true;
+                    }
+                }
             }
-        }).bounds(x, y, 18, 18)
-        .tooltip(Tooltip.create(Component.literal(label + "1 ").append(Component.translatable("tenseicraft.stat." + statId + ".name"))
-                .append("\n").append(Component.translatable("tenseicraft.stat." + statId + ".hover"))
-                .append("\n§a").append(Component.translatable("tenseicraft.gui.stat_points_pending", pending))))
-        .build();
-        this.addRenderableWidget(btn);
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -151,7 +181,6 @@ public class RpgStatsScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        // Sin blur shader de 1.21
     }
 
     @Override
@@ -160,12 +189,12 @@ public class RpgStatsScreen extends Screen {
         if (player == null) return;
 
         guiGraphics.fill(0, 0, this.width, this.height, 0xB8080A12);
-        RpgUiHelper.drawPanelFrame(guiGraphics, leftPos, topPos, GUI_WIDTH, GUI_HEIGHT);
+        RpgUiHelper.drawPanelFrame(guiGraphics, leftPos, topPos, GUI_WIDTH, guiHeight);
 
         PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
         int currentLevel = (data != null) ? data.getRpgLevel() : 1;
 
-        // 1. Sub-cabecera de Identidad (sin colisiones)
+        // 1. Sub-cabecera de Identidad
         Component rankOrThreatBadge;
         if (data != null && data.getReputationScore() < 0) {
             rankOrThreatBadge = ThreatLevel.getThreatForPlayer(player, data).getBadge();
@@ -176,46 +205,95 @@ public class RpgStatsScreen extends Screen {
         }
 
         String leftIdentity = Component.translatable("tenseicraft.gui.stats.identity_line", rankOrThreatBadge, player.getName(), currentLevel).getString();
-        guiGraphics.drawString(this.font, RpgUiHelper.clip(this.font, leftIdentity, 225), leftPos + 10, topPos + 31, 0xFFFFFFFF, false);
+        guiGraphics.drawString(this.font, RpgUiHelper.clip(this.font, leftIdentity, 235), leftPos + 10, topPos + 31, 0xFFFFFFFF, false);
 
         GreekGod patronGod = (data != null && data.hasDivineBlessingUnlocked()) ? data.getPatronGod() : null;
         String godRight = (patronGod != null)
                 ? patronGod.getBadge().getString()
                 : Component.translatable("tenseicraft.gui.stats.no_blessing_header").getString();
-        godRight = RpgUiHelper.clip(this.font, godRight, 138);
+        godRight = RpgUiHelper.clip(this.font, godRight, 145);
         guiGraphics.drawString(this.font, godRight, leftPos + GUI_WIDTH - 10 - this.font.width(godRight), topPos + 31, 0xFFFFFFFF, false);
 
         guiGraphics.hLine(leftPos + 8, leftPos + GUI_WIDTH - 8, topPos + 41, 0xFF34394C);
 
-        // 2. Barra Lateral Izquierda (Modelo 3D + Hito XP + Moral)
+        // 2. Barra Lateral Izquierda fija (Modelo 3D + Hito XP + Moral + Recompensa)
         int sideX = leftPos + 10;
         int sideW = 104;
-        int pY1 = topPos + 44;
-        int pY2 = pY1 + 94;
+        int pY1 = topPos + 45;
+        int pY2 = pY1 + 92;
         guiGraphics.fillGradient(sideX, pY1, sideX + sideW, pY2, 0x55000000, 0x88000000);
         guiGraphics.renderOutline(sideX, pY1, sideW, pY2 - pY1, 0xFF4A4D60);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(guiGraphics, sideX, pY1, sideX + sideW, pY2, 40, 0.0625f, mouseX, mouseY, player);
+        InventoryScreen.renderEntityInInventoryFollowsMouse(guiGraphics, sideX, pY1, sideX + sideW, pY2, 39, 0.0625f, mouseX, mouseY, player);
 
-        renderMilestoneBar(guiGraphics, data, sideX, pY2 + 5, sideW);
-        List<Component> repTooltip = renderReputationBar(guiGraphics, data, sideX, pY2 + 34, sideW, mouseX, mouseY);
+        renderMilestoneBar(guiGraphics, data, sideX, pY2 + 6, sideW);
+        List<Component> repTooltip = renderReputationBar(guiGraphics, data, sideX, pY2 + 36, sideW, mouseX, mouseY);
 
-        // Separador vertical entre columnas
-        guiGraphics.vLine(leftPos + 118, topPos + 43, topPos + GUI_HEIGHT - 8, 0xFF34394C);
-
-        // 3. Contenido Principal Derecho según sub-pestaña activa
-        int rightX = leftPos + 122;
-        int rightW = 258;
-        List<Component> hoveredTooltip = null;
-
-        if (activeSubTab == 0) {
-            hoveredTooltip = renderStatsTab(guiGraphics, player, data, currentLevel, rightX, topPos + 64, rightW, mouseX, mouseY);
-        } else if (activeSubTab == 1) {
-            renderBlessingTab(guiGraphics, data, rightX, topPos + 64, rightW);
-        } else {
-            renderGearAndTechTab(guiGraphics, player, data, rightX, topPos + 64, rightW);
+        if (data != null && data.getBounty() > 0L) {
+            int bY = pY2 + 66;
+            guiGraphics.fill(sideX, bY, sideX + sideW, bY + 24, 0x8824090B);
+            guiGraphics.renderOutline(sideX, bY, sideW, 24, 0xFFAA2222);
+            guiGraphics.drawString(this.font, Component.literal("§4§l☠ SE BUSCA"), sideX + 4, bY + 3, 0xFFFFFFFF, false);
+            String bLine = "§6" + WantedPosterItem.formatTencs(data.getBounty()) + " T";
+            guiGraphics.drawString(this.font, RpgUiHelper.clip(this.font, bLine, sideW - 8), sideX + 4, bY + 13, 0xFFFFD555, false);
         }
 
-        // 4. Widgets interactivos
+        // Separador vertical
+        guiGraphics.vLine(leftPos + 118, topPos + 43, topPos + guiHeight - 8, 0xFF34394C);
+
+        // 3. Panel Derecho Scrolleable (todas las secciones verticales con amplio espacio)
+        int rightX = leftPos + 123;
+        int scrollTop = topPos + 45;
+        int scrollBottom = topPos + guiHeight - 10;
+        int viewH = scrollBottom - scrollTop;
+        int rightW = GUI_WIDTH - 139; // deja margen para scrollbar
+
+        dynamicClickBoxes.clear();
+        List<Component> hoveredTooltip = null;
+        boolean insideViewport = mouseX >= rightX && mouseX <= rightX + rightW && mouseY >= scrollTop && mouseY <= scrollBottom;
+
+        guiGraphics.enableScissor(rightX, scrollTop, rightX + rightW, scrollBottom);
+
+        int y = scrollTop - (int) Math.round(scrollOffset);
+        int startContentY = y;
+
+        // --- SECCIÓN 1: ATRIBUTOS RPG ---
+        hoveredTooltip = renderStatsSection(guiGraphics, player, data, currentLevel, rightX, y, rightW, mouseX, mouseY, insideViewport);
+        y += 178;
+
+        // --- SECCIÓN 2: CONTROL DE PODER ---
+        renderPowerControlSection(guiGraphics, rightX, y, rightW, mouseX, mouseY, insideViewport);
+        y += 124;
+
+        // --- SECCIÓN 3: BENDICIÓN DIVINA Y GUARDIÁN ---
+        renderBlessingSection(guiGraphics, data, rightX, y, rightW);
+        y += 184;
+
+        // --- SECCIÓN 4: ACCESORIOS Y PROGRESO ---
+        renderGearAndTechSection(guiGraphics, player, data, rightX, y, rightW);
+        y += 182;
+
+        guiGraphics.disableScissor();
+
+        int totalContentH = y - startContentY;
+        this.maxScroll = Math.max(0.0, totalContentH - viewH);
+        this.scrollOffset = Mth.clamp(this.scrollOffset, 0.0, this.maxScroll);
+
+        // Scrollbar lateral derecho
+        RpgUiHelper.drawScrollbar(guiGraphics, leftPos + GUI_WIDTH - 11, scrollTop, viewH, scrollOffset, maxScroll);
+
+        // Revisar tooltip de botones dinámicos scrolleables
+        if (hoveredTooltip == null && insideViewport) {
+            for (ClickBox box : dynamicClickBoxes) {
+                if (box.tooltip() != null && !box.tooltip().isEmpty()
+                        && mouseX >= box.x() && mouseX <= box.x() + box.w()
+                        && mouseY >= box.y() && mouseY <= box.y() + box.h()) {
+                    hoveredTooltip = box.tooltip();
+                    break;
+                }
+            }
+        }
+
+        // 4. Widgets fijos (barra de navegación + botón inferior izquierdo)
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         // 5. Tooltips en la capa más alta
@@ -224,6 +302,235 @@ public class RpgStatsScreen extends Screen {
         } else if (repTooltip != null && !repTooltip.isEmpty()) {
             guiGraphics.renderComponentTooltip(this.font, repTooltip, mouseX, mouseY);
         }
+    }
+
+    private void drawSectionHeader(GuiGraphics g, int x, int y, int w, Component title) {
+        g.fill(x, y, x + w, y + 13, 0x881B2136);
+        g.hLine(x, x + w - 1, y + 12, 0xFF8C7233);
+        g.drawString(this.font, title, x + 5, y + 3, 0xFFFFD866, true);
+    }
+
+    private void drawMiniButton(GuiGraphics g, int x, int y, int w, int h, String label, int mouseX, int mouseY,
+                                boolean insideViewport, Runnable action, List<Component> tooltip) {
+        boolean hover = insideViewport && isHover(mouseX, mouseY, x, y, w, h);
+        g.fill(x, y, x + w, y + h, hover ? 0xDD2E3B60 : 0xCC181E32);
+        g.renderOutline(x, y, w, h, hover ? 0xFFFFD24C : 0xFF566082);
+        int tw = this.font.width(label);
+        g.drawString(this.font, label, x + (w - tw) / 2, y + (h - 8) / 2, 0xFFFFFFFF, false);
+        dynamicClickBoxes.add(new ClickBox(x, y, w, h, action, tooltip));
+    }
+
+    private List<Component> renderStatsSection(GuiGraphics g, Player player, PlayerRpgData data, int currentLevel,
+                                               int startX, int startY, int totalW, int mouseX, int mouseY, boolean insideViewport) {
+        int pendingPoints = (data != null) ? data.getPendingPointsCount(currentLevel) : 0;
+        Component header = (pendingPoints > 0)
+                ? Component.translatable("tenseicraft.gui.unassigned_points", pendingPoints)
+                : Component.translatable("tenseicraft.gui.stats.tab.attributes");
+        drawSectionHeader(g, startX, startY, totalW, header);
+
+        int fortPerm = (data != null) ? data.getPermanentPoints(StatType.FORTITUDE) : 0;
+        int fortActive = (data != null) ? data.getActiveMilestonePoints(StatType.FORTITUDE, currentLevel) : 0;
+        int fortCurios = (data != null) ? data.getCuriosBonus(player, StatType.FORTITUDE) : 0;
+        int fortTotal = (data != null) ? data.getTotalStatPoints(player, StatType.FORTITUDE) : 0;
+
+        int dexPerm = (data != null) ? data.getPermanentPoints(StatType.DEXTERITY) : 0;
+        int dexActive = (data != null) ? data.getActiveMilestonePoints(StatType.DEXTERITY, currentLevel) : 0;
+        int dexCurios = (data != null) ? data.getCuriosBonus(player, StatType.DEXTERITY) : 0;
+        int dexTotal = (data != null) ? data.getTotalStatPoints(player, StatType.DEXTERITY) : 0;
+
+        int spiPerm = (data != null) ? data.getPermanentPoints(StatType.SPIRIT) : 0;
+        int spiActive = (data != null) ? data.getActiveMilestonePoints(StatType.SPIRIT, currentLevel) : 0;
+        int spiCurios = (data != null) ? data.getCuriosBonus(player, StatType.SPIRIT) : 0;
+        int spiTotal = (data != null) ? data.getTotalStatPoints(player, StatType.SPIRIT) : 0;
+
+        int luckPerm = (data != null) ? data.getPermanentPoints(StatType.LUCK) : 0;
+        int luckActive = (data != null) ? data.getActiveMilestonePoints(StatType.LUCK, currentLevel) : 0;
+        int luckCurios = (data != null) ? data.getCuriosBonus(player, StatType.LUCK) : 0;
+        int luckTotal = (data != null) ? data.getTotalStatPoints(player, StatType.LUCK) : 0;
+
+        double critChance = (data != null) ? data.getCritChance(player) : 5.0;
+        double critMult = (data != null) ? data.getCritDamageMultiplier(critChance) : 1.5;
+
+        AttributeInstance hpAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        double liveHealth = (hpAttr != null) ? hpAttr.getValue() : 20.0;
+        AttributeInstance armorAttr = player.getAttribute(Attributes.ARMOR);
+        double liveArmor = (armorAttr != null) ? armorAttr.getValue() : 0.0;
+        double deflectChance = Math.min(70.0, fortTotal * 0.7);
+        float maxMana = (data != null) ? data.getMaxMana(player) : 100.0f;
+        float curMana = (data != null) ? data.getCurrentMana(player) : maxMana;
+        double relDmgBonus = (data != null) ? data.getPhysicalRelationDamageBonus(player) : 0.0;
+        double spiritSwordBonus = (data != null) ? data.getSpiritualSwordSpiritBonus(player) : 0.0;
+        double hpDelta = (fortTotal >= 5) ? ((fortTotal - 5) * 2.0) : ((fortTotal - 5) * 1.5);
+
+        int cardW = (pendingPoints > 0) ? (totalW - 22) : totalW;
+        int cardH = 35;
+        int cardStartY = startY + 17;
+        int cardStep = 39;
+        List<Component> hovered = null;
+
+        // Card 1: Fortaleza
+        int y0 = cardStartY;
+        boolean h0 = insideViewport && isHover(mouseX, mouseY, startX, y0, cardW, cardH);
+        drawStatCard(g, startX, y0, cardW, cardH, h0,
+                Component.translatable("tenseicraft.gui.stats.card_title", "🛡️ §c§l", Component.translatable("tenseicraft.stat.fortitude.name"), fortTotal).getString(),
+                formatStatBadge(fortPerm, fortActive, fortCurios),
+                Component.translatable("tenseicraft.gui.stats.fort.line1", (int) liveHealth, String.format(Locale.ROOT, "%.1f", liveArmor)).getString(),
+                Component.translatable("tenseicraft.gui.stats.fort.line2", String.format(Locale.ROOT, "%.1f", deflectChance), String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45))).getString());
+        if (h0) {
+            hovered = List.of(
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🛡️ §c§l", Component.translatable("tenseicraft.stat.fortitude.name"), fortTotal),
+                    formatBreakdownTooltip(fortPerm, fortActive, fortCurios),
+                    Component.translatable("tenseicraft.gui.stats.fort.tt1", (hpDelta >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", hpDelta), (int) (liveHealth / 2.0)),
+                    Component.translatable("tenseicraft.gui.stats.fort.tt2", String.format(Locale.ROOT, "%.1f", liveArmor), (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus)),
+                    Component.translatable("tenseicraft.gui.stats.fort.tt3", String.format(Locale.ROOT, "%.1f", deflectChance), String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45)))
+            );
+        }
+
+        // Card 2: Destreza
+        int y1 = cardStartY + cardStep;
+        boolean h1 = insideViewport && isHover(mouseX, mouseY, startX, y1, cardW, cardH);
+        double dexPctAtk = (dexTotal - 5) * 2.5;
+        float dexCdrPct = Math.min(60.0f, dexTotal * 1.2f);
+        drawStatCard(g, startX, y1, cardW, cardH, h1,
+                Component.translatable("tenseicraft.gui.stats.card_title", "🎯 §b§l", Component.translatable("tenseicraft.stat.dexterity.name"), dexTotal).getString(),
+                formatStatBadge(dexPerm, dexActive, dexCurios),
+                Component.translatable("tenseicraft.gui.stats.dex.line1", (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk), (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", relDmgBonus)).getString(),
+                Component.translatable("tenseicraft.gui.stats.dex.line2", String.format(Locale.ROOT, "%.0f", Math.min(80.0, 15.0 + dexTotal * 1.2)), String.format(Locale.ROOT, "%.0f", dexCdrPct)).getString());
+        if (h1 && hovered == null) {
+            hovered = List.of(
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🎯 §b§l", Component.translatable("tenseicraft.stat.dexterity.name"), dexTotal),
+                    formatBreakdownTooltip(dexPerm, dexActive, dexCurios),
+                    Component.translatable("tenseicraft.gui.stats.dex.tt1", (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk), String.format(Locale.ROOT, "%.1f", (dexTotal - 5) * 1.2)),
+                    Component.translatable("tenseicraft.gui.stats.dex.tt2", (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus), (dexTotal - 5)),
+                    Component.translatable("tenseicraft.gui.stats.dex.tt3", String.format(Locale.ROOT, "%.1f", Math.min(80.0, 15.0 + dexTotal * 1.2)), String.format(Locale.ROOT, "%.1f", dexCdrPct))
+            );
+        }
+
+        // Card 3: Espíritu
+        int y2 = cardStartY + cardStep * 2;
+        boolean h2 = insideViewport && isHover(mouseX, mouseY, startX, y2, cardW, cardH);
+        drawStatCard(g, startX, y2, cardW, cardH, h2,
+                Component.translatable("tenseicraft.gui.stats.card_title", "✨ §d§l", Component.translatable("tenseicraft.stat.spirit.name"), spiTotal).getString(),
+                formatStatBadge(spiPerm, spiActive, spiCurios),
+                Component.translatable("tenseicraft.gui.stats.spi.line1", (int) curMana, (int) maxMana, String.format(Locale.ROOT, "%.1f", spiritSwordBonus)).getString(),
+                Component.translatable("tenseicraft.gui.stats.spi.line2", String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f)), String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0))).getString());
+        if (h2 && hovered == null) {
+            hovered = List.of(
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "✨ §d§l", Component.translatable("tenseicraft.stat.spirit.name"), spiTotal),
+                    formatBreakdownTooltip(spiPerm, spiActive, spiCurios),
+                    Component.translatable("tenseicraft.gui.stats.spi.tt1", (int) maxMana, String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f))),
+                    Component.translatable("tenseicraft.gui.stats.spi.tt2", String.format(Locale.ROOT, "%.2f", spiritSwordBonus)),
+                    Component.translatable("tenseicraft.gui.stats.spi.tt3", String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0)))
+            );
+        }
+
+        // Card 4: Suerte
+        int y3 = cardStartY + cardStep * 3;
+        boolean h3 = insideViewport && isHover(mouseX, mouseY, startX, y3, cardW, cardH);
+        drawStatCard(g, startX, y3, cardW, cardH, h3,
+                Component.translatable("tenseicraft.gui.stats.card_title", "🍀 §a§l", Component.translatable("tenseicraft.stat.luck.name"), luckTotal).getString(),
+                formatStatBadge(luckPerm, luckActive, luckCurios),
+                Component.translatable("tenseicraft.gui.stats.luck.line1", String.format(Locale.ROOT, "%.1f", critChance), String.format(Locale.ROOT, "%.2f", critMult)).getString(),
+                Component.translatable("tenseicraft.gui.stats.luck.line2", luckTotal * 3, String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2)).getString());
+        if (h3 && hovered == null) {
+            hovered = List.of(
+                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🍀 §a§l", Component.translatable("tenseicraft.stat.luck.name"), luckTotal),
+                    formatBreakdownTooltip(luckPerm, luckActive, luckCurios),
+                    Component.translatable("tenseicraft.gui.stats.luck.tt1", String.format(Locale.ROOT, "%.1f", critChance), String.format(Locale.ROOT, "%.2f", critMult)),
+                    Component.translatable("tenseicraft.gui.stats.luck.tt2", luckTotal * 3, String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2))
+            );
+        }
+
+        // Botones +1 scrolleables junto a cada tarjeta
+        if (pendingPoints > 0) {
+            int btnX = startX + cardW + 4;
+            addDynamicStatUpgrade(g, btnX, y0 + 8, "fortitude", "§c+", pendingPoints, mouseX, mouseY, insideViewport);
+            addDynamicStatUpgrade(g, btnX, y1 + 8, "dexterity", "§b+", pendingPoints, mouseX, mouseY, insideViewport);
+            addDynamicStatUpgrade(g, btnX, y2 + 8, "spirit", "§d+", pendingPoints, mouseX, mouseY, insideViewport);
+            addDynamicStatUpgrade(g, btnX, y3 + 8, "luck", "§a+", pendingPoints, mouseX, mouseY, insideViewport);
+        }
+
+        return hovered;
+    }
+
+    private void addDynamicStatUpgrade(GuiGraphics g, int x, int y, String statId, String label, int pending,
+                                       int mouseX, int mouseY, boolean insideViewport) {
+        List<Component> tt = List.of(
+                Component.literal(label + "1 ").append(Component.translatable("tenseicraft.stat." + statId + ".name")),
+                Component.translatable("tenseicraft.stat." + statId + ".hover"),
+                Component.literal("§a").append(Component.translatable("tenseicraft.gui.stat_points_pending", pending))
+        );
+        drawMiniButton(g, x, y, 18, 18, label, mouseX, mouseY, insideViewport, () -> {
+            if (this.minecraft != null && this.minecraft.player != null) {
+                this.minecraft.player.connection.sendCommand("tenseicraft choose " + statId);
+            }
+        }, tt);
+    }
+
+    private void renderPowerControlSection(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY, boolean insideViewport) {
+        drawSectionHeader(g, x, y, w, Component.translatable("tenseicraft.gui.power.title"));
+
+        int boxY = y + 16;
+        int boxH = 100;
+        g.fill(x, boxY, x + w, boxY + boxH, 0x99121626);
+        g.renderOutline(x, boxY, w, boxH, 0xFF394058);
+
+        int rowY = boxY + 6;
+        drawPowerRow(g, x + 6, rowY, w - 12,
+                Component.translatable("tenseicraft.gui.power.slider.total").getString(), powerOut,
+                () -> { powerOut = Mth.clamp(powerOut - 0.10F, 0.05F, 1.0F); pushPowerControl(); },
+                () -> { powerOut = Mth.clamp(powerOut + 0.10F, 0.05F, 1.0F); pushPowerControl(); },
+                mouseX, mouseY, insideViewport);
+        rowY += 18;
+        drawPowerRow(g, x + 6, rowY, w - 12,
+                Component.translatable("tenseicraft.gui.power.slider.move_speed").getString(), moveSpeed,
+                () -> { moveSpeed = Mth.clamp(moveSpeed - 0.10F, 0.10F, 1.0F); pushPowerControl(); },
+                () -> { moveSpeed = Mth.clamp(moveSpeed + 0.10F, 0.10F, 1.0F); pushPowerControl(); },
+                mouseX, mouseY, insideViewport);
+        rowY += 18;
+        drawPowerRow(g, x + 6, rowY, w - 12,
+                Component.translatable("tenseicraft.gui.power.slider.atk_speed").getString(), atkSpeed,
+                () -> { atkSpeed = Mth.clamp(atkSpeed - 0.10F, 0.10F, 1.0F); pushPowerControl(); },
+                () -> { atkSpeed = Mth.clamp(atkSpeed + 0.10F, 0.10F, 1.0F); pushPowerControl(); },
+                mouseX, mouseY, insideViewport);
+        rowY += 18;
+        drawPowerRow(g, x + 6, rowY, w - 12,
+                Component.translatable("tenseicraft.gui.power.slider.jump_height").getString(), jumpHeight,
+                () -> { jumpHeight = Mth.clamp(jumpHeight - 0.10F, 0.00F, 1.0F); pushPowerControl(); },
+                () -> { jumpHeight = Mth.clamp(jumpHeight + 0.10F, 0.00F, 1.0F); pushPowerControl(); },
+                mouseX, mouseY, insideViewport);
+
+        // Presets rápidos
+        int pY = boxY + boxH - 20;
+        int halfW = (w - 18) / 2;
+        drawMiniButton(g, x + 6, pY, halfW, 15,
+                RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.power.preset_max").getString(), halfW - 4),
+                mouseX, mouseY, insideViewport, () -> {
+                    powerOut = 1.0F; moveSpeed = 1.0F; atkSpeed = 1.0F; jumpHeight = 1.0F;
+                    pushPowerControl();
+                }, null);
+        drawMiniButton(g, x + 12 + halfW, pY, halfW, 15,
+                RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.power.preset_city").getString(), halfW - 4),
+                mouseX, mouseY, insideViewport, () -> {
+                    powerOut = 0.15F; moveSpeed = 0.55F; atkSpeed = 0.50F; jumpHeight = 0.20F;
+                    pushPowerControl();
+                }, null);
+    }
+
+    private void drawPowerRow(GuiGraphics g, int x, int y, int w, String label, float value,
+                              Runnable onDec, Runnable onInc, int mouseX, int mouseY, boolean insideViewport) {
+        int pct = Math.round(value * 100.0F);
+        String left = RpgUiHelper.clip(this.font, label, w - 84);
+        g.drawString(this.font, left, x, y + 3, 0xFFD8DEEE, false);
+
+        int decX = x + w - 74;
+        drawMiniButton(g, decX, y, 16, 14, "§c-", mouseX, mouseY, insideViewport, onDec, null);
+
+        String pctStr = "§e" + pct + "%";
+        int pw = this.font.width(pctStr);
+        g.drawString(this.font, pctStr, decX + 18 + (36 - pw) / 2, y + 3, 0xFFFFFFFF, false);
+
+        drawMiniButton(g, decX + 56, y, 16, 14, "§a+", mouseX, mouseY, insideViewport, onInc, null);
     }
 
     private void renderMilestoneBar(GuiGraphics g, PlayerRpgData data, int x, int y, int width) {
@@ -289,6 +596,11 @@ public class RpgStatsScreen extends Screen {
             tooltip.add(Component.translatable("tenseicraft.gui.reputation_tooltip_title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             tooltip.add(Component.translatable("tenseicraft.gui.reputation_tooltip_score", scoreStr).withStyle(tier.getColor()));
             tooltip.add(Component.translatable("tenseicraft.gui.reputation_tooltip_desc." + tier.getId()).withStyle(ChatFormatting.GRAY));
+            if (data != null && data.getBounty() > 0L) {
+                tooltip.add(Component.translatable("tenseicraft.cmd.info.bounty",
+                        WantedPosterItem.formatTencs(data.getBounty()),
+                        WantedPosterItem.formatTencs(data.getBounty() / RoyalTencItem.TENC_VALUE)));
+            }
             if (tier.getPriceModifier() < 0) {
                 int discount = Math.round(Math.abs(tier.getPriceModifier()) * 100);
                 tooltip.add(Component.translatable("tenseicraft.gui.stats.moral_discount", discount));
@@ -299,132 +611,6 @@ public class RpgStatsScreen extends Screen {
             return tooltip;
         }
         return null;
-    }
-
-    private List<Component> renderStatsTab(GuiGraphics g, Player player, PlayerRpgData data, int currentLevel,
-                                           int startX, int startY, int totalW, int mouseX, int mouseY) {
-        int pendingPoints = (data != null) ? data.getPendingPointsCount(currentLevel) : 0;
-
-        if (pendingPoints > 0) {
-            g.drawString(this.font, Component.translatable("tenseicraft.gui.unassigned_points", pendingPoints), startX, startY + 2, 0xFFFFFF55, true);
-        } else {
-            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.main_attrs_hint"), startX, startY + 2, 0xFFAAAAAA, false);
-        }
-
-        int fortPerm = (data != null) ? data.getPermanentPoints(StatType.FORTITUDE) : 0;
-        int fortActive = (data != null) ? data.getActiveMilestonePoints(StatType.FORTITUDE, currentLevel) : 0;
-        int fortCurios = (data != null) ? data.getCuriosBonus(player, StatType.FORTITUDE) : 0;
-        int fortTotal = (data != null) ? data.getTotalStatPoints(player, StatType.FORTITUDE) : 0;
-
-        int dexPerm = (data != null) ? data.getPermanentPoints(StatType.DEXTERITY) : 0;
-        int dexActive = (data != null) ? data.getActiveMilestonePoints(StatType.DEXTERITY, currentLevel) : 0;
-        int dexCurios = (data != null) ? data.getCuriosBonus(player, StatType.DEXTERITY) : 0;
-        int dexTotal = (data != null) ? data.getTotalStatPoints(player, StatType.DEXTERITY) : 0;
-
-        int spiPerm = (data != null) ? data.getPermanentPoints(StatType.SPIRIT) : 0;
-        int spiActive = (data != null) ? data.getActiveMilestonePoints(StatType.SPIRIT, currentLevel) : 0;
-        int spiCurios = (data != null) ? data.getCuriosBonus(player, StatType.SPIRIT) : 0;
-        int spiTotal = (data != null) ? data.getTotalStatPoints(player, StatType.SPIRIT) : 0;
-
-        int luckPerm = (data != null) ? data.getPermanentPoints(StatType.LUCK) : 0;
-        int luckActive = (data != null) ? data.getActiveMilestonePoints(StatType.LUCK, currentLevel) : 0;
-        int luckCurios = (data != null) ? data.getCuriosBonus(player, StatType.LUCK) : 0;
-        int luckTotal = (data != null) ? data.getTotalStatPoints(player, StatType.LUCK) : 0;
-
-        double critChance = (data != null) ? data.getCritChance(player) : 5.0;
-        double critMult = (data != null) ? data.getCritDamageMultiplier(critChance) : 1.5;
-
-        AttributeInstance hpAttr = player.getAttribute(Attributes.MAX_HEALTH);
-        double liveHealth = (hpAttr != null) ? hpAttr.getValue() : 20.0;
-        AttributeInstance armorAttr = player.getAttribute(Attributes.ARMOR);
-        double liveArmor = (armorAttr != null) ? armorAttr.getValue() : 0.0;
-        double deflectChance = Math.min(70.0, fortTotal * 0.7);
-        float maxMana = (data != null) ? data.getMaxMana(player) : 100.0f;
-        float curMana = (data != null) ? data.getCurrentMana(player) : maxMana;
-        double relDmgBonus = (data != null) ? data.getPhysicalRelationDamageBonus(player) : 0.0;
-        double spiritSwordBonus = (data != null) ? data.getSpiritualSwordSpiritBonus(player) : 0.0;
-        double hpDelta = (fortTotal >= 5) ? ((fortTotal - 5) * 2.0) : ((fortTotal - 5) * 1.5);
-
-        int cardW = (pendingPoints > 0) ? (totalW - 22) : totalW;
-        int cardH = 35;
-        int cardStartY = startY + 14;
-        int cardStep = 39;
-        List<Component> hovered = null;
-
-        // Card 1: Fortaleza
-        int y0 = cardStartY;
-        boolean h0 = isHover(mouseX, mouseY, startX, y0, cardW, cardH);
-        drawStatCard(g, startX, y0, cardW, cardH, h0,
-                Component.translatable("tenseicraft.gui.stats.card_title", "🛡️ §c§l", Component.translatable("tenseicraft.stat.fortitude.name"), fortTotal).getString(),
-                formatStatBadge(fortPerm, fortActive, fortCurios),
-                Component.translatable("tenseicraft.gui.stats.fort.line1", (int) liveHealth, String.format(Locale.ROOT, "%.1f", liveArmor)).getString(),
-                Component.translatable("tenseicraft.gui.stats.fort.line2", String.format(Locale.ROOT, "%.1f", deflectChance), String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45))).getString());
-        if (h0) {
-            hovered = List.of(
-                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🛡️ §c§l", Component.translatable("tenseicraft.stat.fortitude.name"), fortTotal),
-                    formatBreakdownTooltip(fortPerm, fortActive, fortCurios),
-                    Component.translatable("tenseicraft.gui.stats.fort.tt1", (hpDelta >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", hpDelta), (int) (liveHealth / 2.0)),
-                    Component.translatable("tenseicraft.gui.stats.fort.tt2", String.format(Locale.ROOT, "%.1f", liveArmor), (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus)),
-                    Component.translatable("tenseicraft.gui.stats.fort.tt3", String.format(Locale.ROOT, "%.1f", deflectChance), String.format(Locale.ROOT, "%.1f", Math.min(35.0, fortTotal * 0.45)))
-            );
-        }
-
-        // Card 2: Destreza
-        int y1 = cardStartY + cardStep;
-        boolean h1 = isHover(mouseX, mouseY, startX, y1, cardW, cardH);
-        double dexPctAtk = (dexTotal - 5) * 2.5;
-        float dexCdrPct = Math.min(60.0f, dexTotal * 1.2f);
-        drawStatCard(g, startX, y1, cardW, cardH, h1,
-                Component.translatable("tenseicraft.gui.stats.card_title", "🎯 §b§l", Component.translatable("tenseicraft.stat.dexterity.name"), dexTotal).getString(),
-                formatStatBadge(dexPerm, dexActive, dexCurios),
-                Component.translatable("tenseicraft.gui.stats.dex.line1", (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk), (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", relDmgBonus)).getString(),
-                Component.translatable("tenseicraft.gui.stats.dex.line2", String.format(Locale.ROOT, "%.0f", Math.min(80.0, 15.0 + dexTotal * 1.2)), String.format(Locale.ROOT, "%.0f", dexCdrPct)).getString());
-        if (h1 && hovered == null) {
-            hovered = List.of(
-                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🎯 §b§l", Component.translatable("tenseicraft.stat.dexterity.name"), dexTotal),
-                    formatBreakdownTooltip(dexPerm, dexActive, dexCurios),
-                    Component.translatable("tenseicraft.gui.stats.dex.tt1", (dexPctAtk >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", dexPctAtk), String.format(Locale.ROOT, "%.1f", (dexTotal - 5) * 1.2)),
-                    Component.translatable("tenseicraft.gui.stats.dex.tt2", (relDmgBonus >= 0 ? "+" : "") + String.format(Locale.ROOT, "%.2f", relDmgBonus), (dexTotal - 5)),
-                    Component.translatable("tenseicraft.gui.stats.dex.tt3", String.format(Locale.ROOT, "%.1f", Math.min(80.0, 15.0 + dexTotal * 1.2)), String.format(Locale.ROOT, "%.1f", dexCdrPct))
-            );
-        }
-
-        // Card 3: Espíritu
-        int y2 = cardStartY + cardStep * 2;
-        boolean h2 = isHover(mouseX, mouseY, startX, y2, cardW, cardH);
-        drawStatCard(g, startX, y2, cardW, cardH, h2,
-                Component.translatable("tenseicraft.gui.stats.card_title", "✨ §d§l", Component.translatable("tenseicraft.stat.spirit.name"), spiTotal).getString(),
-                formatStatBadge(spiPerm, spiActive, spiCurios),
-                Component.translatable("tenseicraft.gui.stats.spi.line1", (int) curMana, (int) maxMana, String.format(Locale.ROOT, "%.1f", spiritSwordBonus)).getString(),
-                Component.translatable("tenseicraft.gui.stats.spi.line2", String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f)), String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0))).getString());
-        if (h2 && hovered == null) {
-            hovered = List.of(
-                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "✨ §d§l", Component.translatable("tenseicraft.stat.spirit.name"), spiTotal),
-                    formatBreakdownTooltip(spiPerm, spiActive, spiCurios),
-                    Component.translatable("tenseicraft.gui.stats.spi.tt1", (int) maxMana, String.format(Locale.ROOT, "%.2f", Math.max(0.0f, (spiTotal - 5) * 0.05f))),
-                    Component.translatable("tenseicraft.gui.stats.spi.tt2", String.format(Locale.ROOT, "%.2f", spiritSwordBonus)),
-                    Component.translatable("tenseicraft.gui.stats.spi.tt3", String.format(Locale.ROOT, "%.0f", Math.max(0.0, (spiTotal - 5) * 2.0)))
-            );
-        }
-
-        // Card 4: Suerte
-        int y3 = cardStartY + cardStep * 3;
-        boolean h3 = isHover(mouseX, mouseY, startX, y3, cardW, cardH);
-        drawStatCard(g, startX, y3, cardW, cardH, h3,
-                Component.translatable("tenseicraft.gui.stats.card_title", "🍀 §a§l", Component.translatable("tenseicraft.stat.luck.name"), luckTotal).getString(),
-                formatStatBadge(luckPerm, luckActive, luckCurios),
-                Component.translatable("tenseicraft.gui.stats.luck.line1", String.format(Locale.ROOT, "%.1f", critChance), String.format(Locale.ROOT, "%.2f", critMult)).getString(),
-                Component.translatable("tenseicraft.gui.stats.luck.line2", luckTotal * 3, String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2)).getString());
-        if (h3 && hovered == null) {
-            hovered = List.of(
-                    Component.translatable("tenseicraft.gui.stats.tooltip.title", "🍀 §a§l", Component.translatable("tenseicraft.stat.luck.name"), luckTotal),
-                    formatBreakdownTooltip(luckPerm, luckActive, luckCurios),
-                    Component.translatable("tenseicraft.gui.stats.luck.tt1", String.format(Locale.ROOT, "%.1f", critChance), String.format(Locale.ROOT, "%.2f", critMult)),
-                    Component.translatable("tenseicraft.gui.stats.luck.tt2", luckTotal * 3, String.format(Locale.ROOT, "%.1f", (luckTotal - 5) * 0.2))
-            );
-        }
-
-        return hovered;
     }
 
     private String formatStatBadge(int perm, int active, int curios) {
@@ -451,18 +637,17 @@ public class RpgStatsScreen extends Screen {
         g.drawString(this.font, RpgUiHelper.clip(this.font, line2, w - 10), x + 5, y + 24, 0xFF99A0B8, false);
     }
 
-    private void renderBlessingTab(GuiGraphics g, PlayerRpgData data, int x, int y, int w) {
-        // Card Superior: Bendición Única del Dios Olímpico
-        int godCardH = 104;
-        g.fill(x, y, x + w, y + godCardH, 0x99121626);
-        g.renderOutline(x, y, w, godCardH, 0xFFD4AF37);
+    private void renderBlessingSection(GuiGraphics g, PlayerRpgData data, int x, int y, int w) {
+        drawSectionHeader(g, x, y, w, Component.translatable("tenseicraft.gui.stats.tab.blessing"));
+        int godY = y + 16;
+        int godCardH = 92;
+        g.fill(x, godY, x + w, godY + godCardH, 0x99121626);
+        g.renderOutline(x, godY, w, godCardH, 0xFFD4AF37);
 
         if (data == null || !data.hasDivineBlessingUnlocked() || data.getPatronGod() == null) {
-            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.blessing_locked_title"), x + 7, y + 7, 0xFFFFFFFF, true);
-            List<FormattedCharSequence> lines = this.font.split(
-                    Component.translatable("tenseicraft.gui.stats.blessing_locked_desc"),
-                    w - 14);
-            int ly = y + 23;
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.blessing_locked_title"), x + 7, godY + 7, 0xFFFFFFFF, true);
+            List<FormattedCharSequence> lines = this.font.split(Component.translatable("tenseicraft.gui.stats.blessing_locked_desc"), w - 14);
+            int ly = godY + 23;
             for (FormattedCharSequence line : lines) {
                 g.drawString(this.font, line, x + 7, ly, 0xFFBBBBBB, false);
                 ly += 10;
@@ -473,46 +658,45 @@ public class RpgStatsScreen extends Screen {
             int tier = GreekGod.getBlessingTier(data.getRank());
             String roman = tier == 1 ? "I" : (tier == 2 ? "II" : "III");
 
-            g.drawString(this.font, god.getBadge(), x + 7, y + 6, 0xFFFFFFFF, true);
+            g.drawString(this.font, god.getBadge(), x + 7, godY + 6, 0xFFFFFFFF, true);
             Component affBadge = Component.translatable("tenseicraft.gui.stats.affinity_label", affinity, PlayerRpgData.MAX_DIVINE_AFFINITY);
-            g.drawString(this.font, affBadge, x + w - 7 - this.font.width(affBadge), y + 6, 0xFFFFFFFF, false);
+            g.drawString(this.font, affBadge, x + w - 7 - this.font.width(affBadge), godY + 6, 0xFFFFFFFF, false);
 
             if (data.hasDivineGodBlessingUnlocked()) {
-                g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.blessing_active_header", god.getBlessingNameComponent(), roman), x + 7, y + 18, 0xFFFFDD66, true);
-                g.hLine(x + 6, x + w - 6, y + 29, 0xFF394058);
+                g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.blessing_active_header", god.getBlessingNameComponent(), roman), x + 7, godY + 18, 0xFFFFDD66, true);
+                g.hLine(x + 6, x + w - 6, godY + 29, 0xFF394058);
 
-                int textY = y + 33;
+                int textY = godY + 33;
                 for (Component detail : god.getBlessingDetailsComponents(tier)) {
                     for (FormattedCharSequence line : this.font.split(Component.literal("§f").append(detail), w - 14)) {
-                        if (textY > y + godCardH - 18) break;
+                        if (textY > godY + godCardH - 16) break;
                         g.drawString(this.font, line, x + 7, textY, 0xFFD8DEEE, false);
                         textY += 9;
                     }
                 }
-                g.drawString(this.font, RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.stats.supreme_herald_footer").getString(), w - 14), x + 7, y + godCardH - 12, 0xFF88EE88, false);
+                g.drawString(this.font, RpgUiHelper.clip(this.font, Component.translatable("tenseicraft.gui.stats.supreme_herald_footer").getString(), w - 14), x + 7, godY + godCardH - 12, 0xFF88EE88, false);
             } else {
                 String t1Status = Component.translatable(data.hasHeraldDoublePoints()
                         ? "tenseicraft.gui.stats.milestone_100_active"
                         : "tenseicraft.gui.stats.milestone_100_locked").getString();
-                g.drawString(this.font, RpgUiHelper.clip(this.font, t1Status, w - 14), x + 7, y + 19, 0xFFFFFFFF, false);
-                g.hLine(x + 6, x + w - 6, y + 30, 0xFF394058);
+                g.drawString(this.font, RpgUiHelper.clip(this.font, t1Status, w - 14), x + 7, godY + 19, 0xFFFFFFFF, false);
+                g.hLine(x + 6, x + w - 6, godY + 30, 0xFF394058);
 
                 List<FormattedCharSequence> lines = this.font.split(
-                        Component.translatable("tenseicraft.gui.stats.milestone_200_desc",
-                                god.getBlessingNameComponent(), god.getDisplayNameComponent()),
+                        Component.translatable("tenseicraft.gui.stats.milestone_200_desc", god.getBlessingNameComponent(), god.getDisplayNameComponent()),
                         w - 14);
-                int textY = y + 35;
+                int textY = godY + 35;
                 for (FormattedCharSequence line : lines) {
-                    if (textY > y + godCardH - 12) break;
+                    if (textY > godY + godCardH - 12) break;
                     g.drawString(this.font, line, x + 7, textY, 0xFFCCCCCC, false);
                     textY += 10;
                 }
             }
         }
 
-        // Card Inferior: Guardián Espiritual & Energía Vital
-        int guardY = y + godCardH + 6;
-        int guardH = 66;
+        // Guardián Espiritual & Energía Vital
+        int guardY = godY + godCardH + 6;
+        int guardH = 64;
         g.fill(x, guardY, x + w, guardY + guardH, 0x99121626);
         g.renderOutline(x, guardY, w, guardH, 0xFF55A065);
 
@@ -535,12 +719,12 @@ public class RpgStatsScreen extends Screen {
             int maxVital = PlayerRpgData.MAX_GUARDIAN_VITAL_ENERGY;
             float pct = Math.min(1.0f, Math.max(0.0f, (float) vital / Math.max(1, maxVital)));
 
-            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.vital_energy", vital, maxVital), x + 7, guardY + 31, 0xFFFFFFFF, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.vital_energy", vital, maxVital), x + 7, guardY + 30, 0xFFFFFFFF, false);
             Component dropHint = Component.translatable("tenseicraft.gui.stats.life_seeds_hint");
-            g.drawString(this.font, dropHint, x + w - 7 - this.font.width(dropHint), guardY + 31, 0xFF88FF88, false);
+            g.drawString(this.font, dropHint, x + w - 7 - this.font.width(dropHint), guardY + 30, 0xFF88FF88, false);
 
             int barX = x + 7;
-            int barY = guardY + 42;
+            int barY = guardY + 41;
             int barW = w - 14;
             g.fill(barX, barY, barX + barW, barY + 5, 0xFF18221A);
             int fillW = (int) (barW * pct);
@@ -548,16 +732,17 @@ public class RpgStatsScreen extends Screen {
                 g.fillGradient(barX, barY, barX + fillW, barY + 5, 0xFF55FF88, 0xFFFFD740);
             }
             g.renderOutline(barX, barY, barW, 5, 0xFF3E6648);
-            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.vital_energy_desc"), barX, guardY + 51, 0xFF888888, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.vital_energy_desc"), barX, guardY + 50, 0xFF888888, false);
         }
     }
 
-    private void renderGearAndTechTab(GuiGraphics g, Player player, PlayerRpgData data, int x, int y, int w) {
-        // Card Superior: Accesorios Curios
-        int accH = 60;
-        g.fill(x, y, x + w, y + accH, 0x99121626);
-        g.renderOutline(x, y, w, accH, 0xFF394058);
-        g.drawString(this.font, Component.translatable("tenseicraft.gui.accessories_title"), x + 7, y + 6, 0xFFFFAA00, true);
+    private void renderGearAndTechSection(GuiGraphics g, Player player, PlayerRpgData data, int x, int y, int w) {
+        drawSectionHeader(g, x, y, w, Component.translatable("tenseicraft.gui.stats.tab.gear_tech"));
+        int accY = y + 16;
+        int accH = 56;
+        g.fill(x, accY, x + w, accY + accH, 0x99121626);
+        g.renderOutline(x, accY, w, accH, 0xFF394058);
+        g.drawString(this.font, Component.translatable("tenseicraft.gui.accessories_title"), x + 7, accY + 6, 0xFFFFAA00, true);
 
         List<Component> equipped = new ArrayList<>();
         var curiosOpt = CuriosApi.getCuriosInventory(player);
@@ -566,22 +751,18 @@ public class RpgStatsScreen extends Screen {
         }
 
         if (equipped.isEmpty()) {
-            g.drawString(this.font, Component.translatable("tenseicraft.gui.no_accessories"), x + 7, y + 20, 0xFF888888, false);
+            g.drawString(this.font, Component.translatable("tenseicraft.gui.no_accessories"), x + 7, accY + 20, 0xFF888888, false);
         } else {
-            int rowY = y + 19;
+            int rowY = accY + 19;
             for (int i = 0; i < Math.min(3, equipped.size()); i++) {
                 String itemLine = "• " + equipped.get(i).getString();
                 g.drawString(this.font, RpgUiHelper.clip(this.font, itemLine, w - 14), x + 7, rowY, 0xFFFFFFFF, false);
-                rowY += 12;
-            }
-            if (equipped.size() > 3) {
-                g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.more_items", equipped.size() - 3), x + 7, rowY, 0xFFAAAAAA, false);
+                rowY += 11;
             }
         }
 
-        // Card Inferior: Movilidad, Espada Espiritual y Técnicas
-        int skY = y + accH + 6;
-        int skH = 110;
+        int skY = accY + accH + 6;
+        int skH = 98;
         g.fill(x, skY, x + w, skY + skH, 0x99121626);
         g.renderOutline(x, skY, w, skH, 0xFF394058);
         g.drawString(this.font, Component.translatable("tenseicraft.gui.stats.learned_techs_title"), x + 7, skY + 6, 0xFFFFFFFF, true);

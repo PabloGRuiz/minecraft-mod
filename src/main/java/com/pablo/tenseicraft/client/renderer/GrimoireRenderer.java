@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.pablo.tenseicraft.TenseiCraftMod;
 import com.pablo.tenseicraft.client.model.GrimoireModel;
 import com.pablo.tenseicraft.entities.GrimoireEntity;
+import com.pablo.tenseicraft.items.SpiritualSwordItem;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,13 +16,38 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
- * Renderizador del Grimorio 3D flotante estilo Black Clover.
+ * Renderizador del Grimorio 3D flotante estilo Black Clover con texturas elementales únicas.
  */
 public class GrimoireRenderer extends EntityRenderer<GrimoireEntity> {
 
-    private static final ResourceLocation TEXTURE =
+    private static final ResourceLocation DEFAULT_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire.png");
+
+    private static final Map<SpiritualSwordItem.BladeElement, ResourceLocation> ELEMENT_TEXTURES =
+            new EnumMap<>(SpiritualSwordItem.BladeElement.class);
+
+    static {
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.IGNIS,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_ignis.png"));
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.FULGUR,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_fulgur.png"));
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.GLACIES,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_glacies.png"));
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.UMBRA,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_umbra.png"));
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.LUX,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_lux.png"));
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.NATURA,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_natura.png"));
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.SANGUIS,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_sanguis.png"));
+        ELEMENT_TEXTURES.put(SpiritualSwordItem.BladeElement.ARCANA,
+                ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "textures/entity/bc_grimoire_arcana.png"));
+    }
 
     private final GrimoireModel model;
 
@@ -33,7 +59,16 @@ public class GrimoireRenderer extends EntityRenderer<GrimoireEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(GrimoireEntity entity) {
-        return TEXTURE;
+        if (entity != null) {
+            SpiritualSwordItem.BladeElement elem = SpiritualSwordItem.BladeElement.byId(entity.getElementId());
+            if (elem != null) {
+                ResourceLocation specific = ELEMENT_TEXTURES.get(elem);
+                if (specific != null) {
+                    return specific;
+                }
+            }
+        }
+        return DEFAULT_TEXTURE;
     }
 
     @Override
@@ -51,7 +86,8 @@ public class GrimoireRenderer extends EntityRenderer<GrimoireEntity> {
         poseStack.scale(-1.15F, -1.15F, 1.15F);
 
         this.model.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        ResourceLocation tex = getTextureLocation(entity);
+        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(tex));
         this.model.renderToBuffer(poseStack, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 
         poseStack.popPose();

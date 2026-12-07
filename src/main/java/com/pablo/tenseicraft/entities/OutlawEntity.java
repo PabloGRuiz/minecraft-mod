@@ -280,16 +280,7 @@ public class OutlawEntity extends Monster implements RpgCombatDuelist, GrimoireB
 
             SpiritualSwordItem.BladeElement elem = getGrimoireElement();
 
-            // Aura continua de espada despertada
-            if (this.tickCount % 6 == 0) {
-                sl.sendParticles(ModParticles.elementalOrb(elem),
-                        this.getX(), this.getY() + 1.1, this.getZ(),
-                        isHazardTier() ? 3 : 2, 0.4, 0.5, 0.4, 0.02);
-                if (isHazardTier()) {
-                    sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                            this.getX(), this.getY() + 0.9, this.getZ(), 1, 0.35, 0.4, 0.35, 0.01);
-                }
-            }
+            // Aura continua de espada despertada renderizada vía LodestoneAuraVfx en cliente
 
             if (this.tickCount % 40 == 0) {
                 ensureFloatingGrimoire(sl);
@@ -311,8 +302,12 @@ public class OutlawEntity extends Monster implements RpgCombatDuelist, GrimoireB
                     this.setDeltaMovement(dir.x * 1.15, 0.28, dir.z * 1.15);
                     this.hurtMarked = true;
                     this.dashCooldown = isHazardTier() ? 75 : 95;
-                    sl.sendParticles(ModParticles.elementalOrb(elem),
-                            this.getX(), this.getY() + 1.0, this.getZ(), 16, 0.45, 0.4, 0.45, 0.08);
+                    int rgb = ModParticles.getElementColorRgb(elem);
+                    com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                            sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_BEAM_TRAIL,
+                            this.getX(), this.getY() + 1.0, this.getZ(),
+                            this.getX() + dir.x * 3.5, this.getY() + 1.0, this.getZ() + dir.z * 3.5,
+                            rgb, 1.1F, 12);
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(),
                             SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 0.8F, 1.5F);
                 }
@@ -336,8 +331,11 @@ public class OutlawEntity extends Monster implements RpgCombatDuelist, GrimoireB
         this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 300, 0));
         sl.playSound(null, this.getX(), this.getY(), this.getZ(),
                 SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.85F, 1.35F);
-        sl.sendParticles(ModParticles.elementalOrb(elem),
-                this.getX(), this.getY() + 1.0, this.getZ(), 36, 1.2, 0.8, 1.2, 0.15);
+        int rgb = ModParticles.getElementColorRgb(elem);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_EXPLOSION_BLAST,
+                this.getX(), this.getY() + 0.8, this.getZ(),
+                0.0, 1.0, 0.0, rgb, 2.2F, 28);
         for (LivingEntity near : sl.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.5D))) {
             if (near == this || near instanceof OutlawEntity) continue;
             Vec3 push = near.position().subtract(this.position()).normalize().scale(1.1);

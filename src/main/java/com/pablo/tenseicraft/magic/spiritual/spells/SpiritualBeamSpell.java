@@ -137,6 +137,16 @@ public class SpiritualBeamSpell extends AbstractSpell {
                 SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.4F, 1.8F);
 
         serverLevel.sendParticles(ParticleTypes.FLASH, entity.getX(), entity.getY() + 1.2, entity.getZ(), 2, 0, 0, 0, 0);
+        net.minecraft.world.phys.Vec3 look = entity.getLookAngle().normalize();
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                entity.getX() + look.x * 1.1, entity.getEyeY() - 0.15, entity.getZ() + look.z * 1.1,
+                0, 0, 0, colorRgb, 2.0f, 28);
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_BEAM_TRAIL,
+                entity.getX() + look.x * 1.2, entity.getEyeY() - 0.15, entity.getZ() + look.z * 1.2,
+                entity.getX() + look.x * 20.0, entity.getEyeY() + look.y * 20.0, entity.getZ() + look.z * 20.0,
+                colorRgb, 1.5f, 36);
 
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }

@@ -21,10 +21,15 @@ repositories {
         name = "Modrinth"
         url = "https://api.modrinth.com/maven"
     }
+    maven {
+        name = "BlameJared Maven"
+        url = "https://maven.blamejared.com/"
+    }
 }
 
 dependencies {
     implementation "top.theillusivec4.curios:curios-neoforge:${project.curios_version}"
+    implementation "team.lodestar.lodestone:lodestone:1.21.1-1.8.3.821"
 
     // Better Combat & dependencies for testing in runClient
     runtimeOnly "maven.modrinth:better-combat:VhIOvcXP"

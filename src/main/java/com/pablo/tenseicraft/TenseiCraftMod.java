@@ -38,9 +38,11 @@ public class TenseiCraftMod {
 
         // Register Config
         modContainer.registerConfig(ModConfig.Type.CLIENT, RpgClientConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, com.pablo.tenseicraft.config.RpgServerConfig.SPEC);
 
         // Register Blocks, Items & Creative Tab
         com.pablo.tenseicraft.init.ModBlocks.BLOCKS.register(modEventBus);
+        com.pablo.tenseicraft.init.ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         com.pablo.tenseicraft.init.ModMobEffects.MOB_EFFECTS.register(modEventBus);
         com.pablo.tenseicraft.init.ModSounds.SOUND_EVENTS.register(modEventBus);
         com.pablo.tenseicraft.init.ModParticles.PARTICLE_TYPES.register(modEventBus);
@@ -150,6 +152,8 @@ public class TenseiCraftMod {
         event.put(ModEntities.COURT_MAGE.get(), com.pablo.tenseicraft.entities.CourtMageEntity.createAttributes().build());
         event.put(ModEntities.SPIRITUAL_REAPER.get(), com.pablo.tenseicraft.entities.SpiritualReaperEntity.createAttributes().build());
         event.put(ModEntities.OUTLAW.get(), com.pablo.tenseicraft.entities.OutlawEntity.createAttributes().build());
+        event.put(ModEntities.TRUE_HERO_LEO.get(), com.pablo.tenseicraft.entities.TrueHeroLeoEntity.createAttributes().build());
+        event.put(ModEntities.WORLD_TRAVELER.get(), com.pablo.tenseicraft.entities.WorldTravelerNpcEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {

@@ -119,6 +119,18 @@ public class ElementalBallSpell extends AbstractSpell {
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
                         SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.1f, 1.1f);
+                int rgb = switch (elem) {
+                    case "ignis" -> 0xFF8014;
+                    case "fulgur" -> 0xFFF22E;
+                    case "glacies" -> 0x40E0FF;
+                    case "umbra" -> 0xAD26FF;
+                    case "senbonzakura" -> 0xFFA6D9;
+                    default -> 0x59D1FF;
+                };
+                com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                        serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                        caster.getX() + look.x * 0.8, caster.getEyeY() - 0.15, caster.getZ() + look.z * 0.8,
+                        0, 0, 0, rgb, 1.1f, 18);
             }
         }
 

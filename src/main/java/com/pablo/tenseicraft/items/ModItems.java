@@ -324,4 +324,44 @@ public class ModItems {
 
     // Tenc: Moneda oficial azul de TenseiCraft
     public static final DeferredItem<Item> TENC = ITEMS.register("tenc", TencItem::new);
+
+    // Tenc Real: Moneda dorada equivalente a 1,000 Tencs comunes
+    public static final DeferredItem<Item> ROYAL_TENC = ITEMS.register("royal_tenc", RoyalTencItem::new);
+
+    // Joyas y Accesorios Arcanos (vendidos por los Magos de la Corte - ranuras Curios ring / necklace)
+    public static final DeferredItem<Item> MANA_CRYSTAL_RING = ITEMS.register("mana_crystal_ring",
+            () -> new ArcaneJewelryItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON),
+                    60.0D, 0.05D, 0.0D, "item.tenseicraft.mana_crystal_ring.lore", false));
+
+    public static final DeferredItem<Item> COURT_ARCANE_RING = ITEMS.register("court_arcane_ring",
+            () -> new ArcaneJewelryItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE),
+                    140.0D, 0.12D, 0.0D, "item.tenseicraft.court_arcane_ring.lore", true));
+
+    public static final DeferredItem<Item> MANA_FOCUS_PENDANT = ITEMS.register("mana_focus_pendant",
+            () -> new ArcaneJewelryItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE),
+                    100.0D, 0.08D, 0.0D, "item.tenseicraft.mana_focus_pendant.lore", false));
+
+    public static final DeferredItem<Item> ARCHMAGE_AMETHYST_AMULET = ITEMS.register("archmage_amethyst_amulet",
+            () -> new ArcaneJewelryItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC),
+                    250.0D, 0.18D, 0.08D, "item.tenseicraft.archmage_amethyst_amulet.lore", true));
+
+    // Huevo generador de El Verdadero Héroe Leo
+    public static final DeferredItem<Item> TRUE_HERO_LEO_SPAWN_EGG = ITEMS.register("true_hero_leo_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.TRUE_HERO_LEO,
+                    0x1A0F12,
+                    0xF5B82E,
+                    new Item.Properties()));
+
+    // Huevo generador del Viajero de Mundos (???)
+    public static final DeferredItem<Item> WORLD_TRAVELER_SPAWN_EGG = ITEMS.register("world_traveler_spawn_egg",
+            () -> new DeferredSpawnEggItem(
+                    ModEntities.WORLD_TRAVELER,
+                    0x182538,
+                    0x55DDFF,
+                    new Item.Properties()));
 }

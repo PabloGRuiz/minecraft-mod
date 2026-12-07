@@ -57,8 +57,8 @@ public class PowerControlScreen extends Screen {
         this.leftPos = (this.width - GUI_WIDTH) / 2;
         this.topPos = (this.height - GUI_HEIGHT) / 2;
 
-        // Barra superior unificada
-        RpgUiHelper.addNavigationBar(this, this::addRenderableWidget, leftPos, topPos, GUI_WIDTH, RpgUiHelper.NavTab.POWER);
+        // Barra superior unificada (Control de Poder integrado en Personaje)
+        RpgUiHelper.addNavigationBar(this, this::addRenderableWidget, leftPos, topPos, GUI_WIDTH, RpgUiHelper.NavTab.PROFILE);
 
         int sliderW = 310;
         int sliderH = 18;

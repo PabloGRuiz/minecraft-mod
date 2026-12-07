@@ -251,6 +251,30 @@ public class CourtMageEntity extends PathfinderMob implements RpgCombatDuelist, 
     }
 
     @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (!this.level().isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            if (this.getTarget() == serverPlayer) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            PlayerRpgData data = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null && ReputationTier.fromScore(data.getReputationScore()) == ReputationTier.PUBLIC_ENEMY) {
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.faction_shop.refused_criminal"));
+                return net.minecraft.world.InteractionResult.sidedSuccess(false);
+            }
+            com.pablo.tenseicraft.network.ModNetworking.syncReputationAndBounty(serverPlayer);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
+                    new com.pablo.tenseicraft.network.OpenFactionShopPayload(
+                            this.getId(),
+                            com.pablo.tenseicraft.economy.FactionShopCatalog.SHOP_COURT_MAGES,
+                            this.getDisplayName().getString()));
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(this.level().isClientSide());
+    }
+
+    @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return !this.isPersistenceRequired();
     }

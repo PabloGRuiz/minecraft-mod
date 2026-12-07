@@ -78,7 +78,11 @@ public class IrregularMobHandler {
      */
     public static boolean isIrregular(LivingEntity entity) {
         if (entity == null) return false;
-        return entity.getPersistentData().getBoolean(TAG_IRREGULAR);
+        if (entity.getPersistentData().getBoolean(TAG_IRREGULAR)) {
+            return true;
+        }
+        return entity.hasData(com.pablo.tenseicraft.data.ModAttachments.MOB_VARIANT)
+                && entity.getData(com.pablo.tenseicraft.data.ModAttachments.MOB_VARIANT) == 2;
     }
 
     /**
@@ -86,11 +90,12 @@ public class IrregularMobHandler {
      * Works for ANY hostile mob, both Minecraft vanilla and modded.
      */
     public static void makeIrregular(Mob mob) {
-        if (mob == null || isIrregular(mob) || mob instanceof com.pablo.tenseicraft.entities.VoidbornEntity) {
+        if (mob == null || isIrregular(mob) || RareMobHandler.isRare(mob) || mob instanceof com.pablo.tenseicraft.entities.VoidbornEntity) {
             return;
         }
 
         mob.getPersistentData().putBoolean(TAG_IRREGULAR, true);
+        mob.setData(com.pablo.tenseicraft.data.ModAttachments.MOB_VARIANT, 2);
 
         double tier = computeWorldEffectiveTier(mob.level(), mob.getX(), mob.getY(), mob.getZ());
         // Oscila normalmente entre Rango B (85-115 HP) y Rango A (116-159 HP), alcanzando como máximo Hazard (160-185 HP)
@@ -142,10 +147,11 @@ public class IrregularMobHandler {
         }
 
         // 6. Name formatting según nivel de amenaza escalado (B, A o Hazard como máximo)
+        com.pablo.tenseicraft.data.ThreatLevel threat = com.pablo.tenseicraft.data.ThreatLevel.determineThreatLevel(mob);
+        mob.setData(com.pablo.tenseicraft.data.ModAttachments.MOB_RANK, threat.getRankIndex());
         if (mob instanceof com.pablo.tenseicraft.entities.BanditEntity bandit) {
             bandit.updateMeasuredRankAndTitle();
         } else {
-            com.pablo.tenseicraft.data.ThreatLevel threat = com.pablo.tenseicraft.data.ThreatLevel.determineThreatLevel(mob);
             String key = switch (threat) {
                 case HAZARD -> "tenseicraft.mob.irregular.hazard";
                 case A -> "tenseicraft.mob.irregular.rank_a";
@@ -198,14 +204,15 @@ public class IrregularMobHandler {
             return;
         }
 
-        if (isIrregular(mob)) {
+        if (isIrregular(mob) || RareMobHandler.isRare(mob)) {
             return;
         }
 
-        // 6% chance in Overworld, 12% in Nether / End, 45% in Abyss Rift (super common)
-        float chance = 0.06f;
+        // Configurable en tenseicraft-server.toml (base Overworld, x2.4 en Nether/End, 45% en Abismo)
+        float baseChance = com.pablo.tenseicraft.config.RpgServerConfig.getIrregularMobChance();
+        float chance = baseChance;
         if (mob.level().dimension() == Level.NETHER || mob.level().dimension() == Level.END) {
-            chance = 0.12f;
+            chance = Math.min(1.0f, baseChance * 2.4f);
         }
         if (com.pablo.tenseicraft.world.dimension.ModDimensions.isAbyssRift(mob.level())) {
             chance = 0.45f;
@@ -226,6 +233,11 @@ public class IrregularMobHandler {
         }
 
         if (mob.level().isClientSide() || !mob.isAlive()) {
+            return;
+        }
+
+        // Salida rápida antes de leer attachments en mobs comunes cada tick
+        if ((mob.tickCount + mob.getId()) % 2 != 0) {
             return;
         }
 
@@ -257,6 +269,17 @@ public class IrregularMobHandler {
             serverLevel.sendParticles(ParticleTypes.SMOKE,
                     mob.getX(), mob.getY() + mob.getBbHeight() * 0.4, mob.getZ(),
                     2, 0.2, 0.2, 0.2, 0.01);
+            if ((mob.tickCount + mob.getId()) % 12 == 0) {
+                com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                        serverLevel,
+                        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_PILLAR_SURGE,
+                        mob.getX(), mob.getY() + 0.2, mob.getZ(),
+                        0, 0, 0,
+                        0xD926FF,
+                        0.9f,
+                        5
+                );
+            }
         }
     }
 }

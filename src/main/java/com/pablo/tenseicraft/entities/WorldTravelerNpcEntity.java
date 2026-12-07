@@ -1,0 +1,211 @@
+package com.pablo.tenseicraft.entities;
+
+import com.pablo.tenseicraft.data.ModAttachments;
+import com.pablo.tenseicraft.data.PlayerRpgData;
+import com.pablo.tenseicraft.network.ModNetworking;
+import com.pablo.tenseicraft.network.OpenNpcDialoguePayload;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Viajero de Mundos (sin nombre por el momento: "???").
+ * Actúa como guía inicial del jugador cerca de la entrada / spawn de la Capital Real
+ * y servirá como dador de misiones principales futuras.
+ */
+public class WorldTravelerNpcEntity extends PathfinderMob {
+
+    private final Map<UUID, Integer> affinityMap = new HashMap<>();
+    @Nullable
+    private BlockPos homePos = null;
+
+    public WorldTravelerNpcEntity(EntityType<? extends PathfinderMob> entityType, Level level) {
+        super(entityType, level);
+        this.setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 120.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.25D)
+                .add(Attributes.ATTACK_DAMAGE, 8.0D)
+                .add(Attributes.ARMOR, 10.0D);
+    }
+
+    public void setHomePos(@Nullable BlockPos pos) {
+        this.homePos = pos != null ? pos.immutable() : null;
+    }
+
+    @Nullable
+    public BlockPos getHomePos() {
+        return this.homePos;
+    }
+
+    public int getAffinity(Player player) {
+        if (player == null) return 0;
+        return affinityMap.getOrDefault(player.getUUID(), 0);
+    }
+
+    public void addAffinity(Player player, int amount) {
+        if (player == null) return;
+        int current = getAffinity(player);
+        affinityMap.put(player.getUUID(), Math.max(0, Math.min(100, current + amount)));
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 10.0F));
+        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.55D));
+        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!this.level().isClientSide() && this.homePos != null && this.tickCount % 60 == 0) {
+            double distSq = this.distanceToSqr(homePos.getX() + 0.5D, homePos.getY(), homePos.getZ() + 0.5D);
+            if (distSq > 196.0D) { // > 14 bloques de la entrada de la ciudad
+                this.getNavigation().moveTo(homePos.getX() + 0.5D, homePos.getY(), homePos.getZ() + 0.5D, 0.85D);
+            }
+        }
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
+                                        MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+        SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
+        this.setCustomName(Component.literal("???").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+        this.setCustomNameVisible(true);
+        this.setPersistenceRequired();
+        if (this.homePos == null) {
+            this.homePos = this.blockPosition().immutable();
+        }
+        return data;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        if (!this.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            PlayerRpgData rpgData = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
+            boolean firstMeeting = rpgData != null && (!rpgData.hasMetWorldTraveler() || !rpgData.hasSkill("enhanced_perception"));
+            if (rpgData != null && firstMeeting) {
+                rpgData.setHasMetWorldTraveler(true);
+                boolean newlyUnlocked = !rpgData.hasSkill("enhanced_perception");
+                if (newlyUnlocked) {
+                    rpgData.unlockSkill("enhanced_perception");
+                }
+                ModNetworking.syncToPlayer(serverPlayer);
+
+                if (newlyUnlocked) {
+                    PacketDistributor.sendToPlayer(serverPlayer, new com.pablo.tenseicraft.network.SkillUnlockedPayload(
+                            "enhanced_perception",
+                            "tenseicraft.skill.enhanced_perception.name",
+                            "tenseicraft.skill.category.passive",
+                            "tenseicraft.skill.enhanced_perception.toast_desc"
+                    ));
+                    serverPlayer.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                            serverPlayer.getX(), serverPlayer.getY() + 1.1D, serverPlayer.getZ(),
+                            28, 0.45D, 0.6D, 0.45D, 0.08D);
+                    serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.skill.enhanced_perception.unlocked_chat"));
+                }
+            }
+
+            serverPlayer.serverLevel().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.75F, 1.15F);
+
+            String greeting = firstMeeting
+                    ? "tenseicraft.dialogue.world_traveler.first_greeting"
+                    : "tenseicraft.dialogue.world_traveler.greeting";
+
+            PacketDistributor.sendToPlayer(serverPlayer, new OpenNpcDialoguePayload(
+                    this.getId(),
+                    "???",
+                    "world_traveler",
+                    0,
+                    rpgData != null ? rpgData.getRank().getIndex() : 0,
+                    getAffinity(serverPlayer),
+                    false,
+                    false,
+                    0L,
+                    false,
+                    0,
+                    false,
+                    0,
+                    false,
+                    0,
+                    false,
+                    greeting
+            ));
+        }
+        return InteractionResult.sidedSuccess(this.level().isClientSide());
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (this.homePos != null) {
+            tag.putInt("HomeX", this.homePos.getX());
+            tag.putInt("HomeY", this.homePos.getY());
+            tag.putInt("HomeZ", this.homePos.getZ());
+        }
+        CompoundTag affTag = new CompoundTag();
+        for (Map.Entry<UUID, Integer> entry : affinityMap.entrySet()) {
+            affTag.putInt(entry.getKey().toString(), entry.getValue());
+        }
+        tag.put("Affinities", affTag);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("HomeX") && tag.contains("HomeY") && tag.contains("HomeZ")) {
+            this.homePos = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
+        }
+        if (tag.contains("Affinities", CompoundTag.TAG_COMPOUND)) {
+            CompoundTag affTag = tag.getCompound("Affinities");
+            for (String key : affTag.getAllKeys()) {
+                try {
+                    affinityMap.put(UUID.fromString(key), affTag.getInt(key));
+                } catch (Exception ignored) {}
+            }
+        }
+    }
+}

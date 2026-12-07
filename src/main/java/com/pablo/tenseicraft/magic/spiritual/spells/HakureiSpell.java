@@ -101,6 +101,9 @@ public class HakureiSpell extends AbstractSpell {
 
             sl.sendParticles(ParticleTypes.CHERRY_LEAVES, spawnPos.x, spawnPos.y + 0.3, spawnPos.z, 20, 0.3, 0.3, 0.3, 0.08);
             sl.sendParticles(ParticleTypes.END_ROD, spawnPos.x, spawnPos.y + 0.3, spawnPos.z, 12, 0.2, 0.2, 0.2, 0.08);
+            com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                    sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                    spawnPos.x, spawnPos.y + 0.2, spawnPos.z, 0, 0, 0, 0xFF70A6, 1.5f, 24);
             sl.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
                     SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.2F, 1.3F);
             sl.playSound(null, caster.getX(), caster.getY(), caster.getZ(),

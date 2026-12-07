@@ -117,6 +117,18 @@ public class SpiritualOverdriveSpell extends AbstractSpell {
 
         serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, entity.getX(), entity.getY() + 1.0, entity.getZ(), 45, 0.4, 0.7, 0.4, 0.15);
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, entity.getX(), entity.getY() + 0.8, entity.getZ(), 30, 0.5, 0.6, 0.5, 0.08);
+        int auraRgb = switch (element) {
+            case IGNIS -> 0xFF8014;
+            case FULGUR -> 0xFFF22E;
+            case GLACIES -> 0x40E0FF;
+            case UMBRA -> 0xAD26FF;
+            default -> 0x59D1FF;
+        };
+        com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                entity.getX(), entity.getY() + 0.2, entity.getZ(), 0, 0, 0, auraRgb, 1.6f, 28);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                entity, new com.pablo.tenseicraft.network.SyncEntityAuraPayload(entity.getId(), duration, 75.0f + (spellLevel * 10.0f), auraRgb));
 
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.9f, 1.45f);
         serverLevel.playSound(null, entity.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.1f, 1.3f);

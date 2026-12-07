@@ -205,8 +205,12 @@ public class SpiritualReaperEntity extends PathfinderMob implements RpgCombatDue
                     this.setDeltaMovement(dir.x * 0.95, 0.24, dir.z * 0.95);
                     this.hurtMarked = true;
                     this.dashCooldown = 70;
-                    sl.sendParticles(ModParticles.elementalOrb(getSwordElement()),
-                            this.getX(), this.getY() + 0.9, this.getZ(), 10, 0.35, 0.3, 0.35, 0.06);
+                    int rgb = ModParticles.getElementColorRgb(getSwordElement());
+                    com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                            sl, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_BEAM_TRAIL,
+                            this.getX(), this.getY() + 0.9, this.getZ(),
+                            this.getX() + dir.x * 3.0, this.getY() + 0.9, this.getZ() + dir.z * 3.0,
+                            rgb, 0.95F, 10);
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(),
                             SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 0.85F, 1.35F);
                 }
@@ -236,6 +240,30 @@ public class SpiritualReaperEntity extends PathfinderMob implements RpgCombatDue
         super.readAdditionalSaveData(tag);
         if (tag.contains("SkinVariant")) setSkinVariant(tag.getInt("SkinVariant"));
         if (tag.contains("ElementId")) setSwordElement(SpiritualSwordItem.BladeElement.byId(tag.getString("ElementId")));
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (hand != net.minecraft.world.InteractionHand.MAIN_HAND) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (!this.level().isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            if (this.getTarget() == serverPlayer) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            PlayerRpgData data = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null && ReputationTier.fromScore(data.getReputationScore()) == ReputationTier.PUBLIC_ENEMY) {
+                serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.faction_shop.refused_criminal"));
+                return net.minecraft.world.InteractionResult.sidedSuccess(false);
+            }
+            com.pablo.tenseicraft.network.ModNetworking.syncReputationAndBounty(serverPlayer);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
+                    new com.pablo.tenseicraft.network.OpenFactionShopPayload(
+                            this.getId(),
+                            com.pablo.tenseicraft.economy.FactionShopCatalog.SHOP_SPIRITUAL_REAPERS,
+                            this.getDisplayName().getString()));
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(this.level().isClientSide());
     }
 
     @Override

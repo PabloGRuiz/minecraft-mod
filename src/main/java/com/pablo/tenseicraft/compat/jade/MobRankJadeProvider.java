@@ -31,7 +31,9 @@ public enum MobRankJadeProvider implements IEntityComponentProvider {
                 || living instanceof com.pablo.tenseicraft.entities.BanditEntity
                 || com.pablo.tenseicraft.mobs.BossScalingHandler.isBoss(living)) {
             ThreatLevel threat = ThreatLevel.determineThreatLevel(living);
-            if (com.pablo.tenseicraft.mobs.IrregularMobHandler.isIrregular(living)) {
+            if (com.pablo.tenseicraft.mobs.RareMobHandler.isRare(living)) {
+                tooltip.add(Component.translatable("tenseicraft.jade.threat_level_rare", threat.getBadge()));
+            } else if (com.pablo.tenseicraft.mobs.IrregularMobHandler.isIrregular(living)) {
                 tooltip.add(Component.translatable("tenseicraft.jade.threat_level_irregular", threat.getBadge()));
             } else {
                 tooltip.add(Component.translatable("tenseicraft.jade.threat_level", threat.getBadge()));
