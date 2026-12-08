@@ -85,10 +85,11 @@ public class NpcExclamationRenderer {
         float pulse = 1.0F + Mth.sin(time * 1.6F) * 0.07F;
 
         poseStack.pushPose();
-        poseStack.translate(0.0D, entity.getBbHeight() + 1.02D + bob, 0.0D);
+        poseStack.translate(0.0D, entity.getBbHeight() + 1.05D + bob, 0.0D);
         poseStack.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-        float scale = 0.072F * pulse;
-        poseStack.scale(-scale, -scale, scale);
+        float scale = 0.068F * pulse;
+        // En Minecraft 1.21.1 cameraOrientation() ya mira a la cámara: X debe ser POSITIVO para evitar back-face culling
+        poseStack.scale(scale, -scale, scale);
 
         Font font = mc.font;
         String glyph = "!";

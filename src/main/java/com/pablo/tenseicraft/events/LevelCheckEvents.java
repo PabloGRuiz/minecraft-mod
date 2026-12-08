@@ -75,7 +75,7 @@ public class LevelCheckEvents {
                 serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.stats_intro"));
                 serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.stats_line", fort, dex, spi, luck));
                 serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.first_quest",
-                        Component.translatable("tenseicraft.quest.main_01_welcome.title")));
+                        Component.translatable("tenseicraft.quest.main_01_traveler.title")));
                 serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.level.awakening.journal_hint"));
                 serverPlayer.sendSystemMessage(Component.empty());
             }

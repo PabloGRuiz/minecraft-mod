@@ -63,12 +63,13 @@ public class KingdomVillageManager {
 
     public static Component getVillageComponent(Level level, BlockPos pos) {
         if (level != null && level.dimension().equals(Level.OVERWORLD)) {
-            int dx = pos.getX() - com.pablo.tenseicraft.world.city.CapitalCityManager.CAPITAL_CENTER_X;
-            int dz = pos.getZ() - com.pablo.tenseicraft.world.city.CapitalCityManager.CAPITAL_CENTER_Z;
-            if (Math.abs(dx) <= com.pablo.tenseicraft.world.city.CapitalCityPieces.CITY_HALF_EXTENT
-                    && Math.abs(dz) <= com.pablo.tenseicraft.world.city.CapitalCityPieces.CITY_HALF_EXTENT) {
-                var district = com.pablo.tenseicraft.world.city.CityDistrict.fromWorldOffset(dx, dz);
-                return Component.translatable("tenseicraft.kingdom.capital_district", district.getDisplayNameComponent());
+            boolean insideVega = (level instanceof ServerLevel sl)
+                    ? com.pablo.tenseicraft.world.city.CapitalCityManager.isInsideVegaCity(sl, pos)
+                    : com.pablo.tenseicraft.world.city.CapitalCityManager.isInsideInitialCapital(pos);
+            if (insideVega) {
+                // Los distritos siguen existiendo estructuralmente, pero toda Ciudad Vega reporta un único nombre
+                // para no spammear notificaciones cada vez que el jugador cruza de un distrito a otro.
+                return Component.translatable("tenseicraft.city.vega_name");
             }
         }
 
@@ -103,9 +104,13 @@ public class KingdomVillageManager {
      * Determina si la posición está cerca de un asentamiento civil (radio dado).
      */
     public static boolean isNearSettlement(Level level, BlockPos pos, double radius) {
-        if (level != null && level.dimension().equals(Level.OVERWORLD)
-                && com.pablo.tenseicraft.world.city.CapitalCityManager.isInsideInitialCapital(pos)) {
-            return true;
+        if (level != null && level.dimension().equals(Level.OVERWORLD)) {
+            boolean insideVega = (level instanceof ServerLevel sl)
+                    ? com.pablo.tenseicraft.world.city.CapitalCityManager.isInsideVegaCity(sl, pos)
+                    : com.pablo.tenseicraft.world.city.CapitalCityManager.isInsideInitialCapital(pos);
+            if (insideVega) {
+                return true;
+            }
         }
         return findSettlementAnchor(level, pos, radius) != null;
     }

@@ -40,14 +40,22 @@ public class RankVisionClientEvents {
             original = player.getDisplayName();
         }
 
-        // Case 1: Negative reputation players are branded with their Threat Level!
+        // Case 1: Negative reputation players are branded with their Threat Rank!
         if (data.getReputationScore() < 0) {
             ThreatLevel threat = ThreatLevel.getThreatForPlayer(player, data);
             event.setContent(threat.getBadge().append(" ").append(original));
             return;
         }
 
-        // Case 2: Registered guild members display their official Adventurer Rank!
+        // Case 2: Predominant Faction Hierarchy Rank (highest-progress faction wins the overhead tag!)
+        com.pablo.tenseicraft.data.FactionType predominant = com.pablo.tenseicraft.data.FactionType.getPredominantFaction(data);
+        if (predominant != null) {
+            int standing = data.getFactionStanding(predominant);
+            event.setContent(predominant.getHierarchyBadge(standing).append(" ").append(original));
+            return;
+        }
+
+        // Case 3: Fallback to Power Rank badge if registered in the Guild without a faction hierarchy title yet
         if (data.isGuildRegistered()) {
             AdventurerRank rank = data.getRank();
             event.setContent(rank.getBadge().append(" ").append(original));

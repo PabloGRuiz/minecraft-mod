@@ -68,6 +68,11 @@ public class CapitalCityManager {
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "capital_city")
     );
 
+    public static final net.minecraft.tags.TagKey<Structure> VEGA_CITY_TAG = net.minecraft.tags.TagKey.create(
+            Registries.STRUCTURE,
+            ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "vega_city")
+    );
+
     private static final List<VillagerProfession> CAPITAL_PROFESSIONS = List.of(
             VillagerProfession.FARMER,
             VillagerProfession.LIBRARIAN,
@@ -85,6 +90,10 @@ public class CapitalCityManager {
         private int baseY = -1;
         private boolean baseYResolved = false;
         private boolean worldSpawnConfigured = false;
+        private int vegaCenterX = CAPITAL_CENTER_X;
+        private int vegaCenterZ = CAPITAL_CENTER_Z;
+        private boolean vegaCenterResolved = false;
+        private final java.util.Map<String, java.util.UUID> assignedGateGuards = new java.util.HashMap<>();
 
         public CapitalCityData() {}
 
@@ -96,6 +105,19 @@ public class CapitalCityManager {
                     : (tag.contains("BaseY") && data.baseY >= 50);
             data.baseYResolved = hasResolvedFlag && data.baseY >= 32;
             data.worldSpawnConfigured = tag.getBoolean("WorldSpawnConfigured");
+            if (tag.contains("VegaCenterX") && tag.contains("VegaCenterZ")) {
+                data.vegaCenterX = tag.getInt("VegaCenterX");
+                data.vegaCenterZ = tag.getInt("VegaCenterZ");
+                data.vegaCenterResolved = tag.getBoolean("VegaCenterResolved");
+            }
+            if (tag.contains("AssignedGateGuards", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag guardsTag = tag.getCompound("AssignedGateGuards");
+                for (String key : guardsTag.getAllKeys()) {
+                    if (guardsTag.hasUUID(key)) {
+                        data.assignedGateGuards.put(key, guardsTag.getUUID(key));
+                    }
+                }
+            }
             return data;
         }
 
@@ -104,7 +126,65 @@ public class CapitalCityManager {
             tag.putInt("BaseY", this.baseY);
             tag.putBoolean("BaseYResolved", this.baseYResolved);
             tag.putBoolean("WorldSpawnConfigured", this.worldSpawnConfigured);
+            tag.putInt("VegaCenterX", this.vegaCenterX);
+            tag.putInt("VegaCenterZ", this.vegaCenterZ);
+            tag.putBoolean("VegaCenterResolved", this.vegaCenterResolved);
+            CompoundTag guardsTag = new CompoundTag();
+            for (var entry : this.assignedGateGuards.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    guardsTag.putUUID(entry.getKey(), entry.getValue());
+                }
+            }
+            tag.put("AssignedGateGuards", guardsTag);
             return tag;
+        }
+
+        public int getVegaCenterX() {
+            return vegaCenterX;
+        }
+
+        public int getVegaCenterZ() {
+            return vegaCenterZ;
+        }
+
+        public boolean isVegaCenterResolved() {
+            return vegaCenterResolved;
+        }
+
+        public void setVegaCenter(int cx, int cz) {
+            this.vegaCenterX = cx;
+            this.vegaCenterZ = cz;
+            this.vegaCenterResolved = true;
+            this.setDirty();
+        }
+
+        public java.util.UUID getAssignedGateGuard(String slotKey) {
+            return this.assignedGateGuards.get(slotKey);
+        }
+
+        public void setAssignedGateGuard(String slotKey, java.util.UUID uuid) {
+            if (slotKey == null) return;
+            if (uuid == null) {
+                if (this.assignedGateGuards.remove(slotKey) != null) {
+                    this.setDirty();
+                }
+            } else {
+                this.assignedGateGuards.put(slotKey, uuid);
+                this.setDirty();
+            }
+        }
+
+        public boolean clearDeadGateGuard(java.util.UUID deadUuid) {
+            if (deadUuid == null) return false;
+            boolean removed = this.assignedGateGuards.entrySet().removeIf(e -> deadUuid.equals(e.getValue()));
+            if (removed) {
+                this.setDirty();
+            }
+            return removed;
+        }
+
+        public boolean isGuardAssigned(java.util.UUID uuid) {
+            return uuid != null && this.assignedGateGuards.containsValue(uuid);
         }
 
         public int getBaseY() {
@@ -118,6 +198,13 @@ public class CapitalCityManager {
         public void setBaseY(int baseY) {
             this.baseY = baseY;
             this.baseYResolved = true;
+            this.setDirty();
+        }
+
+        public void resetBaseY() {
+            this.baseY = -1;
+            this.baseYResolved = false;
+            this.worldSpawnConfigured = false;
             this.setDirty();
         }
 
@@ -138,10 +225,44 @@ public class CapitalCityManager {
         );
     }
 
+    /**
+     * Localiza la Ciudad Vega única en bioma de Pradera (#tenseicraft:plains_city) usando el mismo resolver determinístico
+     * que el worldgen y persiste (o autocorrige) su centro exacto.
+     */
+    public static BlockPos resolveVegaCenter(ServerLevel overworld) {
+        CapitalCityData saved = getSavedData(overworld);
+        net.minecraft.world.level.ChunkPos uniqueChunk = CapitalCityStructure.resolveUniqueVegaChunk(overworld);
+        int expectedX = uniqueChunk.getMiddleBlockX();
+        int expectedZ = uniqueChunk.getMiddleBlockZ();
+
+        if (!saved.isVegaCenterResolved()
+                || saved.getVegaCenterX() != expectedX
+                || saved.getVegaCenterZ() != expectedZ) {
+            TenseiCraftMod.LOGGER.info("Ciudad Vega resuelta en pradera en centro ({}, {}) (previo: {}, {})",
+                    expectedX, expectedZ, saved.getVegaCenterX(), saved.getVegaCenterZ());
+            saved.setVegaCenter(expectedX, expectedZ);
+            saved.resetBaseY();
+        }
+        return new BlockPos(expectedX, Math.max(overworld.getSeaLevel(), saved.getBaseY()), expectedZ);
+    }
+
+    public static int getVegaCenterX(ServerLevel overworld) {
+        return resolveVegaCenter(overworld).getX();
+    }
+
+    public static int getVegaCenterZ(ServerLevel overworld) {
+        return resolveVegaCenter(overworld).getZ();
+    }
+
     public static boolean isInsideInitialCapital(BlockPos pos) {
         if (pos == null) return false;
-        return Math.abs(pos.getX() - CAPITAL_CENTER_X) <= CapitalCityPieces.CITY_HALF_EXTENT + 18
-                && Math.abs(pos.getZ() - CAPITAL_CENTER_Z) <= CapitalCityPieces.CITY_HALF_EXTENT + 28;
+        return Math.hypot(pos.getX() - CAPITAL_CENTER_X, pos.getZ() - CAPITAL_CENTER_Z) <= CapitalCityPieces.CITY_HALF_EXTENT + 28;
+    }
+
+    public static boolean isInsideVegaCity(ServerLevel overworld, BlockPos pos) {
+        if (pos == null || overworld == null) return false;
+        BlockPos center = resolveVegaCenter(overworld);
+        return Math.hypot(pos.getX() - center.getX(), pos.getZ() - center.getZ()) <= CapitalCityPieces.CITY_HALF_EXTENT + 28;
     }
 
     public static int resolveCapitalBaseY(ServerLevel overworld) {
@@ -150,6 +271,12 @@ public class CapitalCityManager {
             return saved.getBaseY();
         }
 
+        BlockPos vegaCenter = resolveVegaCenter(overworld);
+        int vcx = vegaCenter.getX();
+        int vcz = vegaCenter.getZ();
+        int cChunkX = vcx >> 4;
+        int cChunkZ = vcz >> 4;
+
         int resolvedY = -1;
         try {
             var structReg = overworld.registryAccess().registry(Registries.STRUCTURE);
@@ -157,7 +284,7 @@ public class CapitalCityManager {
                 Structure capStruct = structReg.get().get(CAPITAL_CITY_KEY);
                 if (capStruct != null) {
                     StructureStart start = overworld.structureManager().getStartForStructure(
-                            SectionPos.of(0, 0, 0), capStruct, overworld.getChunk(0, 0));
+                            SectionPos.of(cChunkX, 0, cChunkZ), capStruct, overworld.getChunk(cChunkX, cChunkZ));
                     if (start != null && start.isValid() && !start.getPieces().isEmpty()) {
                         for (StructurePiece piece : start.getPieces()) {
                             if (piece instanceof CapitalCityPieces.CityPlotPiece) {
@@ -169,30 +296,46 @@ public class CapitalCityManager {
                 }
             }
         } catch (Throwable t) {
-            TenseiCraftMod.LOGGER.warn("No se pudo inspeccionar baseY de CapitalCity directamente: {}", t.getMessage());
+            TenseiCraftMod.LOGGER.warn("No se pudo inspeccionar baseY de Ciudad Vega directamente: {}", t.getMessage());
         }
 
         if (resolvedY <= overworld.getMinBuildHeight() + 5) {
-            int seamX = CAPITAL_CENTER_X;
-            int seamZ = CAPITAL_CENTER_Z + 10;
+            int seamX = vcx;
+            int seamZ = vcz + 10;
             overworld.getChunk(seamX >> 4, seamZ >> 4);
             resolvedY = Math.max(overworld.getSeaLevel() + 2,
                     overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, seamX, seamZ));
         }
 
         saved.setBaseY(resolvedY);
-        TenseiCraftMod.LOGGER.info("Capital Real baseY resuelto: {}", resolvedY);
+        TenseiCraftMod.LOGGER.info("Ciudad Vega baseY resuelto: {} en centro ({}, {})", resolvedY, vcx, vcz);
         if (!saved.isWorldSpawnConfigured()) {
-            BlockPos gateSpawn = getSouthGateSpawnPos(overworld, resolvedY);
-            overworld.setDefaultSpawnPos(gateSpawn, 180.0F);
+            BlockPos plazaSpawn = getCentralPlazaSpawnPos(overworld, resolvedY);
+            overworld.setDefaultSpawnPos(plazaSpawn, 180.0F);
             saved.setWorldSpawnConfigured(true);
         }
         return resolvedY;
     }
 
+    /**
+     * Punto de aparición oficial del jugador en la Plaza Central de Ciudad Vega (sendero sur frente al estanque central).
+     */
+    public static BlockPos getCentralPlazaSpawnPos(ServerLevel overworld, int baseY) {
+        BlockPos center = resolveVegaCenter(overworld);
+        int px = center.getX();
+        int pz = center.getZ() + 11;
+        overworld.getChunk(px >> 4, pz >> 4);
+        BlockPos walkable = testWalkableColumn(overworld, px, baseY, pz);
+        if (walkable != null) {
+            return walkable;
+        }
+        return new BlockPos(px, baseY, pz);
+    }
+
     public static BlockPos getSouthGateSpawnPos(ServerLevel overworld, int baseY) {
-        int gx = CAPITAL_CENTER_X;
-        int gz = CAPITAL_CENTER_Z + CapitalCityPieces.SOUTH_SPAWN_OFFSET_Z;
+        BlockPos center = resolveVegaCenter(overworld);
+        int gx = center.getX();
+        int gz = center.getZ() + CapitalCityPieces.SOUTH_SPAWN_OFFSET_Z;
         overworld.getChunk(gx >> 4, gz >> 4);
         int topY = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
         int safeY = Math.max(baseY, topY);
@@ -207,9 +350,9 @@ public class CapitalCityManager {
         ServerLevel overworld = event.getServer().overworld();
         if (overworld != null) {
             int baseY = resolveCapitalBaseY(overworld);
-            BlockPos spawn = getSouthGateSpawnPos(overworld, baseY);
+            BlockPos spawn = getCentralPlazaSpawnPos(overworld, baseY);
             overworld.setDefaultSpawnPos(spawn, 180.0F);
-            TenseiCraftMod.LOGGER.info("Capital Real inicial configurada (baseY={}, Puerta Sur={})", baseY, spawn);
+            TenseiCraftMod.LOGGER.info("Ciudad Vega configurada (baseY={}, Plaza Central={})", baseY, spawn);
         }
     }
 
@@ -224,15 +367,16 @@ public class CapitalCityManager {
             return;
         }
 
+        BlockPos vegaCenter = resolveVegaCenter(overworld);
         int baseY = resolveCapitalBaseY(overworld);
-        BlockPos gatePos = getSouthGateSpawnPos(overworld, baseY);
-        overworld.getChunk(gatePos.getX() >> 4, gatePos.getZ() >> 4);
-        overworld.getChunk(CAPITAL_CENTER_X >> 4, (CAPITAL_CENTER_Z + CapitalCityPieces.CITY_HALF_EXTENT) >> 4);
+        BlockPos plazaPos = getCentralPlazaSpawnPos(overworld, baseY);
+        overworld.getChunk(plazaPos.getX() >> 4, plazaPos.getZ() >> 4);
+        overworld.getChunk(vegaCenter.getX() >> 4, vegaCenter.getZ() >> 4);
 
-        player.teleportTo(overworld, gatePos.getX() + 0.5D, gatePos.getY() + 0.1D, gatePos.getZ() + 0.5D,
+        player.teleportTo(overworld, plazaPos.getX() + 0.5D, plazaPos.getY() + 0.1D, plazaPos.getZ() + 0.5D,
                 Set.of(), 180.0F, 0.0F);
         player.resetFallDistance();
-        player.setRespawnPosition(Level.OVERWORLD, gatePos, 180.0F, true, false);
+        player.setRespawnPosition(Level.OVERWORLD, plazaPos, 180.0F, true, false);
 
         rpgData.setHasSpawnedAtCapital(true);
         ModNetworking.syncToPlayer(player);
@@ -258,14 +402,15 @@ public class CapitalCityManager {
         if (overworld == null) return;
         long gameTime = overworld.getGameTime();
 
-        // Cada segundo (20 ticks): poblar suavemente la Capital Real si hay alguien cerca
+        // Cada segundo (20 ticks): poblar suavemente Ciudad Vega si hay alguien cerca
         if (gameTime % 20L == 0L) {
+            BlockPos vegaCenter = resolveVegaCenter(overworld);
             boolean anyoneNearCapital = false;
             for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
                 if (player.level().dimension().equals(Level.OVERWORLD)) {
-                    double dx = player.getX() - CAPITAL_CENTER_X;
-                    double dz = player.getZ() - CAPITAL_CENTER_Z;
-                    if ((dx * dx + dz * dz) <= 210.0D * 210.0D) {
+                    double dx = player.getX() - vegaCenter.getX();
+                    double dz = player.getZ() - vegaCenter.getZ();
+                    if ((dx * dx + dz * dz) <= 280.0D * 280.0D) {
                         anyoneNearCapital = true;
                         break;
                     }
@@ -275,33 +420,6 @@ public class CapitalCityManager {
                 ensureCapitalNpcs(overworld, false);
             }
         }
-
-        // Cada 3 segundos (60 ticks): poblar también cualquier otra Súper Ciudad rara que visite el jugador
-        if (gameTime % 60L == 0L) {
-            var structReg = overworld.registryAccess().registry(Registries.STRUCTURE);
-            Structure capStruct = structReg.map(r -> r.get(CAPITAL_CITY_KEY)).orElse(null);
-            if (capStruct != null) {
-                for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-                    if (!player.level().dimension().equals(Level.OVERWORLD)) continue;
-                    BlockPos pos = player.blockPosition();
-                    if (isInsideInitialCapital(pos)) continue;
-
-                    StructureStart start = overworld.structureManager().getStructureAt(pos, capStruct);
-                    if (start != null && start.isValid() && !start.getPieces().isEmpty()) {
-                        int cityBaseY = pos.getY();
-                        for (StructurePiece piece : start.getPieces()) {
-                            if (piece instanceof CapitalCityPieces.CityPlotPiece) {
-                                cityBaseY = piece.getBoundingBox().minY() + 26;
-                                break;
-                            }
-                        }
-                        BoundingBox fullBox = start.getBoundingBox();
-                        BlockPos approxCenter = fullBox.getCenter();
-                        populateSuperCity(overworld, approxCenter.getX(), cityBaseY, approxCenter.getZ(), false, false);
-                    }
-                }
-            }
-        }
     }
 
     public static int ensureCapitalNpcs(ServerLevel overworld) {
@@ -309,8 +427,9 @@ public class CapitalCityManager {
     }
 
     public static int ensureCapitalNpcs(ServerLevel overworld, boolean forceLoadLandmarks) {
+        BlockPos vegaCenter = resolveVegaCenter(overworld);
         int baseY = resolveCapitalBaseY(overworld);
-        return populateSuperCity(overworld, CAPITAL_CENTER_X, baseY, CAPITAL_CENTER_Z, true, forceLoadLandmarks);
+        return populateSuperCity(overworld, vegaCenter.getX(), baseY, vegaCenter.getZ(), true, forceLoadLandmarks);
     }
 
     /**
@@ -325,9 +444,9 @@ public class CapitalCityManager {
 
         int spawned = 0;
 
-        // 1. Maestro del Gremio -> Avenida Norte frente a la Casa del Gremio
+        // 1. Maestro del Gremio -> Avenida Norte frente a la Casa del Gremio (0, -2) mirando al Bosque Central
         int guildX = centerX;
-        int guildZ = centerZ - 10;
+        int guildZ = centerZ - 30;
         if ((forceLoadLandmarks || overworld.isPositionEntityTicking(new BlockPos(guildX, baseY, guildZ)))
                 && overworld.getEntitiesOfClass(GuildMasterNpcEntity.class, cityBounds).isEmpty()) {
             if (spawnOnAvenue(overworld, ModEntities.GUILD_MASTER.get(), guildX, baseY, guildZ, forceLoadLandmarks) != null) {
@@ -386,10 +505,10 @@ public class CapitalCityManager {
                 }
             }
 
-            // 5b. Viajero de Mundos ("???") -> Recibiendo cerca de la Puerta Sur / Spawn de la Capital Real
-            BlockPos gateSpawn = getSouthGateSpawnPos(overworld, baseY);
-            int wtX = gateSpawn.getX() + 3;
-            int wtZ = gateSpawn.getZ() - 4;
+            // 5b. Viajero de Mundos ("???") -> Recibiendo al jugador en la Plaza Central de Ciudad Vega
+            BlockPos plazaSpawn = getCentralPlazaSpawnPos(overworld, baseY);
+            int wtX = plazaSpawn.getX() + 2;
+            int wtZ = plazaSpawn.getZ() - 1;
             AABB entranceBounds = cityBounds.inflate(24.0D);
             if ((forceLoadLandmarks || overworld.isPositionEntityTicking(new BlockPos(wtX, baseY, wtZ)))
                     && overworld.getEntitiesOfClass(com.pablo.tenseicraft.entities.WorldTravelerNpcEntity.class, entranceBounds).isEmpty()) {
@@ -490,9 +609,22 @@ public class CapitalCityManager {
         return spawned;
     }
 
+    @SubscribeEvent
+    public static void onGateGuardDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity() instanceof AdventurerNpcEntity adv && adv.isGateGuard()
+                && event.getEntity().level() instanceof ServerLevel sl) {
+            ServerLevel overworld = sl.getServer().overworld();
+            if (overworld != null) {
+                getSavedData(overworld).clearDeadGateGuard(adv.getUUID());
+            }
+        }
+    }
+
     private static int ensureGateGuardians(ServerLevel overworld, int centerX, int baseY, int centerZ,
                                            RandomSource rand, boolean forceLoad) {
         int spawned = 0;
+        CapitalCityData saved = getSavedData(overworld);
         int gateDist = CapitalCityPieces.CITY_HALF_EXTENT + 2;
         String[] gateKeys = {"south", "north", "east", "west"};
         int[][] gateCenters = {
@@ -503,6 +635,15 @@ public class CapitalCityManager {
         };
         float[] gateYaws = {0.0F, 180.0F, 90.0F, -90.0F};
 
+        AABB wideCityBox = new AABB(
+                centerX - CapitalCityPieces.CITY_HALF_EXTENT - 48, baseY - 32, centerZ - CapitalCityPieces.CITY_HALF_EXTENT - 48,
+                centerX + CapitalCityPieces.CITY_HALF_EXTENT + 48, baseY + 48, centerZ + CapitalCityPieces.CITY_HALF_EXTENT + 48
+        );
+        List<AdventurerNpcEntity> loadedGuards = overworld.getEntitiesOfClass(AdventurerNpcEntity.class, wideCityBox)
+                .stream().filter(a -> a.isAlive() && a.isGateGuard()).toList();
+
+        int[] sideOffsets = {-3, 3};
+
         for (int g = 0; g < gateKeys.length; g++) {
             int gx = gateCenters[g][0];
             int gz = gateCenters[g][1];
@@ -510,11 +651,34 @@ public class CapitalCityManager {
             if (!forceLoad && !overworld.isPositionEntityTicking(new BlockPos(gx, baseY, gz))) {
                 continue;
             }
-            AABB gateBox = new AABB(gx - 12, baseY - 12, gz - 12, gx + 12, baseY + 18, gz + 12);
-            int existingGuards = (int) overworld.getEntitiesOfClass(AdventurerNpcEntity.class, gateBox)
-                    .stream().filter(AdventurerNpcEntity::isGateGuard).count();
-            int[] sideOffsets = {-3, 3};
-            for (int sideIdx = 0; sideIdx < sideOffsets.length && existingGuards < 2; sideIdx++) {
+
+            for (int sideIdx = 0; sideIdx < sideOffsets.length; sideIdx++) {
+                String slotKey = centerX + "_" + centerZ + "_" + gateKeys[g] + "_" + sideIdx;
+                java.util.UUID assignedUuid = saved.getAssignedGateGuard(slotKey);
+
+                // Si ya hay un guardia asignado a este puesto, NO re-generarlo hasta que muera
+                if (assignedUuid != null) {
+                    net.minecraft.world.entity.Entity existing = overworld.getEntity(assignedUuid);
+                    if (existing == null || existing.isAlive()) {
+                        continue;
+                    }
+                    // Si está cargado y muerto/eliminado, liberar el puesto para reemplazo
+                    saved.setAssignedGateGuard(slotKey, null);
+                }
+
+                // Adoptar un guardia existente de esa puerta que aún no tenga puesto registrado (mundos previos)
+                AdventurerNpcEntity adoptable = null;
+                for (AdventurerNpcEntity candidate : loadedGuards) {
+                    if (gateKeys[g].equals(candidate.getGuardGateKey()) && !saved.isGuardAssigned(candidate.getUUID())) {
+                        adoptable = candidate;
+                        break;
+                    }
+                }
+                if (adoptable != null) {
+                    saved.setAssignedGateGuard(slotKey, adoptable.getUUID());
+                    continue;
+                }
+
                 int px = gx + (offsetAlongZ ? 0 : sideOffsets[sideIdx]);
                 int pz = gz + (offsetAlongZ ? sideOffsets[sideIdx] : 0);
                 if (forceLoad) {
@@ -531,7 +695,7 @@ public class CapitalCityManager {
                     guard.configureAsGateGuard(safePost, gateKeys[g],
                             rand.nextBoolean() ? com.pablo.tenseicraft.data.AdventurerRank.B : com.pablo.tenseicraft.data.AdventurerRank.C);
                     overworld.addFreshEntity(guard);
-                    existingGuards++;
+                    saved.setAssignedGateGuard(slotKey, guard.getUUID());
                     spawned++;
                 }
             }
@@ -591,9 +755,9 @@ public class CapitalCityManager {
         // Las costuras entre celdas de 20x20 están en offset {-70, -50, -30, -10, +10, +30, +50, +70},
         // formando avenidas despejadas de 4 bloques de ancho en toda la ciudad.
         for (int attempt = 0; attempt < 24; attempt++) {
-            int seamIdx = rand.nextIntBetweenInclusive(-3, 4);
+            int seamIdx = rand.nextIntBetweenInclusive(-4, 5);
             int seamOffset = seamIdx * CapitalCityPieces.CELL_SIZE - 10;
-            int alongOffset = rand.nextIntBetweenInclusive(-75, 75);
+            int alongOffset = rand.nextIntBetweenInclusive(-95, 95);
             int sx;
             int sz;
             if (rand.nextBoolean()) {
@@ -604,6 +768,9 @@ public class CapitalCityManager {
                 sz = centerZ + seamOffset + rand.nextIntBetweenInclusive(-1, 1);
             }
 
+            if (Math.hypot(sx - centerX, sz - centerZ) > CapitalCityPieces.WALL_INNER_RADIUS - 12.0D) {
+                continue;
+            }
             if (forceLoad) {
                 level.getChunk(sx >> 4, sz >> 4);
             } else if (!level.isPositionEntityTicking(new BlockPos(sx, baseY, sz))) {
@@ -699,14 +866,17 @@ public class CapitalCityManager {
 
     public static boolean teleportToDistrict(ServerPlayer player, String target) {
         ServerLevel overworld = player.getServer().overworld();
+        BlockPos center = resolveVegaCenter(overworld);
+        int cx = center.getX();
+        int cz = center.getZ();
         int baseY = resolveCapitalBaseY(overworld);
         BlockPos dest = switch (target.toLowerCase(java.util.Locale.ROOT)) {
             case "gate", "puerta" -> getSouthGateSpawnPos(overworld, baseY);
-            case "center", "centro" -> new BlockPos(CAPITAL_CENTER_X, baseY, CAPITAL_CENTER_Z + 10);
-            case "guild", "gremio" -> new BlockPos(CAPITAL_CENTER_X, baseY, CAPITAL_CENTER_Z - 10);
-            case "arcane", "arcano", "mago" -> new BlockPos(CAPITAL_CENTER_X - 40, baseY, CAPITAL_CENTER_Z - 30);
-            case "artisan", "artesanal", "megu" -> new BlockPos(CAPITAL_CENTER_X + 40, baseY, CAPITAL_CENTER_Z - 30);
-            case "shadow", "sombras", "alice", "viajero" -> new BlockPos(CAPITAL_CENTER_X - 30, baseY, CAPITAL_CENTER_Z + 50);
+            case "center", "centro" -> new BlockPos(cx, baseY, cz + 10);
+            case "guild", "gremio" -> new BlockPos(cx, baseY, cz - 30);
+            case "arcane", "arcano", "mago" -> new BlockPos(cx - 40, baseY, cz - 30);
+            case "artisan", "artesanal", "megu" -> new BlockPos(cx + 40, baseY, cz - 30);
+            case "shadow", "sombras", "alice", "viajero" -> new BlockPos(cx - 30, baseY, cz + 50);
             default -> null;
         };
         if (dest == null) return false;

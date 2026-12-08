@@ -1,6 +1,8 @@
 package com.pablo.tenseicraft.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.math.Axis;
 import com.pablo.tenseicraft.TenseiCraftMod;
 import com.pablo.tenseicraft.data.ModAttachments;
 import com.pablo.tenseicraft.data.PlayerRpgData;
@@ -13,13 +15,18 @@ import com.pablo.tenseicraft.entities.ReimuNpcEntity;
 import com.pablo.tenseicraft.entities.WindMasterNpcEntity;
 import com.pablo.tenseicraft.entities.WorldTravelerNpcEntity;
 import com.pablo.tenseicraft.mobs.BossScalingHandler;
+import com.pablo.tenseicraft.party.ClientPartyData;
+import com.pablo.tenseicraft.party.PartyMemberInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,8 +34,10 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
@@ -37,26 +46,36 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * Minimapa nativo de TenseiCraft:
- * - Refleja exclusivamente la topología de la superficie (color de mapa + sombreado por altura).
- * - Diseñado para integrarse con habilidades pasivas y activas del mod:
- *   - Base: solo marca al propio jugador en el centro.
- *   - Percepción Mejorada ("enhanced_perception"): revela NPCs importantes / de misión (puntos dorados).
- *   - Zona Mágica (Mana Zone) / futuras habilidades de detección: revela entidades comunes (blancos),
- *     hostiles (rojos) y jefes (morados).
+ * Minimapa nativo circular de TenseiCraft con acabado RPG profesional:
+ * - Topología de superficie con tinte de bioma (pasto, follaje, agua), batimetría de profundidad,
+ *   sombreado direccional NW, curvas de nivel suaves y bisel ornamental circular dorado/obsidiana.
+ * - Integrado con habilidades del mod:
+ *   - Base: marcador direccional del jugador (360° suave).
+ *   - Grupo (Party): puntos verdes brillantes (siempre visibles en grupo).
+ *   - Percepción Mejorada ("enhanced_perception"): rombos dorados para NPCs importantes / de misión.
+ *   - Zona Mágica (Mana Zone) / futuras habilidades: comunes (blanco), hostiles (rojo), jefes (rombo morado).
  */
 @EventBusSubscriber(modid = TenseiCraftMod.MOD_ID, value = Dist.CLIENT)
 public class TenseiMinimapHud {
 
     public static final String SKILL_ENHANCED_PERCEPTION = "enhanced_perception";
 
-    private static final int MAP_SIZE = 92; // 92x92 bloques (1 px = 1 bloque)
-    private static final int HALF_MAP = MAP_SIZE / 2;
-    private static final int MARGIN = 8;
-    private static final int FOOTER_HEIGHT = 14;
+    private static final int TEX_SIZE = 112;       // Resolución de la textura (112x112 bloques, 1px = 1 bloque)
+    private static final int DISPLAY_SIZE = 102;   // Tamaño circular en pantalla
+    private static final int HALF_TEX = TEX_SIZE / 2;
+    private static final float DISPLAY_HALF = DISPLAY_SIZE / 2.0F;
+    private static final float OUTER_RADIUS = HALF_TEX - 1.0F;
+    private static final float BEZEL_INNER_RADIUS = OUTER_RADIUS - 4.2F;
+    private static final float MAP_CONTENT_RADIUS = BEZEL_INNER_RADIUS - 1.0F;
+    private static final int MARGIN = 10;
+    private static final int PILL_HEIGHT = 15;
 
     private static DynamicTexture mapTexture;
     private static ResourceLocation mapTextureLocation;
@@ -64,17 +83,18 @@ public class TenseiMinimapHud {
     private static int lastCenterZ = Integer.MIN_VALUE;
     private static String lastDimensionId = "";
     private static long lastBakeGameTime = Long.MIN_VALUE;
+    private static boolean lastRadarRingState = false;
 
     public static int getMinimapBottomY() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) {
             return 0;
         }
-        return MARGIN + MAP_SIZE + FOOTER_HEIGHT + 4;
+        return MARGIN + DISPLAY_SIZE + PILL_HEIGHT + 8;
     }
 
     public static int getMinimapLeftX(int guiWidth) {
-        return guiWidth - MAP_SIZE - MARGIN - 2;
+        return guiWidth - DISPLAY_SIZE - MARGIN - 4;
     }
 
     @SubscribeEvent
@@ -94,17 +114,24 @@ public class TenseiMinimapHud {
             return;
         }
 
+        PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+        long gameTime = mc.level.getGameTime();
+        boolean radarActive = canSeeImportantNpcs(rpgData, gameTime) || canSeeHostileAndBosses(rpgData, gameTime);
+
         int centerX = Mth.floor(player.getX());
         int centerZ = Mth.floor(player.getZ());
         String dimId = mc.level.dimension().location().toString();
-        long gameTime = mc.level.getGameTime();
 
-        // Re-genera la textura de topología solo al moverse de bloque, cambiar de dimensión o cada 20 ticks
-        if (centerX != lastCenterX || centerZ != lastCenterZ || !dimId.equals(lastDimensionId) || (gameTime - lastBakeGameTime) >= 20L) {
-            bakeSurfaceTopology(mc.level, centerX, centerZ);
+        // Re-genera la textura topográfica circular solo al moverse de bloque, cambiar de dimensión, cambiar radar o cada 20 ticks
+        if (centerX != lastCenterX || centerZ != lastCenterZ
+                || !dimId.equals(lastDimensionId)
+                || radarActive != lastRadarRingState
+                || (gameTime - lastBakeGameTime) >= 20L) {
+            bakeCircularTopology(mc.level, centerX, centerZ, radarActive);
             lastCenterX = centerX;
             lastCenterZ = centerZ;
             lastDimensionId = dimId;
+            lastRadarRingState = radarActive;
             lastBakeGameTime = gameTime;
         }
 
@@ -112,102 +139,142 @@ public class TenseiMinimapHud {
         Font font = mc.font;
         int screenW = gui.guiWidth();
 
-        int frameX = screenW - MAP_SIZE - MARGIN - 2;
-        int frameY = MARGIN;
-        int mapX = frameX + 1;
-        int mapY = frameY + 1;
+        int mapX = screenW - DISPLAY_SIZE - MARGIN;
+        int mapY = MARGIN;
+        float centerScreenX = mapX + DISPLAY_HALF;
+        float centerScreenY = mapY + DISPLAY_HALF;
 
-        // Fondo y marco principal
-        gui.fill(frameX - 1, frameY - 1, frameX + MAP_SIZE + 3, frameY + MAP_SIZE + FOOTER_HEIGHT + 3, 0xD80A0D16);
-        gui.renderOutline(frameX - 1, frameY - 1, MAP_SIZE + 4, MAP_SIZE + FOOTER_HEIGHT + 4, 0xFF3E4C6B);
-        gui.renderOutline(frameX, frameY, MAP_SIZE + 2, MAP_SIZE + 2, 0xFF1D2638);
+        // 1. Textura circular de topología + bisel ornamental con alpha blending suave
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        gui.blit(mapTextureLocation, mapX, mapY, DISPLAY_SIZE, DISPLAY_SIZE, 0.0F, 0.0F, TEX_SIZE, TEX_SIZE, TEX_SIZE, TEX_SIZE);
+        RenderSystem.disableBlend();
 
-        // Textura de topología de superficie
-        gui.blit(mapTextureLocation, mapX, mapY, 0, 0, MAP_SIZE, MAP_SIZE, MAP_SIZE, MAP_SIZE);
+        // 2. Puntos de entidades (recortados estrictamente al interior del círculo)
+        renderEntityDots(gui, mc.level, player, rpgData, centerScreenX, centerScreenY);
 
-        // Radar de entidades según habilidades desbloqueadas
-        PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
-        renderEntityDots(gui, mc.level, player, rpgData, mapX, mapY);
+        // 2b. Waypoints personalizados y objetivos dorados de misiones (cartas/entregas) — fijados al borde si están lejos
+        renderWaypointsAndQuestMarkers(gui, mc, player, centerScreenX, centerScreenY);
 
-        // Marcador del jugador (siempre visible en el centro con dirección)
-        renderPlayerMarker(gui, player, mapX + HALF_MAP, mapY + HALF_MAP);
+        // 3. Flecha direccional suave del jugador (360°)
+        renderSmoothPlayerArrow(gui, player, centerScreenX, centerScreenY);
 
-        // Puntos cardinales sutiles
-        drawCardinal(gui, font, "N", mapX + HALF_MAP, mapY + 2, 0xFFFFDD66);
-        drawCardinal(gui, font, "S", mapX + HALF_MAP, mapY + MAP_SIZE - 9, 0xFFCCD4E0);
-        drawCardinal(gui, font, "W", mapX + 4, mapY + HALF_MAP - 4, 0xFFCCD4E0);
-        drawCardinal(gui, font, "E", mapX + MAP_SIZE - 4, mapY + HALF_MAP - 4, 0xFFCCD4E0);
+        // 4. Insignias cardinales sobre el bisel (N resaltado en dorado-carmesí)
+        drawCardinalBadge(gui, font, "N", Math.round(centerScreenX), mapY - 2, 0xFFFFD859, 0xE63D1418, 0xFFE5A93C);
+        drawCardinalBadge(gui, font, "S", Math.round(centerScreenX), mapY + DISPLAY_SIZE - 7, 0xFFD5DEEC, 0xCC0D121E, 0xFF5A6B8A);
+        drawCardinalBadge(gui, font, "W", mapX + 1, Math.round(centerScreenY) - 4, 0xFFD5DEEC, 0xCC0D121E, 0xFF5A6B8A);
+        drawCardinalBadge(gui, font, "E", mapX + DISPLAY_SIZE - 1, Math.round(centerScreenY) - 4, 0xFFD5DEEC, 0xCC0D121E, 0xFF5A6B8A);
 
-        // Pie con coordenadas y estado sutil de percepción
-        int footerY = frameY + MAP_SIZE + 3;
-        gui.fill(frameX, footerY - 1, frameX + MAP_SIZE + 2, footerY + FOOTER_HEIGHT - 1, 0xE60D111D);
-        String coords = centerX + ", " + Mth.floor(player.getY()) + ", " + centerZ;
-        gui.pose().pushPose();
-        float textScale = 0.78F;
-        gui.pose().scale(textScale, textScale, 1.0F);
-        int scaledCenterX = (int) ((frameX + (MAP_SIZE + 2) / 2.0F) / textScale);
-        int scaledY = (int) ((footerY + 3) / textScale);
-        gui.drawCenteredString(font, Component.literal(coords), scaledCenterX, scaledY, 0xFFD8E4F2);
-        gui.pose().popPose();
-
-        // Pequeño indicador dorado en la esquina inferior izquierda del mapa si Percepción Mejorada está activa
-        if (canSeeImportantNpcs(rpgData, gameTime)) {
-            int dotX = mapX + 4;
-            int dotY = mapY + MAP_SIZE - 7;
-            gui.fill(dotX - 1, dotY - 1, dotX + 4, dotY + 4, 0xBB101420);
-            gui.fill(dotX, dotY, dotX + 3, dotY + 3, 0xFFFFD700);
-        }
+        // 5. Cápsula inferior elegante con coordenadas e indicadores de radar activo
+        renderFooterPill(gui, font, centerScreenX, mapY + DISPLAY_SIZE + 4, centerX, Mth.floor(player.getY()), centerZ, rpgData, gameTime);
     }
 
-    private static void drawCardinal(GuiGraphics gui, Font font, String letter, int centerX, int y, int color) {
+    private static void drawCardinalBadge(GuiGraphics gui, Font font, String letter, int cx, int y,
+                                          int textColor, int bgColor, int borderColor) {
+        int boxW = 9;
+        int boxH = 9;
+        int x0 = cx - boxW / 2;
+        gui.fill(x0, y, x0 + boxW, y + boxH, bgColor);
+        gui.renderOutline(x0, y, boxW, boxH, borderColor);
         gui.pose().pushPose();
-        float s = 0.75F;
+        float s = 0.72F;
         gui.pose().scale(s, s, 1.0F);
-        gui.drawCenteredString(font, letter, (int) (centerX / s), (int) (y / s), color);
+        gui.drawCenteredString(font, letter, Math.round(cx / s), Math.round((y + 1.8F) / s), textColor);
         gui.pose().popPose();
+    }
+
+    private static void renderFooterPill(GuiGraphics gui, Font font, float centerScreenX, int pillY,
+                                         int x, int y, int z, PlayerRpgData rpgData, long gameTime) {
+        boolean hasPerception = canSeeImportantNpcs(rpgData, gameTime);
+        boolean hasManaZone = canSeeHostileAndBosses(rpgData, gameTime);
+
+        String coordsText = x + "  " + y + "  " + z;
+        float scale = 0.76F;
+        int scaledTextW = Math.round(font.width(coordsText) * scale);
+        int extraBadgesW = (hasPerception ? 9 : 0) + (hasManaZone ? 9 : 0);
+        int pillW = Math.max(76, scaledTextW + extraBadgesW + 14);
+        int pillX = Math.round(centerScreenX - pillW / 2.0F);
+
+        // Sombra suave + fondo cristal oscuro + borde doble sutil
+        gui.fill(pillX - 1, pillY + 1, pillX + pillW + 1, pillY + PILL_HEIGHT + 1, 0x55000000);
+        gui.fill(pillX, pillY, pillX + pillW, pillY + PILL_HEIGHT, 0xDE0B0F1B);
+        int borderCol = hasManaZone ? 0xFF55DDFF : (hasPerception ? 0xFFD4AF37 : 0xFF475573);
+        gui.renderOutline(pillX, pillY, pillW, PILL_HEIGHT, borderCol);
+        // Línea de brillo superior
+        gui.fill(pillX + 1, pillY + 1, pillX + pillW - 1, pillY + 2, 0x26FFFFFF);
+
+        int textOffsetX = (hasPerception || hasManaZone) ? (extraBadgesW / 2) : 0;
+        gui.pose().pushPose();
+        gui.pose().scale(scale, scale, 1.0F);
+        gui.drawCenteredString(font, Component.literal(coordsText),
+                Math.round((centerScreenX - textOffsetX) / scale),
+                Math.round((pillY + 4.0F) / scale),
+                0xFFE4ECF7);
+        gui.pose().popPose();
+
+        // Pequeños íconos de estado de percepción a la derecha dentro de la cápsula
+        int badgeX = pillX + pillW - 8;
+        int badgeY = pillY + 5;
+        if (hasManaZone) {
+            drawDiamond(gui, badgeX, badgeY + 2, 2, 0xFF55EEFF, 0xFF0A3248);
+            badgeX -= 8;
+        }
+        if (hasPerception) {
+            drawDiamond(gui, badgeX, badgeY + 2, 2, 0xFFFFD700, 0xFF4A2E00);
+        }
     }
 
     private static void ensureTextureInitialized(Minecraft mc) {
         if (mapTexture == null) {
-            mapTexture = new DynamicTexture(MAP_SIZE, MAP_SIZE, true);
+            mapTexture = new DynamicTexture(TEX_SIZE, TEX_SIZE, true);
             mapTextureLocation = mc.getTextureManager().register("tenseicraft_minimap_surface", mapTexture);
         }
     }
 
     /**
-     * Genera el mapa topográfico de superficie (heightmap WORLD_SURFACE + sombreado por desnivel).
+     * Genera la textura circular de topología de superficie con tinte de bioma,
+     * profundidad de agua, sombreado direccional NW, curvas de nivel y bisel ornamental.
      */
-    private static void bakeSurfaceTopology(Level level, int centerX, int centerZ) {
+    private static void bakeCircularTopology(Level level, int centerX, int centerZ, boolean showRadarRing) {
         NativeImage img = mapTexture.getPixels();
         if (img == null) return;
 
         int minY = level.getMinBuildHeight();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int[] heights = new int[MAP_SIZE * MAP_SIZE];
-        int[] baseColors = new int[MAP_SIZE * MAP_SIZE];
+        int[] heights = new int[TEX_SIZE * TEX_SIZE];
+        int[] baseColors = new int[TEX_SIZE * TEX_SIZE];
+        boolean[] isWater = new boolean[TEX_SIZE * TEX_SIZE];
 
-        for (int pz = 0; pz < MAP_SIZE; pz++) {
-            int wz = centerZ - HALF_MAP + pz;
-            for (int px = 0; px < MAP_SIZE; px++) {
-                int wx = centerX - HALF_MAP + px;
-                int idx = pz * MAP_SIZE + px;
+        // 1. Muestreo de superficie solo dentro del radio visible (+1px de margen para sombreado)
+        float sampleRadiusSq = (MAP_CONTENT_RADIUS + 2.5F) * (MAP_CONTENT_RADIUS + 2.5F);
+        for (int pz = 0; pz < TEX_SIZE; pz++) {
+            float dz = (pz + 0.5F) - HALF_TEX;
+            int wz = centerZ - HALF_TEX + pz;
+            for (int px = 0; px < TEX_SIZE; px++) {
+                float dx = (px + 0.5F) - HALF_TEX;
+                int idx = pz * TEX_SIZE + px;
+                if (dx * dx + dz * dz > sampleRadiusSq) {
+                    heights[idx] = minY;
+                    baseColors[idx] = 0x0B0F1A;
+                    continue;
+                }
 
+                int wx = centerX - HALF_TEX + px;
                 if (!level.hasChunk(wx >> 4, wz >> 4)) {
                     heights[idx] = minY;
-                    baseColors[idx] = 0x101522;
+                    baseColors[idx] = 0x0F1524;
                     continue;
                 }
 
                 int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1;
                 if (surfaceY < minY) {
                     heights[idx] = minY;
-                    baseColors[idx] = 0x101522;
+                    baseColors[idx] = 0x0F1524;
                     continue;
                 }
 
                 pos.set(wx, surfaceY, wz);
                 BlockState state = level.getBlockState(pos);
-                // Bajar si el bloque superior es transparente sin color de mapa (ej. aire/flores muy finas)
                 while (surfaceY > minY && state.getMapColor(level, pos) == MapColor.NONE) {
                     surfaceY--;
                     pos.set(wx, surfaceY, wz);
@@ -215,52 +282,155 @@ public class TenseiMinimapHud {
                 }
 
                 heights[idx] = surfaceY;
-                MapColor mapColor = state.getMapColor(level, pos);
-                baseColors[idx] = (mapColor != MapColor.NONE) ? mapColor.col : 0x202634;
+                FluidState fluid = state.getFluidState();
+                if (!fluid.isEmpty() && fluid.is(FluidTags.WATER)) {
+                    isWater[idx] = true;
+                    // Batimetría: medir profundidad hasta 10 bloques para gradiente realista de costa a profundo
+                    int depth = 1;
+                    while (depth < 10 && surfaceY - depth > minY) {
+                        pos.set(wx, surfaceY - depth, wz);
+                        if (!level.getFluidState(pos).is(FluidTags.WATER)) {
+                            break;
+                        }
+                        depth++;
+                    }
+                    pos.set(wx, surfaceY, wz);
+                    int waterTint = BiomeColors.getAverageWaterColor(level, pos);
+                    float depthFactor = Mth.clamp(1.08F - depth * 0.068F, 0.48F, 1.05F);
+                    int wr = Mth.clamp((int) (((waterTint >> 16) & 0xFF) * depthFactor * 0.72F), 14, 150);
+                    int wg = Mth.clamp((int) (((waterTint >> 8) & 0xFF) * depthFactor * 0.88F), 32, 200);
+                    int wb = Mth.clamp((int) ((waterTint & 0xFF) * depthFactor * 1.05F), 62, 235);
+                    baseColors[idx] = (wr << 16) | (wg << 8) | wb;
+                } else {
+                    baseColors[idx] = resolveSurfaceBlockColor(level, pos, state);
+                }
             }
         }
 
-        // Aplicar sombreado topográfico según la diferencia de altura con los vecinos Norte y Oeste
-        for (int pz = 0; pz < MAP_SIZE; pz++) {
-            for (int px = 0; px < MAP_SIZE; px++) {
-                int idx = pz * MAP_SIZE + px;
+        // 2. Composición final: topografía sombreada + viñeta interior + bisel ornamental circular anti-aliased
+        float radarRingR = MAP_CONTENT_RADIUS * 0.52F;
+
+        for (int pz = 0; pz < TEX_SIZE; pz++) {
+            float dz = (pz + 0.5F) - HALF_TEX;
+            for (int px = 0; px < TEX_SIZE; px++) {
+                float dx = (px + 0.5F) - HALF_TEX;
+                float dist = (float) Math.sqrt(dx * dx + dz * dz);
+
+                // Fuera del círculo exterior -> transparente
+                if (dist > OUTER_RADIUS + 0.8F) {
+                    img.setPixelRGBA(px, pz, 0x00000000);
+                    continue;
+                }
+
+                // Bisel ornamental (anillo metálico oscuro con filete dorado y brillo direccional NW)
+                if (dist >= BEZEL_INNER_RADIUS) {
+                    float edgeAlpha = Mth.clamp((OUTER_RADIUS + 0.8F - dist) / 1.1F, 0.0F, 1.0F);
+                    float lightAngle = (-dx - dz) / Math.max(1.0F, dist * 1.414F); // +1 en NW, -1 en SE
+                    float bezelPos = (dist - BEZEL_INNER_RADIUS) / (OUTER_RADIUS - BEZEL_INNER_RADIUS);
+
+                    int br, bg, bb;
+                    if (bezelPos < 0.22F) {
+                        // Borde interno dorado fino
+                        float spec = 0.85F + lightAngle * 0.22F;
+                        br = Mth.clamp((int) (212 * spec), 0, 255);
+                        bg = Mth.clamp((int) (168 * spec), 0, 255);
+                        bb = Mth.clamp((int) (68 * spec), 0, 255);
+                    } else if (bezelPos < 0.78F) {
+                        // Cuerpo principal de obsidiana / acero oscuro
+                        float spec = 0.90F + lightAngle * 0.18F;
+                        br = Mth.clamp((int) (24 * spec), 0, 255);
+                        bg = Mth.clamp((int) (31 * spec), 0, 255);
+                        bb = Mth.clamp((int) (49 * spec), 0, 255);
+                    } else {
+                        // Filo exterior metálico azul-dorado sutil
+                        float spec = 0.85F + lightAngle * 0.25F;
+                        br = Mth.clamp((int) (132 * spec), 0, 255);
+                        bg = Mth.clamp((int) (118 * spec), 0, 255);
+                        bb = Mth.clamp((int) (88 * spec), 0, 255);
+                    }
+
+                    int a = Mth.clamp((int) (edgeAlpha * 246.0F), 0, 255);
+                    img.setPixelRGBA(px, pz, packAbgr(a, br, bg, bb));
+                    continue;
+                }
+
+                // Interior del mapa topográfico
+                int idx = pz * TEX_SIZE + px;
                 int rgb = baseColors[idx];
                 int h = heights[idx];
-                int hNorth = (pz > 0) ? heights[(pz - 1) * MAP_SIZE + px] : h;
-                int hWest = (px > 0) ? heights[pz * MAP_SIZE + (px - 1)] : h;
+                int r = (rgb >> 16) & 0xFF;
+                int g = (rgb >> 8) & 0xFF;
+                int b = rgb & 0xFF;
 
-                int slope = (h - hNorth) + (h - hWest);
-                float shade;
-                if (slope > 0) {
-                    shade = Math.min(1.24F, 1.0F + slope * 0.075F);
-                } else if (slope < 0) {
-                    shade = Math.max(0.68F, 1.0F + slope * 0.085F);
-                } else {
-                    // Sutil variación de altura global para percibir relieves amplios
-                    shade = 0.96F + Mth.clamp((h - 64) * 0.0018F, -0.08F, 0.10F);
+                if (!isWater[idx]) {
+                    int hNorth = (pz > 0) ? heights[(pz - 1) * TEX_SIZE + px] : h;
+                    int hWest = (px > 0) ? heights[pz * TEX_SIZE + (px - 1)] : h;
+                    int slope = (h - hNorth) + (h - hWest);
+
+                    float shade;
+                    if (slope > 0) {
+                        shade = Math.min(1.26F, 1.0F + slope * 0.072F);
+                    } else if (slope < 0) {
+                        shade = Math.max(0.66F, 1.0F + slope * 0.082F);
+                    } else {
+                        shade = 0.97F + Mth.clamp((h - 64) * 0.0016F, -0.07F, 0.09F);
+                    }
+
+                    // Curvas de nivel suaves cada 6 bloques en pendientes
+                    if (h > minY && (h % 6 == 0) && slope != 0) {
+                        shade *= 0.91F;
+                    }
+
+                    r = Mth.clamp((int) (r * shade), 0, 255);
+                    g = Mth.clamp((int) (g * shade), 0, 255);
+                    b = Mth.clamp((int) (b * shade), 0, 255);
                 }
 
-                // Curva de nivel sutil cada 8 bloques de altura para estética topográfica
-                if (h > minY && (h & 7) == 0 && (slope != 0)) {
-                    shade *= 0.92F;
+                // Sombra viñeta interior junto al bisel para sensación de lente/profundidad
+                float rimT = Mth.clamp((dist - (BEZEL_INNER_RADIUS - 7.5F)) / 7.5F, 0.0F, 1.0F);
+                if (rimT > 0.0F) {
+                    float vig = 1.0F - rimT * rimT * 0.34F;
+                    r = (int) (r * vig);
+                    g = (int) (g * vig);
+                    b = (int) (b * vig);
                 }
 
-                int r = Mth.clamp((int) (((rgb >> 16) & 0xFF) * shade), 0, 255);
-                int g = Mth.clamp((int) (((rgb >> 8) & 0xFF) * shade), 0, 255);
-                int b = Mth.clamp((int) ((rgb & 0xFF) * shade), 0, 255);
+                // Anillo de radar ultra-sutil al 52% del radio cuando hay percepción/zona mágica activa
+                if (showRadarRing && Math.abs(dist - radarRingR) < 0.55F) {
+                    r = Mth.clamp(r + 22, 0, 255);
+                    g = Mth.clamp(g + 20, 0, 255);
+                    b = Mth.clamp(b + 12, 0, 255);
+                }
 
-                // NativeImage usa formato ABGR
-                int abgr = (0xFF << 24) | (b << 16) | (g << 8) | r;
-                img.setPixelRGBA(px, pz, abgr);
+                img.setPixelRGBA(px, pz, packAbgr(242, r, g, b));
             }
         }
 
         mapTexture.upload();
     }
 
-    /**
-     * Capacidades de radar desbloqueadas por habilidades del jugador.
-     */
+    private static int resolveSurfaceBlockColor(Level level, BlockPos pos, BlockState state) {
+        if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN)) {
+            return blendRgb(BiomeColors.getAverageGrassColor(level, pos), 0x4E8E3A, 0.22F);
+        }
+        if (state.is(BlockTags.LEAVES)) {
+            return blendRgb(BiomeColors.getAverageFoliageColor(level, pos), 0x2F6B28, 0.28F);
+        }
+        MapColor mapColor = state.getMapColor(level, pos);
+        return (mapColor != MapColor.NONE) ? mapColor.col : 0x242B3A;
+    }
+
+    private static int blendRgb(int c1, int c2, float t) {
+        int r = (int) (((c1 >> 16) & 0xFF) * (1.0F - t) + ((c2 >> 16) & 0xFF) * t);
+        int g = (int) (((c1 >> 8) & 0xFF) * (1.0F - t) + ((c2 >> 8) & 0xFF) * t);
+        int b = (int) ((c1 & 0xFF) * (1.0F - t) + (c2 & 0xFF) * t);
+        return (Mth.clamp(r, 0, 255) << 16) | (Mth.clamp(g, 0, 255) << 8) | Mth.clamp(b, 0, 255);
+    }
+
+    private static int packAbgr(int a, int r, int g, int b) {
+        return ((a & 0xFF) << 24) | ((b & 0xFF) << 16) | ((g & 0xFF) << 8) | (r & 0xFF);
+    }
+
     public static boolean canSeeImportantNpcs(PlayerRpgData data, long gameTime) {
         if (data == null) return false;
         return data.hasSkill(SKILL_ENHANCED_PERCEPTION) || data.isManaZoneActive(gameTime);
@@ -287,17 +457,33 @@ public class TenseiMinimapHud {
                 || entity instanceof WorldTravelerNpcEntity;
     }
 
-    private static void renderEntityDots(GuiGraphics gui, Level level, Player player, PlayerRpgData rpgData, int mapX, int mapY) {
+    private static Set<UUID> collectPartyMemberUuids() {
+        if (!ClientPartyData.isInParty()) {
+            return Collections.emptySet();
+        }
+        Set<UUID> uuids = new HashSet<>();
+        for (PartyMemberInfo info : ClientPartyData.getMembers()) {
+            if (info != null && info.uuid() != null) {
+                uuids.add(info.uuid());
+            }
+        }
+        return uuids;
+    }
+
+    private static void renderEntityDots(GuiGraphics gui, Level level, Player player, PlayerRpgData rpgData,
+                                         float centerScreenX, float centerScreenY) {
         long gameTime = level.getGameTime();
         boolean showImportantNpcs = canSeeImportantNpcs(rpgData, gameTime);
         boolean showHostilesAndBosses = canSeeHostileAndBosses(rpgData, gameTime);
         boolean showCommon = canSeeCommonEntities(rpgData, gameTime);
+        Set<UUID> partyUuids = collectPartyMemberUuids();
+        boolean showParty = !partyUuids.isEmpty();
 
-        if (!showImportantNpcs && !showHostilesAndBosses && !showCommon) {
+        if (!showParty && !showImportantNpcs && !showHostilesAndBosses && !showCommon) {
             return;
         }
 
-        double range = HALF_MAP - 2.0D;
+        double range = MAP_CONTENT_RADIUS - 2.0D;
         AABB searchBox = new AABB(
                 player.getX() - range, player.getY() - 48.0D, player.getZ() - range,
                 player.getX() + range, player.getY() + 48.0D, player.getZ() + range
@@ -306,44 +492,92 @@ public class TenseiMinimapHud {
         List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, searchBox,
                 e -> e != player && e.isAlive() && !e.isInvisible());
 
+        float scaleToScreen = (float) DISPLAY_SIZE / (float) TEX_SIZE;
+        float maxScreenRadiusSq = ((MAP_CONTENT_RADIUS - 2.5F) * scaleToScreen) * ((MAP_CONTENT_RADIUS - 2.5F) * scaleToScreen);
+
         for (LivingEntity entity : entities) {
-            int dx = Mth.floor(entity.getX() - player.getX());
-            int dz = Mth.floor(entity.getZ() - player.getZ());
-            if (Math.abs(dx) >= HALF_MAP - 1 || Math.abs(dz) >= HALF_MAP - 1) {
+            float sx = (float) (entity.getX() - player.getX()) * scaleToScreen;
+            float sz = (float) (entity.getZ() - player.getZ()) * scaleToScreen;
+            if (sx * sx + sz * sz > maxScreenRadiusSq) {
                 continue;
             }
 
-            int dotX = mapX + HALF_MAP + dx;
-            int dotY = mapY + HALF_MAP + dz;
+            int dotX = Math.round(centerScreenX + sx);
+            int dotY = Math.round(centerScreenY + sz);
 
-            // 1. NPCs importantes / de misión (Dorado)
+            // 0. Miembros del grupo / acompañantes (Verde esmeralda brillante — siempre visibles en grupo)
+            if (showParty && partyUuids.contains(entity.getUUID())) {
+                drawDot(gui, dotX, dotY, 0xFF33FF77, 0xFF06381A, 3);
+                continue;
+            }
+
+            // 1. NPCs importantes / de misión (Rombo dorado brillante)
             if (isImportantQuestNpc(entity)) {
                 if (showImportantNpcs) {
-                    drawDot(gui, dotX, dotY, 0xFFFFD700, 0xFF3A2400, 3);
+                    drawDiamond(gui, dotX, dotY, 2, 0xFFFFD700, 0xFF422600);
+                    gui.fill(dotX, dotY, dotX + 1, dotY + 1, 0xFFFFF8C2);
                 }
                 continue;
             }
 
-            // 2. Jefes (Morado, ligeramente más grande)
+            // 2. Jefes (Rombo morado más grande)
             if (BossScalingHandler.isBoss(entity)) {
                 if (showHostilesAndBosses) {
-                    drawDot(gui, dotX, dotY, 0xFFC055FF, 0xFF28083D, 4);
+                    drawDiamond(gui, dotX, dotY, 3, 0xFFC055FF, 0xFF28063F);
+                    gui.fill(dotX, dotY, dotX + 1, dotY + 1, 0xFFF3D4FF);
                 }
                 continue;
             }
 
-            // 3. Entidades hostiles (Rojo)
+            // 3. Entidades hostiles (Punto rojo carmesí)
             if (entity instanceof Monster || entity instanceof Enemy) {
                 if (showHostilesAndBosses) {
-                    drawDot(gui, dotX, dotY, 0xFFFF3B3B, 0xFF3A0909, 2);
+                    drawDot(gui, dotX, dotY, 0xFFFF3B3B, 0xFF3E0808, 2);
                 }
                 continue;
             }
 
-            // 4. Entidades comunes / neutrales (Blanco)
+            // 4. Entidades comunes / neutrales (Punto blanco suave)
             if (showCommon) {
-                drawDot(gui, dotX, dotY, 0xFFF2F6FF, 0xFF1A202C, 2);
+                drawDot(gui, dotX, dotY, 0xFFF0F5FF, 0xFF1A2230, 2);
             }
+        }
+    }
+
+    private static void renderWaypointsAndQuestMarkers(GuiGraphics gui, Minecraft mc, Player player,
+                                                       float centerScreenX, float centerScreenY) {
+        float scaleToScreen = (float) DISPLAY_SIZE / (float) TEX_SIZE;
+        float clampRadius = (MAP_CONTENT_RADIUS - 2.0F) * scaleToScreen;
+
+        // 1. Waypoints personalizados
+        for (com.pablo.tenseicraft.client.map.ClientWaypointManager.Waypoint wp :
+                com.pablo.tenseicraft.client.map.ClientWaypointManager.getWaypointsForCurrentDimension(mc)) {
+            float sx = (float) (wp.x() - player.getX()) * scaleToScreen;
+            float sz = (float) (wp.z() - player.getZ()) * scaleToScreen;
+            float dist = (float) Math.sqrt(sx * sx + sz * sz);
+            if (dist > clampRadius) {
+                sx = (sx / dist) * clampRadius;
+                sz = (sz / dist) * clampRadius;
+            }
+            int px = Math.round(centerScreenX + sx);
+            int py = Math.round(centerScreenY + sz);
+            drawDiamond(gui, px, py, 2, 0xFF000000 | wp.colorRgb(), 0xFF0A0E16);
+        }
+
+        // 2. Objetivos dorados de misiones de entrega / cartas (estrella/rombo dorado con núcleo blanco)
+        for (com.pablo.tenseicraft.client.map.ClientWaypointManager.QuestObjectiveMarker obj :
+                com.pablo.tenseicraft.client.map.ClientWaypointManager.getActiveQuestObjectives(player)) {
+            float sx = (float) (obj.x() - player.getX()) * scaleToScreen;
+            float sz = (float) (obj.z() - player.getZ()) * scaleToScreen;
+            float dist = (float) Math.sqrt(sx * sx + sz * sz);
+            if (dist > clampRadius) {
+                sx = (sx / dist) * clampRadius;
+                sz = (sz / dist) * clampRadius;
+            }
+            int px = Math.round(centerScreenX + sx);
+            int py = Math.round(centerScreenY + sz);
+            drawDiamond(gui, px, py, 3, 0xFFFFD700, 0xFF4A2500);
+            gui.fill(px, py, px + 1, py + 1, 0xFFFFFFFF);
         }
     }
 
@@ -355,19 +589,39 @@ public class TenseiMinimapHud {
         gui.fill(x0, y0, x0 + size, y0 + size, color);
     }
 
-    private static void renderPlayerMarker(GuiGraphics gui, Player player, int cx, int cy) {
-        // Punto central cian brillante con borde oscuro
-        gui.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF0A1422);
-        gui.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFF44EEFF);
+    private static void drawDiamond(GuiGraphics gui, int cx, int cy, int radius, int color, int borderColor) {
+        // Borde exterior de rombo
+        int br = radius + 1;
+        for (int dy = -br; dy <= br; dy++) {
+            int span = br - Math.abs(dy);
+            gui.fill(cx - span, cy + dy, cx + span + 1, cy + dy + 1, borderColor);
+        }
+        // Relleno interior
+        for (int dy = -radius; dy <= radius; dy++) {
+            int span = radius - Math.abs(dy);
+            gui.fill(cx - span, cy + dy, cx + span + 1, cy + dy + 1, color);
+        }
+    }
 
-        // Puntero direccional de 2px según la orientación (yaw) del jugador
-        // En Minecraft: yaw 0 = Sur (+Z), 90 = Oeste (-X), 180 = Norte (-Z), 270 = Este (+X)
-        double rad = Math.toRadians(player.getYRot());
-        double dirX = -Math.sin(rad);
-        double dirZ = Math.cos(rad);
-        int tipX = cx + Mth.floor(Math.round(dirX * 3.2D));
-        int tipY = cy + Mth.floor(Math.round(dirZ * 3.2D));
-        gui.fill(tipX - 1, tipY - 1, tipX + 2, tipY + 2, 0xFF0A1422);
-        gui.fill(tipX, tipY, tipX + 1, tipY + 1, 0xFFFFFFFF);
+    /**
+     * Flecha direccional suave del jugador (360° rotada con PoseStack).
+     */
+    private static void renderSmoothPlayerArrow(GuiGraphics gui, Player player, float cx, float cy) {
+        gui.pose().pushPose();
+        gui.pose().translate(cx, cy, 0.0F);
+        // En Minecraft: yaw 0 = Sur (+Y en pantalla), 180 = Norte (-Y en pantalla)
+        gui.pose().mulPose(Axis.ZP.rotationDegrees(player.getYRot() + 180.0F));
+
+        // Sombra oscura del puntero
+        gui.fill(-2, -4, 3, 2, 0xCC06101E);
+        gui.fill(-3, 0, 4, 3, 0xCC06101E);
+        // Punta brillante blanca-cian apuntando hacia arriba (-Y)
+        gui.fill(-1, -4, 2, -2, 0xFFFFFFFF);
+        gui.fill(-2, -2, 3, 0, 0xFF55EEFF);
+        gui.fill(-3, 0, 4, 2, 0xFF22B8E8);
+        // Muesca trasera para forma de chevron limpio
+        gui.fill(-1, 1, 2, 3, 0xCC06101E);
+
+        gui.pose().popPose();
     }
 }

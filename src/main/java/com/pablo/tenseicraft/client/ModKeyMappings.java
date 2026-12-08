@@ -51,6 +51,13 @@ public class ModKeyMappings {
             CATEGORY_RPG
     ));
 
+    public static final Lazy<KeyMapping> OPEN_WORLD_MAP_KEY = Lazy.of(() -> new KeyMapping(
+            "key.tenseicraft.open_world_map",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_M,
+            CATEGORY_RPG
+    ));
+
     // Habilidades de combate y espiritualidad
     public static final Lazy<KeyMapping> DASH_KEY = Lazy.of(() -> new KeyMapping(
             "key.tenseicraft.dash",
@@ -94,6 +101,7 @@ public class ModKeyMappings {
         event.register(OPEN_SKILLS_KEY.get());
         event.register(OPEN_POWER_CONTROL_KEY.get());
         event.register(PARTY_KEY.get());
+        event.register(OPEN_WORLD_MAP_KEY.get());
         event.register(DASH_KEY.get());
         event.register(RELEASE_SWORD_KEY.get());
         event.register(SUMMON_GUARDIAN_KEY.get());

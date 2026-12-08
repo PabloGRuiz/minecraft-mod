@@ -152,46 +152,29 @@ public class WantedPosterManager {
     private static boolean tryPlaceRandomWallPoster(ServerLevel overworld, int baseY, UUID uuid,
                                                       String playerName, long bounty,
                                                       List<BlockPos> existingList, RandomSource rand) {
-        int centerX = CapitalCityManager.CAPITAL_CENTER_X;
-        int centerZ = CapitalCityManager.CAPITAL_CENTER_Z;
-        int half = CapitalCityPieces.CITY_HALF_EXTENT;
+        int centerX = CapitalCityManager.getVegaCenterX(overworld);
+        int centerZ = CapitalCityManager.getVegaCenterZ(overworld);
+        int wallOuter = CapitalCityPieces.WALL_OUTER_RADIUS;
 
-        // Elegir tramo de muralla (priorizar Sur y lados visibles junto a las puertas)
-        Direction wallSide = switch (rand.nextInt(5)) {
-            case 0, 1 -> Direction.SOUTH;
-            case 2 -> Direction.NORTH;
-            case 3 -> Direction.EAST;
-            default -> Direction.WEST;
-        };
+        // Elegir punto en la muralla circular (evitando las aperturas de las 4 puertas cardinales)
+        double angle = rand.nextDouble() * Math.PI * 2.0D;
+        int wallX = centerX + (int) Math.round(Math.cos(angle) * wallOuter);
+        int wallZ = centerZ + (int) Math.round(Math.sin(angle) * wallOuter);
+        if (Math.abs(wallX - centerX) <= 6 || Math.abs(wallZ - centerZ) <= 6) {
+            return false;
+        }
 
-        boolean alongX = (wallSide == Direction.NORTH || wallSide == Direction.SOUTH);
-        int fixedCoord = alongX
-                ? (wallSide == Direction.NORTH ? centerZ - half : centerZ + half - 1)
-                : (wallSide == Direction.WEST ? centerX - half : centerX + half - 1);
-        int spanCenter = alongX ? centerX : centerZ;
-
-        // Evitar la apertura central de las puertas (|t| <= 5) y las torres de esquina (|t| >= 84)
-        int t = 6 + rand.nextInt(half - 10);
-        if (rand.nextBoolean()) t = -t;
-        int coord = spanCenter + t;
-
-        // Cara exterior o interior de la muralla (w = +-1 es el bloque sólido de piedra, +-2 es el aire pegado)
-        int wSign = rand.nextBoolean() ? 1 : -1;
-        int wallX = alongX ? coord : fixedCoord + wSign;
-        int wallZ = alongX ? fixedCoord + wSign : coord;
-        int airX = alongX ? coord : fixedCoord + (wSign * 2);
-        int airZ = alongX ? fixedCoord + (wSign * 2) : coord;
-
+        // Elegir cara exterior cardinal hacia afuera de la muralla circular
         Direction posterFacing;
-        if (alongX) {
-            posterFacing = (wSign > 0) ? Direction.SOUTH : Direction.NORTH;
+        if (Math.abs(Math.cos(angle)) >= Math.abs(Math.sin(angle))) {
+            posterFacing = Math.cos(angle) >= 0 ? Direction.EAST : Direction.WEST;
         } else {
-            posterFacing = (wSign > 0) ? Direction.EAST : Direction.WEST;
+            posterFacing = Math.sin(angle) >= 0 ? Direction.SOUTH : Direction.NORTH;
         }
 
         int y = baseY + 2 + rand.nextInt(2);
         BlockPos wallPos = new BlockPos(wallX, y, wallZ);
-        BlockPos posterPos = new BlockPos(airX, y, airZ);
+        BlockPos posterPos = wallPos.relative(posterFacing);
 
         // Evitar amontonar carteles idénticos del mismo jugador muy juntos
         for (BlockPos existing : existingList) {

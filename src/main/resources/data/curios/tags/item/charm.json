@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "tenseicraft:coal_guild_medal",
+    "tenseicraft:copper_guild_medal",
+    "tenseicraft:iron_guild_medal",
+    "tenseicraft:gold_guild_medal",
+    "tenseicraft:emerald_guild_medal",
+    "tenseicraft:diamond_guild_medal",
+    "tenseicraft:netherite_guild_medal"
+  ]
+}

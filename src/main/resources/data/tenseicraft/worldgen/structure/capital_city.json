@@ -1,6 +1,6 @@
 {
   "type": "tenseicraft:capital_city",
-  "biomes": "#minecraft:is_overworld",
+  "biomes": "#tenseicraft:plains_city",
   "step": "top_layer_modification",
   "spawn_overrides": {},
   "terrain_adaptation": "none"

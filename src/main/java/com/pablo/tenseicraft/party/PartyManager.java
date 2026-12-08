@@ -348,6 +348,30 @@ public class PartyManager {
     }
 
     /**
+     * Devuelve todos los jugadores conectados del grupo del jugador (incluyéndolo a él mismo).
+     * Si no pertenece a ningún grupo, devuelve una lista con solo ese jugador.
+     */
+    public static List<ServerPlayer> getOnlinePartyMembers(ServerPlayer player) {
+        List<ServerPlayer> result = new ArrayList<>();
+        if (player == null) return result;
+        Party party = getParty(player.getUUID());
+        if (party == null || player.server == null) {
+            result.add(player);
+            return result;
+        }
+        for (UUID memberUUID : party.getMemberUUIDs()) {
+            ServerPlayer sp = player.server.getPlayerList().getPlayer(memberUUID);
+            if (sp != null) {
+                result.add(sp);
+            }
+        }
+        if (!result.contains(player)) {
+            result.add(player);
+        }
+        return result;
+    }
+
+    /**
      * Obtiene los destinatarios de experiencia compartida en el radio especificado.
      * Incluye al jugador, miembros de la party y aventureros aliados contratados.
      */

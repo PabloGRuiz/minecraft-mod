@@ -115,6 +115,13 @@ public class ModNetworking {
                 BuyFactionItemPayload::handle
         );
 
+        // Basic Magic Bolt (Crouch + Empty Hands + Right Click)
+        registrar.playToServer(
+                CastBasicMagicPayload.TYPE,
+                CastBasicMagicPayload.STREAM_CODEC,
+                CastBasicMagicPayload::handle
+        );
+
         // Unlock Skill (Client -> Server)
         registrar.playToServer(
                 UnlockSkillPayload.TYPE,

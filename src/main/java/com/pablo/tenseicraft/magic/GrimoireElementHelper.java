@@ -400,6 +400,19 @@ public final class GrimoireElementHelper {
         return stack;
     }
 
+    public static void equipPersonalGrimoire(ServerPlayer player, PlayerRpgData data) {
+        if (player == null || data == null) return;
+        ItemStack built = buildGrimoireStack(player, data);
+        top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).ifPresent(inv -> {
+            inv.getStacksHandler("spellbook").ifPresent(handler -> {
+                if (handler.getSlots() > 0) {
+                    handler.getStacks().setStackInSlot(0, built);
+                }
+            });
+        });
+        PacketDistributor.sendToPlayer(player, new EquipmentChangedPacket());
+    }
+
     public static void spawnElementParticles(ServerLevel level, double x, double y, double z, BladeElement element) {
         int rgb = com.pablo.tenseicraft.init.ModParticles.getElementColorRgb(element);
         com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(

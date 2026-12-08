@@ -46,6 +46,8 @@ public class IronsSpellsCompat {
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "boss_rank_a_spell_power");
     private static final ResourceLocation MOD_MANA_ZONE_SPELL_POWER =
             ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "mana_zone_spell_power");
+    private static final ResourceLocation MOD_GRIMOIRE_ACTIVE_SPELL_POWER =
+            ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "grimoire_active_spell_power");
 
     public static void boostBossSpellPower(LivingEntity entity, double bonusSpellPower) {
         if (!isLoaded() || entity == null || entity.level().isClientSide() || bonusSpellPower <= 0.0) return;
@@ -193,6 +195,10 @@ public class IronsSpellsCompat {
 
             boolean manaZoneActive = rpgData != null && rpgData.isManaZoneActive(player.level().getGameTime());
             applyModifier(player, AttributeRegistry.SPELL_POWER, MOD_MANA_ZONE_SPELL_POWER, manaZoneActive ? 0.50 : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+            // Grimorio Personal activo: x2 Poder Mágico (+100% ADD_MULTIPLIED_TOTAL), con costo x2 de maná
+            boolean grimoireActive = rpgData != null && rpgData.isGrimoireSummoned();
+            applyModifier(player, AttributeRegistry.SPELL_POWER, MOD_GRIMOIRE_ACTIVE_SPELL_POWER, grimoireActive ? 1.0 : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         } catch (Throwable t) {
             TenseiCraftMod.LOGGER.error("Error aplicando modificadores de espíritu para Iron's Spells: ", t);
         }
@@ -271,6 +277,11 @@ public class IronsSpellsCompat {
         public void onCurioCanUnequip(top.theillusivec4.curios.api.event.CurioCanUnequipEvent event) {
             if (!(event.getEntity() instanceof Player player)) return;
             if (!event.getStack().is(com.pablo.tenseicraft.items.ModItems.COURT_GRIMOIRE.get())) return;
+            // Permitir colocar/retirar el Grimorio Personal temporalmente mientras la Mesa de Inscripción está abierta
+            if (player.containerMenu instanceof InscriptionTableMenu) {
+                event.setUnequipResult(net.neoforged.neoforge.common.util.TriState.TRUE);
+                return;
+            }
             PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
             if (data != null && data.isGrimoireSummoned()) {
                 event.setUnequipResult(net.neoforged.neoforge.common.util.TriState.FALSE);
@@ -347,6 +358,31 @@ public class IronsSpellsCompat {
                             true
                     );
                     return;
+                }
+            }
+
+            // Grimorio Personal activo: consumo x2 de Maná en hechizos y habilidades (contrapeso del x2 Poder Mágico)
+            if (!player.level().isClientSide() && !player.isCreative() && data != null && data.isGrimoireSummoned()) {
+                io.redspace.ironsspellbooks.api.spells.AbstractSpell castSpell =
+                        io.redspace.ironsspellbooks.api.registry.SpellRegistry.getSpell(event.getSpellId());
+                int baseSpellCost = (castSpell != null) ? castSpell.getManaCost(event.getSpellLevel()) : 0;
+                if (baseSpellCost > 0) {
+                    MagicData magicData = MagicData.getPlayerMagicData(player);
+                    if (magicData != null) {
+                        float doubledRequired = baseSpellCost * 2.0f;
+                        if (magicData.getMana() < doubledRequired) {
+                            event.setCanceled(true);
+                            player.displayClientMessage(
+                                    Component.translatable("tenseicraft.irons.grimoire_double_mana_insufficient", (int) Math.ceil(doubledRequired)),
+                                    true
+                            );
+                            player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                    SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8f, 1.3f);
+                            return;
+                        }
+                        // Consumimos el +100% adicional (el 100% base lo consume ISB al lanzar)
+                        consumeIronsMana(player, baseSpellCost);
+                    }
                 }
             }
 
@@ -444,6 +480,48 @@ public class IronsSpellsCompat {
         }
 
         @SubscribeEvent
+        public void onContainerClose(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close event) {
+            Player player = event.getEntity();
+            if (!(player instanceof ServerPlayer serverPlayer)) return;
+            if (event.getContainer() instanceof InscriptionTableMenu) {
+                PlayerRpgData data = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
+                if (data != null && data.hasCourtGrimoire() && data.isGrimoireSummoned()) {
+                    // Si el jugador dejó el Grimorio Personal en su inventario al cerrar la mesa, re-sincronizar hechizos y re-equipar
+                    for (int i = 0; i < serverPlayer.getInventory().items.size(); i++) {
+                        ItemStack stack = serverPlayer.getInventory().items.get(i);
+                        if (stack.is(com.pablo.tenseicraft.items.ModItems.COURT_GRIMOIRE.get())) {
+                            syncInscribedSpellsToData(serverPlayer, data, stack);
+                            serverPlayer.getInventory().items.set(i, ItemStack.EMPTY);
+                            com.pablo.tenseicraft.magic.GrimoireElementHelper.equipPersonalGrimoire(serverPlayer, data);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void syncInscribedSpellsToData(ServerPlayer player, PlayerRpgData data, ItemStack bookStack) {
+            io.redspace.ironsspellbooks.api.spells.ISpellContainer container = io.redspace.ironsspellbooks.api.spells.ISpellContainer.get(bookStack);
+            if (container == null) return;
+            com.pablo.tenseicraft.items.SpiritualSwordItem.BladeElement playerElem =
+                    com.pablo.tenseicraft.magic.GrimoireElementHelper.resolvePlayerElement(player, data);
+            boolean changed = false;
+            for (io.redspace.ironsspellbooks.api.spells.SpellSlot slot : container.getAllSpells()) {
+                if (slot == null || slot.getSpell() == null) continue;
+                var spell = slot.getSpell();
+                boolean allowed = com.pablo.tenseicraft.magic.GrimoireElementHelper.isSchoolAllowed(playerElem, spell.getSchoolType())
+                        || com.pablo.tenseicraft.magic.GrimoireElementHelper.isUniversalGrimoireSpellId(spell.getSpellId());
+                if (allowed) {
+                    data.unlockGrimoireSpell(spell.getSpellId(), Math.max(1, slot.getLevel()));
+                    changed = true;
+                }
+            }
+            if (changed) {
+                com.pablo.tenseicraft.network.ModNetworking.syncToPlayer(player);
+            }
+        }
+
+        @SubscribeEvent
         public void onInscribeSpell(InscribeSpellEvent event) {
             Player player = event.getEntity();
             if (player == null || event.getSpellData() == null || event.getSpellData().getSpell() == null) return;
@@ -451,7 +529,7 @@ public class IronsSpellsCompat {
             if (player.containerMenu instanceof InscriptionTableMenu menu) {
                 ItemStack bookSlotItem = menu.getSpellBookSlot().getItem();
 
-                // 1. La Espada Espiritual y todos los grimorios están bloqueados en la Mesa de Inscripción
+                // 1. La Espada Espiritual sigue bloqueada en la Mesa de Inscripción
                 if (bookSlotItem.is(com.pablo.tenseicraft.items.ModItems.SPIRITUAL_SWORD.get())) {
                     event.setCanceled(true);
                     player.displayClientMessage(
@@ -470,6 +548,38 @@ public class IronsSpellsCompat {
                     return;
                 }
 
+                // 2. Grimorio Personal (COURT_GRIMOIRE): PERMITIR inscribir hechizos de tu Elemento Espiritual
+                if (bookSlotItem.is(com.pablo.tenseicraft.items.ModItems.COURT_GRIMOIRE.get())) {
+                    PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                    com.pablo.tenseicraft.items.SpiritualSwordItem.BladeElement playerElement =
+                            com.pablo.tenseicraft.magic.GrimoireElementHelper.resolvePlayerElement(player, data);
+                    io.redspace.ironsspellbooks.api.spells.AbstractSpell spell = event.getSpellData().getSpell();
+                    boolean isUniversal = com.pablo.tenseicraft.magic.GrimoireElementHelper.isUniversalGrimoireSpellId(spell.getSpellId());
+                    boolean matchesElement = com.pablo.tenseicraft.magic.GrimoireElementHelper.isSchoolAllowed(playerElement, spell.getSchoolType());
+
+                    if (!matchesElement && !isUniversal) {
+                        event.setCanceled(true);
+                        player.displayClientMessage(
+                                Component.translatable("tenseicraft.irons.inscribe_wrong_element")
+                                        .withStyle(ChatFormatting.RED),
+                                true
+                        );
+                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.9f, 0.9f);
+                        return;
+                    }
+
+                    // Persistir el hechizo inscrito en PlayerRpgData para que no se pierda al ocultar/invocar el Grimorio con [X]
+                    if (!player.level().isClientSide() && player instanceof ServerPlayer sp && data != null) {
+                        data.unlockGrimoireSpell(spell.getSpellId(), Math.max(1, event.getSpellData().getLevel()));
+                        com.pablo.tenseicraft.network.ModNetworking.syncToPlayer(sp);
+                        sp.displayClientMessage(Component.translatable("tenseicraft.irons.inscribe_grimoire_success",
+                                Component.translatable(spell.getComponentId())), true);
+                    }
+                    return;
+                }
+
+                // 3. Otros grimorios comunes siguen bloqueados
                 if (bookSlotItem.getItem() instanceof io.redspace.ironsspellbooks.item.SpellBook) {
                     event.setCanceled(true);
                     player.displayClientMessage(

@@ -66,6 +66,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
     public static final int ACTION_REIMU_CHALLENGE = 32;
     public static final int ACTION_REDFOX_TRAIN_PRIMORDIAL_FURY = 33;
     public static final int ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE = 34;
+    public static final int ACTION_ELDER_WIZARD_START_INITIATION = 35;
 
     public static final Type<NpcDialogueActionPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "npc_dialogue_action"));
@@ -1425,14 +1426,49 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
         String responseDialogue = "";
 
         switch (action) {
-            case ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE -> {
+            case ACTION_ELDER_WIZARD_START_INITIATION -> {
+                com.pablo.tenseicraft.quests.PlayerQuestData qData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
                 if (rpgData.hasCourtGrimoire()) {
                     responseDialogue = "tenseicraft.dialogue.elder_wizard.already_has_grimoire";
                 } else if (rpgData.getRank().getIndex() < AdventurerRank.D.getIndex()) {
                     player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
                             SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.9F, 0.9F);
                     responseDialogue = "tenseicraft.dialogue.elder_wizard.rank_too_low";
+                } else if (qData != null) {
+                    if (!qData.isQuestActive("court_magic_initiation") && !qData.isQuestClaimed("court_magic_initiation")) {
+                        qData.acceptQuest("court_magic_initiation");
+                        qData.setPinnedQuestId("court_magic_initiation");
+                        ModNetworking.syncQuestsToPlayer(player);
+                        ModNetworking.sendQuestToast(player, "tenseicraft.quest.court_magic_initiation.title", "0/1", false);
+                        player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
+                                SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.9F, 1.25F);
+                    }
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.initiation_started";
+                }
+            }
+            case ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE -> {
+                com.pablo.tenseicraft.quests.PlayerQuestData qData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
+                boolean trialDone = qData != null && (qData.isCompleted("court_magic_initiation") || qData.isQuestClaimed("court_magic_initiation"));
+                if (rpgData.hasCourtGrimoire()) {
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.already_has_grimoire";
+                } else if (rpgData.getRank().getIndex() < AdventurerRank.D.getIndex()) {
+                    player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
+                            SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.9F, 0.9F);
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.rank_too_low";
+                } else if (!trialDone) {
+                    player.serverLevel().playSound(null, wizard.getX(), wizard.getY(), wizard.getZ(),
+                            SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.9F, 0.95F);
+                    responseDialogue = "tenseicraft.dialogue.elder_wizard.trial_not_completed";
                 } else {
+                    if (qData != null && qData.isQuestActive("court_magic_initiation")) {
+                        qData.claimReward("court_magic_initiation", player);
+                        ModNetworking.syncQuestsToPlayer(player);
+                    }
+                    // Asegurar jerarquía inicial: Caballero Mágico Inferior (mínimo 40 de reputación de facción)
+                    if (rpgData.getFactionStanding(com.pablo.tenseicraft.data.FactionType.COURT_MAGES) < 40) {
+                        rpgData.setFactionStanding(com.pablo.tenseicraft.data.FactionType.COURT_MAGES, 40);
+                    }
+
                     com.pablo.tenseicraft.items.SpiritualSwordItem.BladeElement element =
                             com.pablo.tenseicraft.magic.GrimoireElementHelper.ensurePlayerElement(player, rpgData);
                     io.redspace.ironsspellbooks.api.spells.AbstractSpell starterSpell =
@@ -1467,6 +1503,7 @@ public record NpcDialogueActionPayload(int entityId, int actionType) implements 
                     player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.title"));
                     player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.element", elemComp));
                     player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.spell", spellComp));
+                    player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.rank_granted"));
                     player.sendSystemMessage(Component.translatable("tenseicraft.elder_wizard.ceremony.hint"));
                     player.sendSystemMessage(Component.empty());
 

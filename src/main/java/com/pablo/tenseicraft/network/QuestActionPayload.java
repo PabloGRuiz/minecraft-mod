@@ -64,6 +64,11 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
                             "tenseicraft.quest.action.alice_direct"));
                     return;
                 }
+                if ("court_magic_initiation".equals(qId) && payload.actionType() == ACTION_CLAIM) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                            "tenseicraft.quest.action.wizard_initiation_direct"));
+                    return;
+                }
 
                 com.pablo.tenseicraft.quests.Quest targetQuest = com.pablo.tenseicraft.quests.QuestRegistry.getQuest(qId);
                 boolean isMainQuest = (targetQuest != null && targetQuest.isMain());
@@ -132,12 +137,51 @@ public record QuestActionPayload(String questId, int actionType) implements Cust
                             return;
                         }
 
-                        // Asegura que los contratos diarios de hoy estén registrados en el servidor antes de aceptar
-                        com.pablo.tenseicraft.quests.DailyQuestManager.getDailyQuests(player.serverLevel(), rpgData.getRank());
-                        if (targetQuest != null && targetQuest.type() == com.pablo.tenseicraft.quests.QuestType.DELIVER_LETTER) {
-                            com.pablo.tenseicraft.quests.LetterDeliveryManager.startLetterQuest(player, targetQuest, data);
+                        // Asegura que los contratos horarios del Gremio estén registrados en el servidor antes de aceptar
+                        data.checkGuildBoardExpiry(System.currentTimeMillis());
+                        com.pablo.tenseicraft.quests.DailyQuestManager.getHourlyGuildQuests(data, rpgData.getRank());
+                        com.pablo.tenseicraft.quests.Quest resolvedGuildQuest = com.pablo.tenseicraft.quests.QuestRegistry.getQuest(qId);
+                        if (resolvedGuildQuest != null && rpgData.getRank().getIndex() < resolvedGuildQuest.requiredRank().getIndex()) {
+                            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                    "tenseicraft.quest.action.guild_rank_required",
+                                    resolvedGuildQuest.requiredRank().getName()));
+                            return;
+                        }
+                        if (resolvedGuildQuest != null && resolvedGuildQuest.type() == com.pablo.tenseicraft.quests.QuestType.DELIVER_LETTER) {
+                            com.pablo.tenseicraft.quests.LetterDeliveryManager.startLetterQuest(player, resolvedGuildQuest, data);
+                        } else if ("guild_special_undead_adventurer".equals(qId)) {
+                            if (data.acceptQuest(qId)) {
+                                net.minecraft.core.BlockPos bossPos = com.pablo.tenseicraft.events.UndeadAdventurerSpawnEvents
+                                        .spawnUndeadBossForQuest(player.serverLevel(), player);
+                                if (bossPos != null) {
+                                    data.setQuestTargetPos(qId, bossPos);
+                                    if (data.getPinnedQuestId().isEmpty()) {
+                                        data.setPinnedQuestId(qId);
+                                    }
+                                    int dist = (int) Math.round(Math.hypot(bossPos.getX() - player.getX(), bossPos.getZ() - player.getZ()));
+                                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                            "tenseicraft.quest.undead_boss.spawned_coords",
+                                            bossPos.getX(), bossPos.getY(), bossPos.getZ(), dist));
+                                }
+                            }
                         } else {
-                            data.acceptQuest(qId);
+                            boolean accepted = data.acceptQuest(qId);
+                            // Compartir misiones del Gremio con el resto de los miembros conectados del grupo
+                            if (accepted && resolvedGuildQuest != null) {
+                                for (ServerPlayer member : com.pablo.tenseicraft.party.PartyManager.getOnlinePartyMembers(player)) {
+                                    if (member == player) continue;
+                                    com.pablo.tenseicraft.data.PlayerRpgData mRpg = member.getData(ModAttachments.PLAYER_RPG_DATA);
+                                    PlayerQuestData mQuest = member.getData(ModAttachments.PLAYER_QUEST_DATA);
+                                    if (mRpg != null && mRpg.isGuildRegistered() && mQuest != null && !mQuest.isQuestActive(qId)) {
+                                        if (mQuest.acceptQuest(qId)) {
+                                            ModNetworking.syncQuestsToPlayer(member);
+                                            member.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                                    "tenseicraft.quest.party_shared_guild",
+                                                    player.getName(), resolvedGuildQuest.getTitle()));
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 } else if (payload.actionType() == ACTION_CLAIM) {

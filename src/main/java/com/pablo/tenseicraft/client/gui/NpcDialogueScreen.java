@@ -502,9 +502,9 @@ public class NpcDialogueScreen extends Screen {
                 .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.alice.ward.tooltip")))
                 .build());
 
-                // Misiones de Facción de Alice (Rango A+ Voidborns del Abismo)
-                boolean isRankAForAlice = checkData != null && checkData.getRank().getIndex() >= AdventurerRank.A.getIndex();
-                if (isRankAForAlice) {
+                // Misiones de Facción de Alice (todas las facciones accesibles desde Rango de Poder D+)
+                boolean isRankDForAlice = checkData != null && checkData.getRank().getIndex() >= AdventurerRank.D.getIndex();
+                if (isRankDForAlice) {
                     this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.alice.abyss_contracts"), b -> {
                         if (this.minecraft != null) {
                             this.minecraft.setScreen(new RpgQuestsScreen(this));
@@ -590,25 +590,46 @@ public class NpcDialogueScreen extends Screen {
             }
         }
 
-        // 10. Elder Wizard specific: Receive Personal Grimoire at Rank D+
+        // 10. Elder Wizard specific: Court Mages Initiation Trial -> Receive Personal Grimoire & Junior Magic Knight rank at Power Rank D+
         if ("elder_wizard".equals(npcType)) {
             int secondRowY = actionY + 24;
             boolean alreadyHasGrimoire = isDevoted || (checkData != null && checkData.hasCourtGrimoire());
             boolean meetsRankD = rankIndex >= AdventurerRank.D.getIndex()
                     || (checkData != null && checkData.getRank().getIndex() >= AdventurerRank.D.getIndex());
+            com.pablo.tenseicraft.quests.PlayerQuestData qData = localPlayerCheck != null
+                    ? localPlayerCheck.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_QUEST_DATA)
+                    : null;
+            boolean trialActive = qData != null && qData.isQuestActive("court_magic_initiation");
+            boolean trialPassed = qData != null && (qData.isCompleted("court_magic_initiation") || qData.isQuestClaimed("court_magic_initiation"));
+
             if (alreadyHasGrimoire) {
                 Button doneBtn = Button.builder(Component.translatable("tenseicraft.social.elder_wizard.grimoire_done"), b -> {})
-                        .bounds(rightColumnX, secondRowY, 180, btnHeight)
+                        .bounds(rightColumnX, secondRowY, 185, btnHeight)
                         .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.grimoire_done.tooltip")))
                         .build();
                 doneBtn.active = false;
                 this.addRenderableWidget(doneBtn);
             } else if (meetsRankD) {
-                this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.elder_wizard.receive_grimoire"), b -> {
-                    ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE);
-                }).bounds(rightColumnX, secondRowY, 165, btnHeight)
-                .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.receive_grimoire.tooltip")))
-                .build());
+                if (trialPassed) {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.elder_wizard.receive_grimoire"), b -> {
+                        ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ELDER_WIZARD_RECEIVE_GRIMOIRE);
+                    }).bounds(rightColumnX, secondRowY, 195, btnHeight)
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.receive_grimoire.tooltip")))
+                    .build());
+                } else if (trialActive) {
+                    Button inProgBtn = Button.builder(Component.translatable("tenseicraft.social.elder_wizard.trial_in_progress"), b -> {})
+                            .bounds(rightColumnX, secondRowY, 195, btnHeight)
+                            .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.trial_in_progress.tooltip")))
+                            .build();
+                    inProgBtn.active = false;
+                    this.addRenderableWidget(inProgBtn);
+                } else {
+                    this.addRenderableWidget(Button.builder(Component.translatable("tenseicraft.social.elder_wizard.start_trial"), b -> {
+                        ModNetworking.sendNpcDialogueAction(entityId, NpcDialogueActionPayload.ACTION_ELDER_WIZARD_START_INITIATION);
+                    }).bounds(rightColumnX, secondRowY, 195, btnHeight)
+                    .tooltip(Tooltip.create(Component.translatable("tenseicraft.social.elder_wizard.start_trial.tooltip")))
+                    .build());
+                }
             } else {
                 Button lockedBtn = Button.builder(Component.translatable("tenseicraft.social.elder_wizard.grimoire_locked"), b -> {})
                         .bounds(rightColumnX, secondRowY, 195, btnHeight)

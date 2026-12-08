@@ -45,5 +45,9 @@ public class MenuKeyClientEvents {
         while (ModKeyMappings.PARTY_KEY.get().consumeClick()) {
             mc.setScreen(new PartyScreen());
         }
+
+        while (ModKeyMappings.OPEN_WORLD_MAP_KEY.get().consumeClick()) {
+            mc.setScreen(new com.pablo.tenseicraft.client.gui.WorldMapScreen());
+        }
     }
 }

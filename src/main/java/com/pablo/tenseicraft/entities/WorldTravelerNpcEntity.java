@@ -133,8 +133,16 @@ public class WorldTravelerNpcEntity extends PathfinderMob {
                     rpgData.unlockSkill("enhanced_perception");
                 }
                 ModNetworking.syncToPlayer(serverPlayer);
+                com.pablo.tenseicraft.events.QuestEvents.syncMainQuests(serverPlayer, true);
 
                 if (newlyUnlocked) {
+                    // Entregar suministros iniciales de bienvenida (set de herramientas de piedra + comida)
+                    giveStarterItem(serverPlayer, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD));
+                    giveStarterItem(serverPlayer, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE));
+                    giveStarterItem(serverPlayer, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_AXE));
+                    giveStarterItem(serverPlayer, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 8));
+                    giveStarterItem(serverPlayer, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 4));
+
                     PacketDistributor.sendToPlayer(serverPlayer, new com.pablo.tenseicraft.network.SkillUnlockedPayload(
                             "enhanced_perception",
                             "tenseicraft.skill.enhanced_perception.name",
@@ -145,6 +153,7 @@ public class WorldTravelerNpcEntity extends PathfinderMob {
                             serverPlayer.getX(), serverPlayer.getY() + 1.1D, serverPlayer.getZ(),
                             28, 0.45D, 0.6D, 0.45D, 0.08D);
                     serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.skill.enhanced_perception.unlocked_chat"));
+                    serverPlayer.sendSystemMessage(Component.translatable("tenseicraft.world_traveler.starter_kit_given"));
                 }
             }
 
@@ -176,6 +185,12 @@ public class WorldTravelerNpcEntity extends PathfinderMob {
             ));
         }
         return InteractionResult.sidedSuccess(this.level().isClientSide());
+    }
+
+    private static void giveStarterItem(ServerPlayer player, net.minecraft.world.item.ItemStack stack) {
+        if (!player.addItem(stack)) {
+            player.drop(stack, false);
+        }
     }
 
     @Override

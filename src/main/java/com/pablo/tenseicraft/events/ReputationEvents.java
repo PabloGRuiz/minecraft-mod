@@ -167,39 +167,59 @@ public class ReputationEvents {
             return;
         }
 
+        // Las kills del grupo cuentan para TODOS los miembros conectados del grupo (incluida pérdida de reputación / recompensa)
+        java.util.List<ServerPlayer> partyMembers = com.pablo.tenseicraft.party.PartyManager.getOnlinePartyMembers(player);
+
         // --- NEGATIVE REPUTATION / BOUNTY AT -100: KILLING INNOCENTS & FRIENDLY NPCS ---
         if (isFriendlyCivilianOrNpc(victim)) {
-            PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
-            boolean wasAlreadyPublicEnemyMax = (data != null && data.getReputationScore() <= -100);
-
+            int repLoss;
+            String reasonKey;
             if (victim instanceof Villager || victim instanceof TownswomanNpcEntity) {
-                modifyReputation(player, -15, "tenseicraft.reputation.reason.killed_civilian");
+                repLoss = -15;
+                reasonKey = "tenseicraft.reputation.reason.killed_civilian";
             } else if (victim instanceof IronGolem) {
-                modifyReputation(player, -10, "tenseicraft.reputation.reason.killed_golem");
+                repLoss = -10;
+                reasonKey = "tenseicraft.reputation.reason.killed_golem";
             } else {
-                modifyReputation(player, -20, "tenseicraft.reputation.reason.killed_adventurer");
+                repLoss = -20;
+                reasonKey = "tenseicraft.reputation.reason.killed_adventurer";
             }
 
-            if (wasAlreadyPublicEnemyMax) {
-                increaseBounty(player, com.pablo.tenseicraft.config.RpgServerConfig.getBountyPerCivilianKill());
+            for (ServerPlayer member : partyMembers) {
+                PlayerRpgData data = member.getData(ModAttachments.PLAYER_RPG_DATA);
+                boolean wasAlreadyPublicEnemyMax = (data != null && data.getReputationScore() <= -100);
+                modifyReputation(member, repLoss, reasonKey);
+                if (wasAlreadyPublicEnemyMax) {
+                    increaseBounty(member, com.pablo.tenseicraft.config.RpgServerConfig.getBountyPerCivilianKill());
+                }
+                if (member != player) {
+                    member.sendSystemMessage(Component.translatable(
+                            "tenseicraft.reputation.party_crime_notice", player.getName(), victim.getDisplayName()));
+                }
             }
             return;
         }
 
         // --- POSITIVE REPUTATION: DEFEATING FOES, BANDITS AND BOSSES ---
         if (victim instanceof BanditEntity) {
-            modifyReputation(player, 2, "tenseicraft.reputation.reason.killed_bandit");
+            for (ServerPlayer member : partyMembers) {
+                modifyReputation(member, 2, "tenseicraft.reputation.reason.killed_bandit");
+            }
             return;
         }
 
         if (victim instanceof Warden || victim instanceof WitherBoss) {
-            modifyReputation(player, 25, "tenseicraft.reputation.reason.killed_world_boss");
+            for (ServerPlayer member : partyMembers) {
+                modifyReputation(member, 25, "tenseicraft.reputation.reason.killed_world_boss");
+            }
             return;
         }
 
         // Check if boss from this mod
         if (victim instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity) {
-            modifyReputation(player, 15, "tenseicraft.reputation.reason.killed_boss");
+            for (ServerPlayer member : partyMembers) {
+                modifyReputation(member, 15, "tenseicraft.reputation.reason.killed_boss");
+            }
             return;
         }
 
@@ -218,12 +238,13 @@ public class ReputationEvents {
                 default -> 1;
             };
 
-            // Small chance or throttled for regular trash monsters so players don't hit +100 in 1 minute
-            long lastKillTick = player.getPersistentData().getLong("RpgLastMonsterRepTick");
-            long gameTime = player.level().getGameTime();
-            if (gameTime - lastKillTick >= 60 || bonus > 1) { // once every 3s for normal mobs
-                player.getPersistentData().putLong("RpgLastMonsterRepTick", gameTime);
-                modifyReputation(player, bonus, "tenseicraft.reputation.reason.killed_monster");
+            for (ServerPlayer member : partyMembers) {
+                long lastKillTick = member.getPersistentData().getLong("RpgLastMonsterRepTick");
+                long gameTime = member.level().getGameTime();
+                if (gameTime - lastKillTick >= 60 || bonus > 1) { // once every 3s for normal mobs
+                    member.getPersistentData().putLong("RpgLastMonsterRepTick", gameTime);
+                    modifyReputation(member, bonus, "tenseicraft.reputation.reason.killed_monster");
+                }
             }
         }
     }

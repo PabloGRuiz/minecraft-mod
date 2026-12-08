@@ -3,6 +3,7 @@ package com.pablo.tenseicraft.events;
 import com.pablo.tenseicraft.TenseiCraftMod;
 import com.pablo.tenseicraft.entities.ModEntities;
 import com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity;
+import com.pablo.tenseicraft.world.city.CapitalCityManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -14,6 +15,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -23,98 +25,74 @@ public class UndeadAdventurerSpawnEvents {
 
     public static final String LAST_BOSS_KEY = "LastUndeadBossTime";
     public static final String DEFEATED_BOSS_KEY = "DefeatedUndeadBossOnce";
-    private static final long BOSS_COOLDOWN_FIRST_TIME = 48000L;    // 40 min (2 días de Minecraft) antes de derrotarlo
-    private static final long BOSS_COOLDOWN_AFTER_DEFEAT = 120000L; // 100 min (5 días de Minecraft) tras derrotarlo
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        long gameTime = event.getServer().overworld().getGameTime();
-
-        // Check every 1200 ticks (60 seconds)
-        if (gameTime % 1200 != 0) return;
-
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (player.isSpectator() || !player.isAlive()) continue;
-            if (player.level().dimension() != Level.OVERWORLD) continue;
-
-            // Trigger requirement: Minecraft Experience Level >= 30
-            if (player.experienceLevel < 30) continue;
-
-            ServerLevel level = player.serverLevel();
-
-            // Solo aparece de noche o durante tormenta eléctrica
-            if (!level.isNight() && !level.isThundering()) continue;
-
-            long lastSpawn = player.getPersistentData().getLong(LAST_BOSS_KEY);
-            boolean hasDefeatedBefore = player.getPersistentData().getBoolean(DEFEATED_BOSS_KEY);
-
-            long cooldownRequired = hasDefeatedBefore ? BOSS_COOLDOWN_AFTER_DEFEAT : BOSS_COOLDOWN_FIRST_TIME;
-            if (lastSpawn > 0 && (gameTime - lastSpawn) < cooldownRequired) continue;
-
-            // Check if there is already an Undead Adventurer in the vicinity
-            if (!level.getEntitiesOfClass(UndeadAdventurerBossEntity.class, player.getBoundingBox().inflate(100.0)).isEmpty()) {
-                player.getPersistentData().putLong(LAST_BOSS_KEY, gameTime);
-                continue;
-            }
-
-            // Probabilidad reducida y controlada: 8% antes de la 1ª derrota, 1.5% tras haberlo derrotado
-            RandomSource random = level.getRandom();
-            float spawnChance = hasDefeatedBefore ? 0.015F : 0.08F;
-            if (random.nextFloat() < spawnChance) {
-                BlockPos spawnPos = findBossSpawnPos(level, player.blockPosition());
-                if (spawnPos != null) {
-                    UndeadAdventurerBossEntity boss = ModEntities.UNDEAD_ADVENTURER.get().create(level);
-                    if (boss != null) {
-                        boss.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
-                                random.nextFloat() * 360F, 0.0F);
-                        boss.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos), MobSpawnType.EVENT, null);
-                        boss.setTarget(player);
-                        level.addFreshEntity(boss);
-
-                        player.getPersistentData().putLong(LAST_BOSS_KEY, gameTime);
-
-                        // Atmospheric descent effects
-                        level.playSound(null, spawnPos, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 2.0F, 0.8F);
-                        level.playSound(null, spawnPos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.6F, 0.75F);
-                        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, spawnPos.getX() + 0.5, spawnPos.getY() + 1.0, spawnPos.getZ() + 0.5, 1, 0, 0, 0, 0);
-
-                        player.sendSystemMessage(Component.translatable("tenseicraft.undead_boss.spawn.aura"));
-                        player.sendSystemMessage(Component.translatable("tenseicraft.undead_boss.spawn.quote"));
-                    }
-                }
-            } else {
-                // Si la probabilidad falló, aplicar un retraso de 12000 ticks (10 minutos) antes de volver a intentar
-                player.getPersistentData().putLong(LAST_BOSS_KEY, gameTime - cooldownRequired + 12000L);
-            }
-        }
+        // El Aventurero No Muerto ya NO aparece aleatoriamente en el mundo:
+        // únicamente aparece al aceptar su Misión Especial irrepetible de Rango E en el Gremio de Aventureros.
     }
 
-    private static BlockPos findBossSpawnPos(ServerLevel level, BlockPos origin) {
-        RandomSource random = level.getRandom();
+    /**
+     * Genera al jefe Aventurero No Muerto en las afueras de Ciudad Vega (~200 bloques del centro)
+     * para la misión especial irrepetible de Rango E del Gremio.
+     */
+    public static BlockPos spawnUndeadBossForQuest(ServerLevel level, ServerPlayer player) {
+        if (level == null || player == null) return null;
+        ServerLevel overworld = level.getServer().overworld();
+        if (overworld == null) overworld = level;
 
-        for (int attempt = 0; attempt < 16; attempt++) {
-            // Spawn distance: 16 to 22 blocks away from player
-            double angle = random.nextDouble() * Math.PI * 2.0;
-            int dist = 16 + random.nextInt(7);
-            int dx = (int) Math.round(Math.cos(angle) * dist);
-            int dz = (int) Math.round(Math.sin(angle) * dist);
-
-            BlockPos checkCol = origin.offset(dx, 0, dz);
-            if (!level.hasChunkAt(checkCol)) continue;
-
-            for (int dy = 4; dy >= -4; dy--) {
-                BlockPos candidate = checkCol.above(dy);
-                BlockPos ground = candidate.below();
-                BlockState groundState = level.getBlockState(ground);
-                BlockState feetState = level.getBlockState(candidate);
-                BlockState headState = level.getBlockState(candidate.above());
-
-                if (groundState.isSolid() && feetState.isAir() && headState.isAir()) {
-                    return candidate;
-                }
-            }
+        BlockPos cityCenter = CapitalCityManager.resolveVegaCenter(overworld);
+        BlockPos spawnPos = findOutskirtsSpawnPos(overworld, cityCenter);
+        if (spawnPos == null) {
+            int fallbackX = cityCenter.getX() + 200;
+            int fallbackZ = cityCenter.getZ();
+            overworld.getChunk(fallbackX >> 4, fallbackZ >> 4);
+            int y = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fallbackX, fallbackZ);
+            spawnPos = new BlockPos(fallbackX, Math.max(overworld.getSeaLevel() + 1, y), fallbackZ);
         }
 
+        UndeadAdventurerBossEntity boss = ModEntities.UNDEAD_ADVENTURER.get().create(overworld);
+        if (boss == null) {
+            return null;
+        }
+        boss.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5,
+                overworld.getRandom().nextFloat() * 360F, 0.0F);
+        boss.finalizeSpawn(overworld, overworld.getCurrentDifficultyAt(spawnPos), MobSpawnType.EVENT, null);
+        boss.setPersistenceRequired();
+        overworld.addFreshEntity(boss);
+
+        overworld.playSound(null, spawnPos, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.8F, 0.8F);
+        overworld.playSound(null, spawnPos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.4F, 0.8F);
+        overworld.sendParticles(ParticleTypes.EXPLOSION_EMITTER, spawnPos.getX() + 0.5, spawnPos.getY() + 1.0, spawnPos.getZ() + 0.5, 1, 0, 0, 0, 0);
+
+        player.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.85F, 0.85F);
+        player.sendSystemMessage(Component.translatable("tenseicraft.undead_boss.spawn.aura"));
+        player.sendSystemMessage(Component.translatable("tenseicraft.undead_boss.spawn.quote"));
+        return spawnPos;
+    }
+
+    private static BlockPos findOutskirtsSpawnPos(ServerLevel level, BlockPos cityCenter) {
+        RandomSource random = level.getRandom();
+        for (int attempt = 0; attempt < 28; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            int dist = 190 + random.nextInt(26); // ~200 bloques del centro de Ciudad Vega (fuera de la muralla de radio 132)
+            int x = cityCenter.getX() + (int) Math.round(Math.cos(angle) * dist);
+            int z = cityCenter.getZ() + (int) Math.round(Math.sin(angle) * dist);
+            level.getChunk(x >> 4, z >> 4);
+            int surfY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            if (surfY < level.getSeaLevel() || surfY > 140) continue;
+
+            BlockPos candidate = new BlockPos(x, surfY, z);
+            BlockState ground = level.getBlockState(candidate.below());
+            BlockState feet = level.getBlockState(candidate);
+            BlockState head = level.getBlockState(candidate.above());
+            if (ground.blocksMotion() && ground.getFluidState().isEmpty()
+                    && feet.getFluidState().isEmpty() && head.getFluidState().isEmpty()
+                    && feet.getCollisionShape(level, candidate).isEmpty()
+                    && head.getCollisionShape(level, candidate.above()).isEmpty()) {
+                return candidate;
+            }
+        }
         return null;
     }
 }

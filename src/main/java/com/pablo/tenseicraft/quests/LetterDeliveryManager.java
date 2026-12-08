@@ -1,6 +1,11 @@
 package com.pablo.tenseicraft.quests;
 
 import com.pablo.tenseicraft.data.ModAttachments;
+import com.pablo.tenseicraft.entities.AdventurerNpcEntity;
+import com.pablo.tenseicraft.entities.AliceNpcEntity;
+import com.pablo.tenseicraft.entities.ElderWizardNpcEntity;
+import com.pablo.tenseicraft.entities.MeguNpcEntity;
+import com.pablo.tenseicraft.entities.RedfoxEntity;
 import com.pablo.tenseicraft.entities.TownswomanNpcEntity;
 import com.pablo.tenseicraft.network.ModNetworking;
 import net.minecraft.ChatFormatting;
@@ -44,11 +49,45 @@ public final class LetterDeliveryManager {
     }
 
     public static boolean isQuestLetter(ItemStack stack) {
-        if (stack.isEmpty() || !stack.is(Items.PAPER)) {
+        if (stack.isEmpty()) {
             return false;
         }
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
         return customData != null && customData.copyTag().contains(TAG_QUEST_ID);
+    }
+
+    private static net.minecraft.world.item.Item resolveDeliveryItem(String questId) {
+        if (questId == null) return Items.PAPER;
+        return switch (questId) {
+            case "capital_errand_arcane_seal" -> Items.AMETHYST_SHARD;
+            case "capital_errand_forge_order" -> Items.IRON_INGOT;
+            case "capital_errand_guard_dispatch" -> Items.MAP;
+            case "capital_errand_remedy_parcel" -> Items.HONEY_BOTTLE;
+            case "capital_errand_route_ledger" -> Items.BOOK;
+            default -> Items.PAPER;
+        };
+    }
+
+    private static String resolveDeliveryItemNameKey(String questId) {
+        if (questId == null) return "tenseicraft.quest.letter.item_name";
+        return switch (questId) {
+            case "capital_errand_arcane_seal" -> "tenseicraft.quest.delivery.arcane_seal.item_name";
+            case "capital_errand_forge_order" -> "tenseicraft.quest.delivery.forge_order.item_name";
+            case "capital_errand_guard_dispatch" -> "tenseicraft.quest.delivery.guard_dispatch.item_name";
+            case "capital_errand_remedy_parcel" -> "tenseicraft.quest.delivery.remedy_parcel.item_name";
+            case "capital_errand_route_ledger" -> "tenseicraft.quest.delivery.route_ledger.item_name";
+            default -> "tenseicraft.quest.letter.item_name";
+        };
+    }
+
+    private static boolean isSupportedDeliveryNpc(Entity target) {
+        return target instanceof Villager
+                || target instanceof TownswomanNpcEntity
+                || target instanceof AdventurerNpcEntity
+                || target instanceof ElderWizardNpcEntity
+                || target instanceof MeguNpcEntity
+                || target instanceof AliceNpcEntity
+                || target instanceof RedfoxEntity;
     }
 
     public static boolean startLetterQuest(ServerPlayer player, Quest quest, PlayerQuestData data) {
@@ -61,7 +100,7 @@ public final class LetterDeliveryManager {
             return false;
         }
 
-        LivingEntity recipient = pickRecipient(player);
+        LivingEntity recipient = pickRecipient(player, quest.id());
         if (recipient == null) {
             player.sendSystemMessage(Component.translatable("tenseicraft.quest.letter.no_recipient")
                     .withStyle(ChatFormatting.YELLOW));
@@ -72,9 +111,9 @@ public final class LetterDeliveryManager {
         BlockPos targetPos = recipient.blockPosition();
         int distBlocks = (int) Math.round(Math.hypot(recipient.getX() - player.getX(), recipient.getZ() - player.getZ()));
 
-        ItemStack letter = new ItemStack(Items.PAPER);
+        ItemStack letter = new ItemStack(resolveDeliveryItem(quest.id()));
         letter.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        letter.set(DataComponents.CUSTOM_NAME, Component.translatable("tenseicraft.quest.letter.item_name")
+        letter.set(DataComponents.CUSTOM_NAME, Component.translatable(resolveDeliveryItemNameKey(quest.id()))
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         letter.set(DataComponents.LORE, new ItemLore(List.of(
                 Component.translatable("tenseicraft.quest.letter.lore_recipient", targetName)
@@ -122,7 +161,7 @@ public final class LetterDeliveryManager {
         if (player == null || target == null || !isQuestLetter(heldStack)) {
             return false;
         }
-        if (!(target instanceof Villager) && !(target instanceof TownswomanNpcEntity)) {
+        if (!isSupportedDeliveryNpc(target)) {
             return false;
         }
 
@@ -254,10 +293,32 @@ public final class LetterDeliveryManager {
         }
     }
 
-    private static LivingEntity pickRecipient(ServerPlayer player) {
+    private static LivingEntity pickRecipient(ServerPlayer player, String questId) {
         ServerLevel level = player.serverLevel();
-        AABB box = player.getBoundingBox().inflate(160.0);
+        AABB box = player.getBoundingBox().inflate(180.0);
 
+        // 1. Destinatario temático prioritario según el tipo de encargo
+        List<LivingEntity> themed = new ArrayList<>();
+        if ("capital_errand_arcane_seal".equals(questId)) {
+            themed.addAll(level.getEntitiesOfClass(ElderWizardNpcEntity.class, box, LivingEntity::isAlive));
+        } else if ("capital_errand_forge_order".equals(questId)) {
+            themed.addAll(level.getEntitiesOfClass(MeguNpcEntity.class, box, LivingEntity::isAlive));
+        } else if ("capital_errand_guard_dispatch".equals(questId)) {
+            themed.addAll(level.getEntitiesOfClass(AdventurerNpcEntity.class, box, LivingEntity::isAlive));
+        } else if ("capital_errand_remedy_parcel".equals(questId)) {
+            themed.addAll(level.getEntitiesOfClass(AliceNpcEntity.class, box, LivingEntity::isAlive));
+            if (themed.isEmpty()) {
+                themed.addAll(level.getEntitiesOfClass(TownswomanNpcEntity.class, box, LivingEntity::isAlive));
+            }
+        } else if ("capital_errand_route_ledger".equals(questId)) {
+            themed.addAll(level.getEntitiesOfClass(RedfoxEntity.class, box, LivingEntity::isAlive));
+        }
+
+        if (!themed.isEmpty()) {
+            return themed.get(player.getRandom().nextInt(themed.size()));
+        }
+
+        // 2. Fallback general: ciudadanos y aldeanos de la ciudad
         List<LivingEntity> candidates = new ArrayList<>();
         for (Villager v : level.getEntitiesOfClass(Villager.class, box)) {
             if (v.isAlive() && !v.isBaby()) {

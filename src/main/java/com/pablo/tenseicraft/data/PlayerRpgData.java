@@ -581,6 +581,9 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     }
 
     public boolean consumeMana(Player player, float amount) {
+        if (this.grimoireSummoned && amount > 0.0f) {
+            amount *= 2.0f;
+        }
         if (player != null && com.pablo.tenseicraft.compat.irons.IronsSpellsCompat.isLoaded()) {
             boolean consumed = com.pablo.tenseicraft.compat.irons.IronsSpellsCompat.consumeIronsMana(player, amount);
             if (consumed) {
@@ -1216,9 +1219,9 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     public int getFactionStanding(FactionType faction) {
         if (faction == null) return 0;
         return switch (faction) {
-            case ADVENTURERS_GUILD -> Math.max(0, Math.min(MAX_FACTION_STANDING, guildFactionStanding));
-            case SPIRITUAL_REAPERS -> Math.max(0, Math.min(MAX_FACTION_STANDING, reaperFactionStanding));
-            case COURT_MAGES -> Math.max(0, Math.min(MAX_FACTION_STANDING, courtFactionStanding));
+            case ADVENTURERS_GUILD -> Math.max(0, Math.min(FactionType.ADVENTURERS_GUILD.getMaxStanding(), guildFactionStanding));
+            case SPIRITUAL_REAPERS -> Math.max(0, Math.min(FactionType.SPIRITUAL_REAPERS.getMaxStanding(), reaperFactionStanding));
+            case COURT_MAGES -> Math.max(0, Math.min(FactionType.COURT_MAGES.getMaxStanding(), courtFactionStanding));
             case HERALDS_OF_GODS -> getDivineAffinity();
         };
     }
@@ -1226,9 +1229,9 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
     public void setFactionStanding(FactionType faction, int value) {
         if (faction == null) return;
         switch (faction) {
-            case ADVENTURERS_GUILD -> this.guildFactionStanding = Math.max(0, Math.min(MAX_FACTION_STANDING, value));
-            case SPIRITUAL_REAPERS -> this.reaperFactionStanding = Math.max(0, Math.min(MAX_FACTION_STANDING, value));
-            case COURT_MAGES -> this.courtFactionStanding = Math.max(0, Math.min(MAX_FACTION_STANDING, value));
+            case ADVENTURERS_GUILD -> this.guildFactionStanding = Math.max(0, Math.min(FactionType.ADVENTURERS_GUILD.getMaxStanding(), value));
+            case SPIRITUAL_REAPERS -> this.reaperFactionStanding = Math.max(0, Math.min(FactionType.SPIRITUAL_REAPERS.getMaxStanding(), value));
+            case COURT_MAGES -> this.courtFactionStanding = Math.max(0, Math.min(FactionType.COURT_MAGES.getMaxStanding(), value));
             case HERALDS_OF_GODS -> setDivineAffinity(value);
         }
     }
@@ -1459,8 +1462,34 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
                     bonus += AncientRingItem.getDexterityAndLuckBonus(ancientOpt.get().stack());
                 }
             }
+
+            // Medallas Jerárquicas del Gremio de Aventureros (Esmeralda+: +10 Suerte; Netherita: +5 a todos excepto Suerte)
+            int medalTier = com.pablo.tenseicraft.items.GuildMedalItem.getEquippedMedalTier(player);
+            if (medalTier >= 5 && statType == StatType.LUCK) {
+                bonus += 10;
+            }
+            if (medalTier >= 7 && statType != StatType.LUCK) {
+                bonus += 5;
+            }
         }
         return bonus;
+    }
+
+    /**
+     * Límite máximo efectivo de puntos por atributo: aplica +10% por nivel de Medalla del Gremio equipada
+     * (hasta +70% con Medalla de Netherita: ej. 100 -> 170).
+     */
+    public int getEffectiveStatCap(Player player) {
+        SoulDensity density = getSoulDensity();
+        if (density.isUncapped()) {
+            return Integer.MAX_VALUE;
+        }
+        int baseCap = getSoulDensityStatCap();
+        int medalTier = com.pablo.tenseicraft.items.GuildMedalItem.getEquippedMedalTier(player);
+        if (medalTier <= 0) {
+            return baseCap;
+        }
+        return (int) Math.round(baseCap * (1.0D + medalTier * 0.10D));
     }
 
     public int getTotalStatPoints(StatType statType, int ignoredLevel) {
@@ -1490,7 +1519,7 @@ public class PlayerRpgData implements INBTSerializable<CompoundTag> {
         }
         SoulDensity density = getSoulDensity();
         if (!density.isUncapped()) {
-            total = Math.min(total, getSoulDensityStatCap());
+            total = Math.min(total, getEffectiveStatCap(player));
         }
         return total;
     }

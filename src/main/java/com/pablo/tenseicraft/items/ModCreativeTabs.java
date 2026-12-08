@@ -31,6 +31,13 @@ public class ModCreativeTabs {
                         output.accept(ModItems.COURT_ARCANE_RING.get());
                         output.accept(ModItems.MANA_FOCUS_PENDANT.get());
                         output.accept(ModItems.ARCHMAGE_AMETHYST_AMULET.get());
+                        output.accept(ModItems.COAL_GUILD_MEDAL.get());
+                        output.accept(ModItems.COPPER_GUILD_MEDAL.get());
+                        output.accept(ModItems.IRON_GUILD_MEDAL.get());
+                        output.accept(ModItems.GOLD_GUILD_MEDAL.get());
+                        output.accept(ModItems.EMERALD_GUILD_MEDAL.get());
+                        output.accept(ModItems.DIAMOND_GUILD_MEDAL.get());
+                        output.accept(ModItems.NETHERITE_GUILD_MEDAL.get());
                         output.accept(ModItems.SPIRITUAL_SWORD.get());
                         output.accept(ModItems.ADVENTURER_SPAWN_EGG.get());
                         output.accept(ModItems.TOWNSWOMAN_SPAWN_EGG.get());

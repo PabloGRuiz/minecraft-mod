@@ -28,7 +28,8 @@ public class MagicSpellProjectileEntity extends ThrowableProjectile implements I
     public enum SpellType {
         LOW_HEALING,
         LOW_PARALIZE,
-        ELEMENTAL_BALL
+        ELEMENTAL_BALL,
+        BASIC_ARCANE_BOLT
     }
 
     private static final EntityDataAccessor<Integer> TYPE_ORDINAL = SynchedEntityData
@@ -74,6 +75,7 @@ public class MagicSpellProjectileEntity extends ThrowableProjectile implements I
         return switch (type) {
             case LOW_HEALING -> new ItemStack(Items.GLISTERING_MELON_SLICE);
             case LOW_PARALIZE -> new ItemStack(Items.LIGHTNING_ROD);
+            case BASIC_ARCANE_BOLT -> new ItemStack(Items.AMETHYST_SHARD);
             case ELEMENTAL_BALL -> {
                 String elem = getElementName().toLowerCase();
                 yield switch (elem) {
@@ -110,6 +112,12 @@ public class MagicSpellProjectileEntity extends ThrowableProjectile implements I
                     if (this.random.nextFloat() < 0.2f) {
                         this.level().addParticle(ParticleTypes.GLOW, pos.x, pos.y, pos.z, 0, 0, 0);
                     }
+                }
+                case BASIC_ARCANE_BOLT -> {
+                    this.level().addParticle(ParticleTypes.ENCHANT, pos.x, pos.y, pos.z,
+                            (this.random.nextDouble() - 0.5) * 0.08, (this.random.nextDouble() - 0.5) * 0.08,
+                            (this.random.nextDouble() - 0.5) * 0.08);
+                    this.level().addParticle(ParticleTypes.END_ROD, pos.x, pos.y, pos.z, 0, 0, 0);
                 }
                 case ELEMENTAL_BALL -> {
                     String elem = getElementName().toLowerCase();
@@ -230,6 +238,21 @@ public class MagicSpellProjectileEntity extends ThrowableProjectile implements I
                                 true);
                     }
                 }
+                case BASIC_ARCANE_BOLT -> {
+                    net.minecraft.world.entity.Entity owner = this.getOwner();
+                    target.hurt(serverLevel.damageSources().indirectMagic(this, owner), Math.max(5.0F, this.spellPower));
+                    serverLevel.sendParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getY() + 1.0, target.getZ(),
+                            18, 0.35, 0.45, 0.35, 0.15);
+                    serverLevel.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + 1.0, target.getZ(),
+                            10, 0.25, 0.35, 0.25, 0.08);
+                    com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                            serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                            target.getX(), target.getY() + 1.0, target.getZ(),
+                            0.0D, 0.0D, 0.0D,
+                            0x4CC9F0, 0.85F, 12);
+                    serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                            SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 0.9F, 1.45F);
+                }
                 case ELEMENTAL_BALL -> {
                     triggerElementalExplosion(serverLevel, result.getLocation(), target);
                 }
@@ -245,6 +268,16 @@ public class MagicSpellProjectileEntity extends ThrowableProjectile implements I
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
             if (getSpellType() == SpellType.ELEMENTAL_BALL) {
                 triggerElementalExplosion(serverLevel, result.getLocation(), null);
+            } else if (getSpellType() == SpellType.BASIC_ARCANE_BOLT) {
+                Vec3 hit = result.getLocation();
+                serverLevel.sendParticles(ParticleTypes.END_ROD, hit.x, hit.y, hit.z, 10, 0.2, 0.2, 0.2, 0.06);
+                com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.send(
+                        serverLevel, com.pablo.tenseicraft.network.SpawnLodestoneVfxPayload.TYPE_RING_BURST,
+                        hit.x, hit.y, hit.z,
+                        0.0D, 0.0D, 0.0D,
+                        0x4CC9F0, 0.65F, 10);
+                serverLevel.playSound(null, hit.x, hit.y, hit.z,
+                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.75F, 1.5F);
             }
             this.discard();
         }

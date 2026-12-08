@@ -643,12 +643,11 @@ public class CombatEvents {
             advKiller.addExperience(25);
         }
 
-        boolean isHostile = (victim instanceof net.minecraft.world.entity.monster.Enemy 
-                || victim instanceof net.minecraft.world.entity.monster.Monster
-                || victim.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER
-                || victim instanceof com.pablo.tenseicraft.entities.BanditEntity);
+        // Ruta del Bien o del Mal: TODA entidad viva (monstruos, neutrales, aldeanos, NPCs, guardias, animales) otorga XP RPG
+        boolean validVictim = !(victim instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                && victim != responsiblePlayer;
 
-        if (responsiblePlayer instanceof ServerPlayer serverPlayer && isHostile) {
+        if (responsiblePlayer instanceof ServerPlayer serverPlayer && validVictim) {
             ThreatLevel threat = ThreatLevel.determineThreatLevel(victim);
 
             // Aumento de afinidad con la Espada Espiritual según el nivel de amenaza derrotado (hasta +15)
@@ -708,7 +707,7 @@ public class CombatEvents {
                 }
             }
 
-            int baseReward = getBaseXpForThreat(threat);
+            int baseReward = getBaseXpForEntity(victim, threat);
 
             // Detección y recompensa aumentada para Jefes de Cataclysm, Jefes Mundiales y Jefes del Mod
             boolean isBoss = com.pablo.tenseicraft.mobs.BossScalingHandler.isBoss(victim);
@@ -716,53 +715,62 @@ public class CombatEvents {
                 baseReward = Math.max(baseReward, com.pablo.tenseicraft.mobs.BossScalingHandler.getBossBaseXp(victim));
             }
 
-            // Otorgar XP RPG escalada exponencialmente al jugador responsable según la diferencia de rango
-            PlayerRpgData killerData = serverPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
-            int killerXp = baseReward;
-            if (killerData != null) {
-                AdventurerRank pRank = killerData.getRank();
-                killerXp = calculateRankScaledXp(baseReward, pRank, threat);
-
-                if (killerData.hasDivineBlessingUnlocked()) {
-                    killerData.addRpgXp(serverPlayer, killerXp);
+            // Las kills del grupo cuentan para TODOS los miembros conectados del grupo como si las hubieran hecho ellos
+            List<ServerPlayer> partyMembers = com.pablo.tenseicraft.party.PartyManager.getOnlinePartyMembers(serverPlayer);
+            for (ServerPlayer member : partyMembers) {
+                PlayerRpgData memberData = member.getData(ModAttachments.PLAYER_RPG_DATA);
+                if (memberData == null) continue;
+                int memberXp = calculateRankScaledXp(baseReward, memberData.getRank(), threat);
+                if (memberData.hasDivineBlessingUnlocked()) {
+                    memberData.addRpgXp(member, memberXp);
                 }
-
                 if (isBoss) {
-                    serverPlayer.sendSystemMessage(Component.translatable(
-                            "tenseicraft.combat.boss_defeated", victim.getDisplayName(), killerXp));
-                    serverPlayer.serverLevel().playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
-                            SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.1f);
+                    if (member == serverPlayer) {
+                        member.sendSystemMessage(Component.translatable(
+                                "tenseicraft.combat.boss_defeated", victim.getDisplayName(), memberXp));
+                        member.serverLevel().playSound(null, member.getX(), member.getY(), member.getZ(),
+                                SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.1f);
+                    } else {
+                        member.sendSystemMessage(Component.translatable(
+                                "tenseicraft.combat.boss_defeated_party", victim.getDisplayName(), memberXp));
+                    }
                 }
             }
 
-            // Repartir experiencia a los aventureros NPC y aliados de party cercanos
+            // Repartir experiencia a los aventureros NPC contratados cercanos
             List<LivingEntity> recipients = com.pablo.tenseicraft.party.PartyManager.getPartyXpRecipients(serverPlayer, 48.0);
             if (!recipients.isEmpty()) {
                 for (LivingEntity recipient : recipients) {
                     if (recipient instanceof AdventurerNpcEntity adv) {
                         int advShare = Math.max(isBoss ? 150 : 25, baseReward / recipients.size());
                         adv.addExperience(advShare);
-                        // Bonificación de afinidad en combate
                         if (adv.isHiredBy(serverPlayer) && (isBoss || threat.ordinal() >= ThreatLevel.C.ordinal())) {
                             adv.addAffinity(serverPlayer, isBoss ? 3 : 1);
-                        }
-                    } else if (recipient instanceof ServerPlayer allyPlayer && allyPlayer != serverPlayer) {
-                        PlayerRpgData allyData = allyPlayer.getData(ModAttachments.PLAYER_RPG_DATA);
-                        if (allyData != null && allyData.hasDivineBlessingUnlocked()) {
-                            // Cada aliado en party calcula su propio escalamiento exponencial según su propio rango
-                            int allyBase = Math.max(15, baseReward / 2);
-                            int allyXp = calculateRankScaledXp(allyBase, allyData.getRank(), threat);
-                            allyData.addRpgXp(allyPlayer, allyXp);
-
-                            if (isBoss) {
-                                allyPlayer.sendSystemMessage(Component.translatable(
-                                        "tenseicraft.combat.boss_defeated_party", victim.getDisplayName(), allyXp));
-                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Calcula la XP RPG base de cualquier entidad viva (hostil, neutral o NPC amigable)
+     * combinando su rango de amenaza y el promedio de sus estadísticas (vida, armadura y ataque).
+     */
+    public static int getBaseXpForEntity(LivingEntity victim, ThreatLevel threat) {
+        int rankXp = getBaseXpForThreat(threat);
+        double maxHp = Math.max(1.0D, victim.getMaxHealth());
+        double armor = Math.max(0.0D, victim.getArmorValue());
+        double attack = 0.0D;
+        var atkAttr = victim.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (atkAttr != null) {
+            attack = Math.max(0.0D, atkAttr.getValue());
+        }
+        // Puntuación basada en estadísticas reales de la entidad
+        int statXp = (int) Math.round(maxHp * 0.85D + armor * 3.0D + attack * 6.0D);
+        // Promediar rango + stats (para entidades fuertes o NPCs de ciudad/guardias otorga XP real y justa)
+        int blended = (rankXp + statXp) / 2;
+        return Math.max(15, Math.max(blended, Math.min(rankXp, statXp + 15)));
     }
 
     /**

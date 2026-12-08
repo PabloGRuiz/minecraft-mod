@@ -12,34 +12,52 @@ public class QuestRegistry {
     private static final Map<String, Quest> QUESTS = new LinkedHashMap<>();
 
     // =========================================================================
-    // MISIONES PRINCIPALES (HISTORIA OFICIAL DE TENSEICRAFT)
+    // MISIONES PRINCIPALES (HISTORIA OFICIAL DE TENSEICRAFT — INICIO EN CIUDAD VEGA)
     // =========================================================================
 
-    public static final Quest MAIN_01_WELCOME = register(Quest.mainQuest(
-            "main_01_welcome",
-            "tenseicraft.quest.main_01_welcome.title",
-            "tenseicraft.quest.main_01_welcome.desc",
-            "tenseicraft.quest.main_01_welcome.objective",
+    public static final Quest MAIN_01_TRAVELER = register(Quest.mainQuest(
+            "main_01_traveler",
+            "tenseicraft.quest.main_01_traveler.title",
+            "tenseicraft.quest.main_01_traveler.desc",
+            "tenseicraft.quest.main_01_traveler.objective",
             1,
             null
     ));
 
-    public static final Quest MAIN_02_ASCEND = register(Quest.mainQuest(
-            "main_02_ascend",
-            "tenseicraft.quest.main_02_ascend.title",
-            "tenseicraft.quest.main_02_ascend.desc",
-            "tenseicraft.quest.main_02_ascend.objective",
+    public static final Quest MAIN_02_GUILD = register(Quest.mainQuest(
+            "main_02_guild",
+            "tenseicraft.quest.main_02_guild.title",
+            "tenseicraft.quest.main_02_guild.desc",
+            "tenseicraft.quest.main_02_guild.objective",
             1,
-            "main_01_welcome"
+            "main_01_traveler"
     ));
 
-    public static final Quest MAIN_03_ADVENTURER = register(Quest.mainQuest(
-            "main_03_adventurer",
-            "tenseicraft.quest.main_03_adventurer.title",
-            "tenseicraft.quest.main_03_adventurer.desc",
-            "tenseicraft.quest.main_03_adventurer.objective",
+    public static final Quest MAIN_03_FIRST_BLOOD = register(Quest.mainQuest(
+            "main_03_first_blood",
+            "tenseicraft.quest.main_03_first_blood.title",
+            "tenseicraft.quest.main_03_first_blood.desc",
+            "tenseicraft.quest.main_03_first_blood.objective",
             1,
-            "main_02_ascend"
+            "main_02_guild"
+    ));
+
+    public static final Quest MAIN_04_ASCEND_E = register(Quest.mainQuest(
+            "main_04_ascend_e",
+            "tenseicraft.quest.main_04_ascend_e.title",
+            "tenseicraft.quest.main_04_ascend_e.desc",
+            "tenseicraft.quest.main_04_ascend_e.objective",
+            1,
+            "main_03_first_blood"
+    ));
+
+    public static final Quest MAIN_05_ASCEND_D = register(Quest.mainQuest(
+            "main_05_ascend_d",
+            "tenseicraft.quest.main_05_ascend_d.title",
+            "tenseicraft.quest.main_05_ascend_d.desc",
+            "tenseicraft.quest.main_05_ascend_d.objective",
+            1,
+            "main_04_ascend_e"
     ));
 
     public static int computeMainQuestRpgXp(AdventurerRank rank, int currentLevel) {
@@ -326,23 +344,165 @@ public class QuestRegistry {
             true
     ));
 
+    public static final Quest CAPITAL_ERRAND_ARCANE_SEAL = register(new Quest(
+            "capital_errand_arcane_seal",
+            "tenseicraft.quest.capital_errand_arcane_seal.title",
+            "tenseicraft.quest.capital_errand_arcane_seal.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.DELIVER_LETTER,
+            1,
+            0,
+            260,
+            ModItems.TENC.get(),
+            12,
+            14,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            14,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_FORGE_ORDER = register(new Quest(
+            "capital_errand_forge_order",
+            "tenseicraft.quest.capital_errand_forge_order.title",
+            "tenseicraft.quest.capital_errand_forge_order.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.DELIVER_LETTER,
+            1,
+            0,
+            260,
+            ModItems.TENC.get(),
+            12,
+            14,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            14,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_GUARD_DISPATCH = register(new Quest(
+            "capital_errand_guard_dispatch",
+            "tenseicraft.quest.capital_errand_guard_dispatch.title",
+            "tenseicraft.quest.capital_errand_guard_dispatch.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.DELIVER_LETTER,
+            1,
+            0,
+            250,
+            ModItems.TENC.get(),
+            11,
+            13,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            13,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_REMEDY_PARCEL = register(new Quest(
+            "capital_errand_remedy_parcel",
+            "tenseicraft.quest.capital_errand_remedy_parcel.title",
+            "tenseicraft.quest.capital_errand_remedy_parcel.desc",
+            null,
+            AdventurerRank.F,
+            QuestType.DELIVER_LETTER,
+            1,
+            0,
+            250,
+            ModItems.TENC.get(),
+            11,
+            13,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            13,
+            null,
+            true
+    ));
+
+    public static final Quest CAPITAL_ERRAND_ROUTE_LEDGER = register(new Quest(
+            "capital_errand_route_ledger",
+            "tenseicraft.quest.capital_errand_route_ledger.title",
+            "tenseicraft.quest.capital_errand_route_ledger.desc",
+            null,
+            AdventurerRank.E,
+            QuestType.DELIVER_LETTER,
+            1,
+            0,
+            340,
+            ModItems.TENC.get(),
+            18,
+            16,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            16,
+            null,
+            true
+    ));
+
     // =========================================================================
-    // MISIONES DE FACCIÓN: SEGADORES ESPIRITUALES (Alice — Rango A, Abismo)
+    // MISIÓN ESPECIAL IRREPETIBLE DEL GREMIO (RANGO E): EL AVENTURERO NO MUERTO
+    // =========================================================================
+
+    public static final Quest GUILD_SPECIAL_UNDEAD_ADVENTURER = register(new Quest(
+            "guild_special_undead_adventurer",
+            "tenseicraft.quest.guild_special_undead_adventurer.title",
+            "tenseicraft.quest.guild_special_undead_adventurer.desc",
+            null,
+            AdventurerRank.E,
+            QuestType.KILL_SPECIFIC_MOB,
+            1,
+            0,
+            1800,
+            ModItems.TENC.get(),
+            250,
+            60,
+            null,
+            false,
+            false,
+            null,
+            FactionType.ADVENTURERS_GUILD,
+            50,
+            null,
+            false
+    ));
+
+    // =========================================================================
+    // MISIONES DE FACCIÓN: SEGADORES ESPIRITUALES (Alice — Rango de Poder D+)
     // =========================================================================
 
     public static final Quest REAPER_ABYSS_VOIDBORN_SWEEP = register(Quest.factionQuest(
             "reaper_abyss_voidborn_sweep",
             "tenseicraft.quest.reaper_abyss_voidborn_sweep.title",
             "tenseicraft.quest.reaper_abyss_voidborn_sweep.desc",
-            FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
-            6, "any_voidborn", 1800, ModItems.TENC.get(), 6, 30, true
+            FactionType.SPIRITUAL_REAPERS, AdventurerRank.D, QuestType.KILL_ABYSS_VOIDBORN,
+            6, "any_voidborn", 1800, ModItems.TENC.get(), 60, 30, true
     ));
 
     public static final Quest REAPER_ABYSS_ELITE_HUNT = register(Quest.factionQuest(
             "reaper_abyss_elite_hunt",
             "tenseicraft.quest.reaper_abyss_elite_hunt.title",
             "tenseicraft.quest.reaper_abyss_elite_hunt.desc",
-            FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
+            FactionType.SPIRITUAL_REAPERS, AdventurerRank.D, QuestType.KILL_ABYSS_VOIDBORN,
             3, "elite_voidborn", 2800, ModItems.RADIANT_SOUL_GEM.get(), 1, 45, true
     ));
 
@@ -350,13 +510,21 @@ public class QuestRegistry {
             "reaper_abyss_colossal_purge",
             "tenseicraft.quest.reaper_abyss_colossal_purge.title",
             "tenseicraft.quest.reaper_abyss_colossal_purge.desc",
-            FactionType.SPIRITUAL_REAPERS, AdventurerRank.A, QuestType.KILL_ABYSS_VOIDBORN,
-            1, "boss_voidborn", 4500, ModItems.TENC.get(), 12, 70, true
+            FactionType.SPIRITUAL_REAPERS, AdventurerRank.D, QuestType.KILL_ABYSS_VOIDBORN,
+            1, "boss_voidborn", 4500, ModItems.TENC.get(), 120, 70, true
     ));
 
     // =========================================================================
-    // MISIONES DE FACCIÓN: MAGOS DE LA CORTE (Hechicero Anciano — Magos Fugitivos ISB)
+    // MISIONES DE FACCIÓN: MAGOS DE LA CORTE (Hechicero Anciano — Rango de Poder D+)
     // =========================================================================
+
+    public static final Quest COURT_MAGIC_INITIATION = register(Quest.factionQuest(
+            "court_magic_initiation",
+            "tenseicraft.quest.court_magic_initiation.title",
+            "tenseicraft.quest.court_magic_initiation.desc",
+            FactionType.COURT_MAGES, AdventurerRank.D, QuestType.CAST_BASIC_MAGIC_NEAR_EXAMINER,
+            1, null, 600, ModItems.TENC.get(), 100, 40, false
+    ));
 
     public static final Quest COURT_FUGITIVE_ANY = register(Quest.factionQuest(
             "court_fugitive_any",

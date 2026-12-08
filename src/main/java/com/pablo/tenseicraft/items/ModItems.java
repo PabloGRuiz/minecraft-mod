@@ -357,6 +357,22 @@ public class ModItems {
                     0xF5B82E,
                     new Item.Properties()));
 
+    // Medallas Jerárquicas del Gremio de Aventureros (Carbón -> Netherita, ranura Curios 'charm')
+    public static final DeferredItem<Item> COAL_GUILD_MEDAL = ITEMS.register("coal_guild_medal",
+            () -> new GuildMedalItem(GuildMedalItem.MedalTier.COAL));
+    public static final DeferredItem<Item> COPPER_GUILD_MEDAL = ITEMS.register("copper_guild_medal",
+            () -> new GuildMedalItem(GuildMedalItem.MedalTier.COPPER));
+    public static final DeferredItem<Item> IRON_GUILD_MEDAL = ITEMS.register("iron_guild_medal",
+            () -> new GuildMedalItem(GuildMedalItem.MedalTier.IRON));
+    public static final DeferredItem<Item> GOLD_GUILD_MEDAL = ITEMS.register("gold_guild_medal",
+            () -> new GuildMedalItem(GuildMedalItem.MedalTier.GOLD));
+    public static final DeferredItem<Item> EMERALD_GUILD_MEDAL = ITEMS.register("emerald_guild_medal",
+            () -> new GuildMedalItem(GuildMedalItem.MedalTier.EMERALD));
+    public static final DeferredItem<Item> DIAMOND_GUILD_MEDAL = ITEMS.register("diamond_guild_medal",
+            () -> new GuildMedalItem(GuildMedalItem.MedalTier.DIAMOND));
+    public static final DeferredItem<Item> NETHERITE_GUILD_MEDAL = ITEMS.register("netherite_guild_medal",
+            () -> new GuildMedalItem(GuildMedalItem.MedalTier.NETHERITE));
+
     // Huevo generador del Viajero de Mundos (???)
     public static final DeferredItem<Item> WORLD_TRAVELER_SPAWN_EGG = ITEMS.register("world_traveler_spawn_egg",
             () -> new DeferredSpawnEggItem(

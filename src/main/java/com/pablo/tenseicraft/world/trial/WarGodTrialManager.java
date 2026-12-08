@@ -106,13 +106,9 @@ public class WarGodTrialManager {
             return;
 
         LivingEntity victim = event.getEntity();
-        boolean isHostile = (victim instanceof Monster
-                || victim instanceof Enemy
-                || victim.getType().getCategory() == MobCategory.MONSTER
-                || victim instanceof com.pablo.tenseicraft.entities.BanditEntity);
-
-        if (!isHostile)
+        if (victim instanceof net.minecraft.world.entity.decoration.ArmorStand) {
             return;
+        }
 
         ServerPlayer player = null;
         Entity sourceEntity = event.getSource().getEntity();
@@ -124,27 +120,29 @@ public class WarGodTrialManager {
             player = sp;
         }
 
-        if (player == null)
+        if (player == null || victim == player)
             return;
 
-        PlayerRpgData data = player.getData(ModAttachments.PLAYER_RPG_DATA);
-        if (data != null && !data.hasKilledFirstMonster()) {
-            data.setHasKilledFirstMonster(true);
-            if (data.getPatronGod() == null) {
-                GreekGod chosenGod = GreekGod.pickRandom(player.getRandom());
-                data.setPatronGodId(chosenGod.getId());
+        for (ServerPlayer member : com.pablo.tenseicraft.party.PartyManager.getOnlinePartyMembers(player)) {
+            PlayerRpgData data = member.getData(ModAttachments.PLAYER_RPG_DATA);
+            if (data != null && !data.hasKilledFirstMonster()) {
+                data.setHasKilledFirstMonster(true);
+                if (data.getPatronGod() == null) {
+                    GreekGod chosenGod = GreekGod.pickRandom(member.getRandom());
+                    data.setPatronGodId(chosenGod.getId());
+                }
+                ModNetworking.syncToPlayer(member);
+                com.pablo.tenseicraft.events.QuestEvents.syncMainQuests(member, true);
+
+                member.sendSystemMessage(Component.empty());
+                member.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.header"));
+                member.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.desc"));
+                member.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.hint"));
+                member.sendSystemMessage(Component.empty());
+
+                member.level().playSound(null, member.getX(), member.getY(), member.getZ(),
+                        SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9f, 1.4f);
             }
-            ModNetworking.syncToPlayer(player);
-            com.pablo.tenseicraft.events.QuestEvents.syncMainQuests(player, true);
-
-            player.sendSystemMessage(Component.empty());
-            player.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.header"));
-            player.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.desc"));
-            player.sendSystemMessage(Component.translatable("tenseicraft.trial.olympus_gaze.hint"));
-            player.sendSystemMessage(Component.empty());
-
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9f, 1.4f);
         }
     }
 

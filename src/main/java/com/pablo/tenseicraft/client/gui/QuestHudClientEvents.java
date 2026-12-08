@@ -134,9 +134,9 @@ public class QuestHudClientEvents {
         }
 
         Quest quest = QuestRegistry.getQuest(pinnedId);
-        if (quest == null && pinnedId.startsWith("daily_")) {
+        if (quest == null && DailyQuestManager.isTimedGuildContractId(pinnedId)) {
             AdventurerRank rank = (rpgData != null) ? rpgData.getRank() : AdventurerRank.F;
-            DailyQuestManager.getDailyQuests(player.level(), rank);
+            DailyQuestManager.getHourlyGuildQuests(questData, rank);
             quest = QuestRegistry.getQuest(pinnedId);
         }
         if (quest == null) {

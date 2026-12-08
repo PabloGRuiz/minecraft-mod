@@ -1,13 +1,20 @@
 package com.pablo.tenseicraft.world.city;
 
 import com.mojang.serialization.MapCodec;
+import com.pablo.tenseicraft.TenseiCraftMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -15,24 +22,126 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
- * Súper Ciudad amurallada de 9x9 manzanas (180x180 bloques) dividida en 5 distritos temáticos.
- * Combina edificios de CTOV (.nbt) y la Casa del Gremio (tenseicraft:guild_house).
+ * Ciudad Vega: ciudad circular amurallada única en bioma de Pradera (#tenseicraft:plains_city),
+ * construida alrededor de un gran Bosque Central con caminos estandarizados y parcelas vacías para el jugador.
  */
 public class CapitalCityStructure extends Structure {
 
     public static final MapCodec<CapitalCityStructure> CODEC = simpleCodec(CapitalCityStructure::new);
 
+    public static final TagKey<Biome> PLAINS_CITY_BIOME_TAG = TagKey.create(
+            Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(TenseiCraftMod.MOD_ID, "plains_city")
+    );
+
+    private static final Map<Long, ChunkPos> UNIQUE_VEGA_CHUNK_BY_SEED = new ConcurrentHashMap<>();
+
     public CapitalCityStructure(StructureSettings settings) {
         super(settings);
+    }
+
+    public static ChunkPos getCachedUniqueVegaChunk(long seed) {
+        return UNIQUE_VEGA_CHUNK_BY_SEED.get(seed);
+    }
+
+    /**
+     * Resuelve el ÚNICO chunk exacto de Ciudad Vega desde un ServerLevel (usado por CapitalCityManager para spawn y NPCs).
+     * Garantiza coincidencia 100% exacta con el worldgen sin depender de ChunkGenerator.findNearestMapStructure.
+     */
+    public static ChunkPos resolveUniqueVegaChunk(ServerLevel overworld) {
+        return findUniqueVegaChunk(
+                overworld.getSeed(),
+                overworld.getChunkSource().getGenerator().getBiomeSource(),
+                overworld.getChunkSource().randomState().sampler(),
+                biome -> biome.is(PLAINS_CITY_BIOME_TAG)
+        );
+    }
+
+    /**
+     * Determina de forma 100% determinística por semilla el ÚNICO chunk de Ciudad Vega en todo el mundo,
+     * buscando en espiral desde (0, 0) el primer candidato en bioma de Pradera (#tenseicraft:plains_city).
+     */
+    private static ChunkPos resolveUniqueVegaChunk(GenerationContext context) {
+        return findUniqueVegaChunk(
+                context.seed(),
+                context.chunkGenerator().getBiomeSource(),
+                context.randomState().sampler(),
+                context.validBiome()
+        );
+    }
+
+    private static ChunkPos findUniqueVegaChunk(long seed, BiomeSource biomeSource, Climate.Sampler sampler,
+                                                Predicate<Holder<Biome>> validBiomePredicate) {
+        return UNIQUE_VEGA_CHUNK_BY_SEED.computeIfAbsent(seed, s -> {
+            int step = CapitalCityPlacement.SEARCH_STEP_CHUNKS;
+            int maxRing = CapitalCityPlacement.SEARCH_MAX_RADIUS_CHUNKS / step;
+
+            for (int ring = 0; ring <= maxRing; ring++) {
+                for (int ix = -ring; ix <= ring; ix++) {
+                    for (int iz = -ring; iz <= ring; iz++) {
+                        if (Math.max(Math.abs(ix), Math.abs(iz)) != ring) {
+                            continue;
+                        }
+                        int cx = ix * step;
+                        int cz = iz * step;
+                        int bx = (cx << 4) + 8;
+                        int bz = (cz << 4) + 8;
+
+                        Holder<Biome> centerBiome = biomeSource.getNoiseBiome(
+                                QuartPos.fromBlock(bx),
+                                QuartPos.fromBlock(68),
+                                QuartPos.fromBlock(bz),
+                                sampler
+                        );
+                        if (!isValidPlainsCityBiome(validBiomePredicate, centerBiome)) {
+                            continue;
+                        }
+
+                        // Verificar también que al menos 3 de 4 puntos alrededor del centro sean pradera/tierra firme
+                        // para evitar generar en un islote diminuto rodeado de océano
+                        int validSurrounding = 0;
+                        int[][] checks = {{-64, 0}, {64, 0}, {0, -64}, {0, 64}};
+                        for (int[] off : checks) {
+                            Holder<Biome> nb = biomeSource.getNoiseBiome(
+                                    QuartPos.fromBlock(bx + off[0]),
+                                    QuartPos.fromBlock(68),
+                                    QuartPos.fromBlock(bz + off[1]),
+                                    sampler
+                            );
+                            if (!nb.is(BiomeTags.IS_OCEAN) && !nb.is(BiomeTags.IS_DEEP_OCEAN)) {
+                                validSurrounding++;
+                            }
+                        }
+                        if (validSurrounding >= 3) {
+                            return new ChunkPos(cx, cz);
+                        }
+                    }
+                }
+            }
+            return new ChunkPos(0, 0);
+        });
+    }
+
+    private static boolean isValidPlainsCityBiome(Predicate<Holder<Biome>> validBiomePredicate, Holder<Biome> biome) {
+        return validBiomePredicate.test(biome)
+                && !biome.is(BiomeTags.IS_OCEAN)
+                && !biome.is(BiomeTags.IS_DEEP_OCEAN)
+                && !biome.is(BiomeTags.IS_RIVER);
     }
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         ChunkPos chunkPos = context.chunkPos();
-        boolean isInitialCapital = (chunkPos.x == 0 && chunkPos.z == 0);
+        ChunkPos uniqueVega = resolveUniqueVegaChunk(context);
+        if (!chunkPos.equals(uniqueVega)) {
+            return Optional.empty();
+        }
 
         int centerX = chunkPos.getMiddleBlockX();
         int centerZ = chunkPos.getMiddleBlockZ();
@@ -41,41 +150,23 @@ public class CapitalCityStructure extends Structure {
         int centerSurface = context.chunkGenerator().getBaseHeight(
                 centerX, centerZ, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
 
-        if (!isInitialCapital) {
-            Holder<Biome> biome = context.chunkGenerator().getBiomeSource().getNoiseBiome(
-                    QuartPos.fromBlock(centerX),
-                    QuartPos.fromBlock(centerSurface),
-                    QuartPos.fromBlock(centerZ),
-                    context.randomState().sampler()
-            );
-            if (!context.validBiome().test(biome)
-                    || biome.is(BiomeTags.IS_OCEAN)
-                    || biome.is(BiomeTags.IS_DEEP_OCEAN)
-                    || biome.is(BiomeTags.IS_RIVER)) {
-                return Optional.empty();
-            }
-            if (centerSurface < seaLevel - 2 || centerSurface > 106) {
-                return Optional.empty();
-            }
-        }
-
-        // Muestreo de alturas alrededor del centro para suavizar la plataforma de la ciudad
-        int sampleSum = centerSurface;
+        // Muestreo de alturas alrededor del centro para suavizar la plataforma circular de la ciudad
+        int sampleSum = Math.max(seaLevel + 2, Math.min(96, centerSurface));
         int sampleCount = 1;
-        int[][] offsets = {{-40, 0}, {40, 0}, {0, -40}, {0, 40}};
+        int[][] offsets = {{-64, 0}, {64, 0}, {0, -64}, {0, 64}};
         for (int[] off : offsets) {
             int h = context.chunkGenerator().getBaseHeight(
                     centerX + off[0], centerZ + off[1],
                     Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
-            if (h >= seaLevel - 4 && h <= 118) {
+            if (h >= seaLevel - 4 && h <= 112) {
                 sampleSum += h;
                 sampleCount++;
             }
         }
-        int baseY = Math.max(seaLevel + 2, Math.min(108, Math.round((float) sampleSum / sampleCount)));
+        int baseY = Math.max(seaLevel + 2, Math.min(96, Math.round((float) sampleSum / sampleCount)));
         BlockPos origin = new BlockPos(centerX, baseY, centerZ);
 
-        return Optional.of(new GenerationStub(origin, builder -> generatePieces(builder, context, centerX, baseY, centerZ, isInitialCapital)));
+        return Optional.of(new GenerationStub(origin, builder -> generatePieces(builder, context, centerX, baseY, centerZ, true)));
     }
 
     private void generatePieces(StructurePiecesBuilder builder, GenerationContext context,

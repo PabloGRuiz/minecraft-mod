@@ -190,6 +190,10 @@ public class AdventurerNpcEntity extends PathfinderMob implements RpgCombatDueli
         return this.entityData != null ? this.entityData.get(DATA_IS_GATE_GUARD) : this.gateGuard;
     }
 
+    public String getGuardGateKey() {
+        return this.guardGateKey != null ? this.guardGateKey : "";
+    }
+
     public void configureAsGateGuard(net.minecraft.core.BlockPos post, String gateKey, AdventurerRank rank) {
         this.gateGuard = true;
         this.guardPostPos = post;

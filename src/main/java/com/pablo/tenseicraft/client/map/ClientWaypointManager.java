@@ -1,0 +1,168 @@
+package com.pablo.tenseicraft.client.map;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
+import com.pablo.tenseicraft.TenseiCraftMod;
+import com.pablo.tenseicraft.quests.LetterDeliveryManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.fml.loading.FMLPaths;
+
+import java.io.IOException;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Administra los Waypoints personalizados del jugador (guardados en config/tenseicraft_waypoints.json)
+ * y extrae los objetivos dorados de misiones activas (cartas y encargos de entrega).
+ */
+public final class ClientWaypointManager {
+
+    public record Waypoint(String id, String name, int x, int y, int z, int colorRgb, String dimension) {}
+
+    public record QuestObjectiveMarker(String questId, String label, int x, int y, int z) {}
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Path SAVE_PATH = FMLPaths.CONFIGDIR.get().resolve("tenseicraft_waypoints.json");
+
+    private static Map<String, List<Waypoint>> store = null;
+
+    private ClientWaypointManager() {}
+
+    private static void ensureLoaded() {
+        if (store != null) return;
+        store = new HashMap<>();
+        if (Files.exists(SAVE_PATH)) {
+            try {
+                String json = Files.readString(SAVE_PATH, StandardCharsets.UTF_8);
+                Type type = new TypeToken<Map<String, List<Waypoint>>>() {}.getType();
+                Map<String, List<Waypoint>> loaded = GSON.fromJson(json, type);
+                if (loaded != null) {
+                    store.putAll(loaded);
+                }
+            } catch (Exception e) {
+                TenseiCraftMod.LOGGER.warn("No se pudieron cargar los waypoints de TenseiCraft: {}", e.getMessage());
+            }
+        }
+    }
+
+    private static void save() {
+        if (store == null) return;
+        try {
+            Files.createDirectories(SAVE_PATH.getParent());
+            Files.writeString(SAVE_PATH, GSON.toJson(store), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            TenseiCraftMod.LOGGER.warn("No se pudieron guardar los waypoints de TenseiCraft: {}", e.getMessage());
+        }
+    }
+
+    public static String getCurrentWorldKey(Minecraft mc) {
+        if (mc == null) return "default";
+        if (mc.isLocalServer() && mc.getSingleplayerServer() != null) {
+            return "sp_" + mc.getSingleplayerServer().getWorldData().getLevelName();
+        }
+        if (mc.getCurrentServer() != null && mc.getCurrentServer().ip != null) {
+            return "mp_" + mc.getCurrentServer().ip.replace(':', '_');
+        }
+        return "default";
+    }
+
+    public static String getCurrentDimensionId(Minecraft mc) {
+        if (mc == null || mc.level == null) return "minecraft:overworld";
+        return mc.level.dimension().location().toString();
+    }
+
+    public static List<Waypoint> getWaypointsForCurrentDimension(Minecraft mc) {
+        ensureLoaded();
+        String worldKey = getCurrentWorldKey(mc);
+        String dimId = getCurrentDimensionId(mc);
+        List<Waypoint> all = store.getOrDefault(worldKey, List.of());
+        List<Waypoint> filtered = new ArrayList<>();
+        for (Waypoint wp : all) {
+            if (wp != null && dimId.equals(wp.dimension())) {
+                filtered.add(wp);
+            }
+        }
+        return filtered;
+    }
+
+    public static Waypoint addWaypoint(Minecraft mc, String name, int x, int y, int z, int colorRgb) {
+        ensureLoaded();
+        String worldKey = getCurrentWorldKey(mc);
+        String dimId = getCurrentDimensionId(mc);
+        String safeName = (name == null || name.isBlank()) ? "Waypoint" : name.trim();
+        Waypoint wp = new Waypoint(UUID.randomUUID().toString(), safeName, x, y, z, colorRgb & 0xFFFFFF, dimId);
+        store.computeIfAbsent(worldKey, k -> new ArrayList<>()).add(wp);
+        save();
+        return wp;
+    }
+
+    public static boolean removeWaypoint(Minecraft mc, String waypointId) {
+        ensureLoaded();
+        String worldKey = getCurrentWorldKey(mc);
+        List<Waypoint> list = store.get(worldKey);
+        if (list == null) return false;
+        boolean removed = list.removeIf(w -> w != null && waypointId.equals(w.id()));
+        if (removed) {
+            save();
+        }
+        return removed;
+    }
+
+    /**
+     * Extrae todos los objetivos activos de misiones de entrega/cartas en el inventario del jugador
+     * para marcarlos con el símbolo dorado de misión en el minimapa y el mapa completo.
+     */
+    public static List<QuestObjectiveMarker> getActiveQuestObjectives(Player player) {
+        List<QuestObjectiveMarker> markers = new ArrayList<>();
+        if (player == null) return markers;
+
+        for (ItemStack stack : player.getInventory().items) {
+            extractLetterMarker(stack, markers);
+        }
+        extractLetterMarker(player.getOffhandItem(), markers);
+
+        // Marcadores de misiones especiales con coordenadas guardadas en PlayerQuestData (ej. Aventurero No Muerto)
+        com.pablo.tenseicraft.quests.PlayerQuestData qData = player.getData(com.pablo.tenseicraft.data.ModAttachments.PLAYER_QUEST_DATA);
+        if (qData != null) {
+            for (var entry : qData.getQuestTargetPositions().entrySet()) {
+                String qId = entry.getKey();
+                net.minecraft.core.BlockPos pos = entry.getValue();
+                if (pos != null && qData.isQuestActive(qId) && !qData.isCompleted(qId, player)) {
+                    com.pablo.tenseicraft.quests.Quest q = com.pablo.tenseicraft.quests.QuestRegistry.getQuest(qId);
+                    String label = (q != null) ? q.getTitle().getString() : qId;
+                    markers.add(new QuestObjectiveMarker(qId, label, pos.getX(), pos.getY(), pos.getZ()));
+                }
+            }
+        }
+        return markers;
+    }
+
+    private static void extractLetterMarker(ItemStack stack, List<QuestObjectiveMarker> out) {
+        if (!LetterDeliveryManager.isQuestLetter(stack)) return;
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        if (cd == null) return;
+        CompoundTag tag = cd.copyTag();
+        if (!tag.contains(LetterDeliveryManager.TAG_TARGET_X) || !tag.contains(LetterDeliveryManager.TAG_TARGET_Z)) {
+            return;
+        }
+        String qId = tag.getString(LetterDeliveryManager.TAG_QUEST_ID);
+        String targetName = tag.getString(LetterDeliveryManager.TAG_TARGET_NAME);
+        int tx = tag.getInt(LetterDeliveryManager.TAG_TARGET_X);
+        int ty = tag.getInt(LetterDeliveryManager.TAG_TARGET_Y);
+        int tz = tag.getInt(LetterDeliveryManager.TAG_TARGET_Z);
+        out.add(new QuestObjectiveMarker(qId, targetName.isEmpty() ? "Entrega" : targetName, tx, ty, tz));
+    }
+}

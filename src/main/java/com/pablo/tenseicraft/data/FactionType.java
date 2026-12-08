@@ -19,8 +19,8 @@ public enum FactionType {
             ChatFormatting.GOLD,
             0xFFD4AF37,
             "Maestro del Gremio",
-            "Contratos diarios y misiones de rango para proteger asentamientos.",
-            500
+            "Contratos rotativos de 1 hora y encargos del Gremio para proteger asentamientos.",
+            750
     ),
     SPIRITUAL_REAPERS(
             "reapers",
@@ -123,6 +123,10 @@ public enum FactionType {
     }
 
     public String getRelationTierKey(int standing) {
+        if (this == ADVENTURERS_GUILD) {
+            int tier = getHierarchyTier(standing);
+            return tier > 0 ? ("tenseicraft.faction.guild.tier." + tier) : "tenseicraft.faction.tier.neutral";
+        }
         if (this == HERALDS_OF_GODS) {
             if (standing >= 200) return "tenseicraft.faction.heralds.tier.4";
             if (standing >= 100) return "tenseicraft.faction.heralds.tier.3";
@@ -131,25 +135,21 @@ public enum FactionType {
             return "tenseicraft.faction.heralds.tier.0";
         }
         if (standing >= 400) return switch (this) {
-            case ADVENTURERS_GUILD -> "tenseicraft.faction.guild.tier.4";
             case SPIRITUAL_REAPERS -> "tenseicraft.faction.reapers.tier.4";
             case COURT_MAGES -> "tenseicraft.faction.court.tier.4";
             default -> "tenseicraft.faction.generic.tier.4";
         };
         if (standing >= 250) return switch (this) {
-            case ADVENTURERS_GUILD -> "tenseicraft.faction.guild.tier.3";
             case SPIRITUAL_REAPERS -> "tenseicraft.faction.reapers.tier.3";
             case COURT_MAGES -> "tenseicraft.faction.court.tier.3";
             default -> "tenseicraft.faction.generic.tier.3";
         };
         if (standing >= 120) return switch (this) {
-            case ADVENTURERS_GUILD -> "tenseicraft.faction.guild.tier.2";
             case SPIRITUAL_REAPERS -> "tenseicraft.faction.reapers.tier.2";
             case COURT_MAGES -> "tenseicraft.faction.court.tier.2";
             default -> "tenseicraft.faction.generic.tier.2";
         };
         if (standing >= 40) return switch (this) {
-            case ADVENTURERS_GUILD -> "tenseicraft.faction.guild.tier.1";
             case SPIRITUAL_REAPERS -> "tenseicraft.faction.reapers.tier.1";
             case COURT_MAGES -> "tenseicraft.faction.court.tier.1";
             default -> "tenseicraft.faction.generic.tier.1";
@@ -166,6 +166,15 @@ public enum FactionType {
     }
 
     public int getNextTierThreshold(int standing) {
+        if (this == ADVENTURERS_GUILD) {
+            if (standing < 40) return 40;
+            if (standing < 100) return 100;
+            if (standing < 180) return 180;
+            if (standing < 280) return 280;
+            if (standing < 400) return 400;
+            if (standing < 550) return 550;
+            return 750;
+        }
         if (this == HERALDS_OF_GODS) {
             if (standing < 25) return 25;
             if (standing < 50) return 50;
@@ -177,6 +186,81 @@ public enum FactionType {
         if (standing < 250) return 250;
         if (standing < 400) return 400;
         return 500;
+    }
+
+    public int getHierarchyTier(int standing) {
+        if (this == ADVENTURERS_GUILD) {
+            if (standing >= 750) return 7; // Netherita
+            if (standing >= 550) return 6; // Diamante
+            if (standing >= 400) return 5; // Esmeralda
+            if (standing >= 280) return 4; // Oro
+            if (standing >= 180) return 3; // Hierro
+            if (standing >= 100) return 2; // Cobre
+            if (standing >= 40) return 1;  // Carbón
+            return 0;
+        }
+        if (this == HERALDS_OF_GODS) {
+            if (standing >= 200) return 4;
+            if (standing >= 100) return 3;
+            if (standing >= 50) return 2;
+            if (standing >= 25) return 1;
+            return 0;
+        }
+        if (standing >= 400) return 4;
+        if (standing >= 250) return 3;
+        if (standing >= 120) return 2;
+        if (standing >= 40) return 1;
+        return 0;
+    }
+
+    /**
+     * Multiplicador de recompensas (Tencs y XP) para misiones del Gremio según el rango mineral (0..7).
+     */
+    public static float getGuildRewardMultiplier(int guildStanding) {
+        return switch (ADVENTURERS_GUILD.getHierarchyTier(guildStanding)) {
+            case 1 -> 1.15f; // Carbón
+            case 2 -> 1.30f; // Cobre
+            case 3 -> 1.50f; // Hierro
+            case 4 -> 1.75f; // Oro
+            case 5 -> 2.00f; // Esmeralda
+            case 6 -> 2.25f; // Diamante
+            case 7 -> 2.50f; // Netherita
+            default -> 1.00f;
+        };
+    }
+
+    public MutableComponent getHierarchyBadge(int standing) {
+        return Component.literal("[" + icon + " ")
+                .append(getRelationTitleComponent(standing))
+                .append("]")
+                .withStyle(color, ChatFormatting.BOLD);
+    }
+
+    /**
+     * Determina la facción con mayor progreso de jerarquía del jugador (mínimo Nivel 1 alcanzado).
+     * Si el jugador aún no alcanzó un rango de jerarquía en ninguna facción, devuelve {@code null}.
+     */
+    public static FactionType getPredominantFaction(PlayerRpgData data) {
+        if (data == null) return null;
+        FactionType best = null;
+        double bestRatio = -1.0D;
+        int bestTier = 0;
+        int bestStanding = -1;
+
+        for (FactionType faction : values()) {
+            int standing = data.getFactionStanding(faction);
+            int tier = faction.getHierarchyTier(standing);
+            if (tier < 1) continue;
+            double ratio = (double) standing / Math.max(1, faction.getMaxStanding());
+            if (ratio > bestRatio + 0.0001D
+                    || (Math.abs(ratio - bestRatio) <= 0.0001D && (tier > bestTier || (tier == bestTier && standing > bestStanding)))) {
+                best = faction;
+                bestRatio = ratio;
+                bestTier = tier;
+                bestStanding = standing;
+            }
+        }
+        return best;
     }
 
     public static FactionType fromId(String id) {

@@ -104,6 +104,10 @@ public class ElderWizardNpcEntity extends PathfinderMob {
 
             AdventurerRank rank = data.getRank();
             boolean hasGrimoire = data.hasCourtGrimoire();
+            com.pablo.tenseicraft.quests.PlayerQuestData questData = serverPlayer.getData(ModAttachments.PLAYER_QUEST_DATA);
+            boolean trialActive = questData != null && questData.isQuestActive("court_magic_initiation");
+            boolean trialCompleted = questData != null && (questData.isCompleted("court_magic_initiation") || questData.isQuestClaimed("court_magic_initiation"));
+
             if (data.getFactionStanding(com.pablo.tenseicraft.data.FactionType.COURT_MAGES) > 0 && !data.hasManaZoneUnlocked()) {
                 com.pablo.tenseicraft.magic.GrimoireElementHelper.grantManaZone(serverPlayer, data);
             }
@@ -114,7 +118,13 @@ public class ElderWizardNpcEntity extends PathfinderMob {
                         ? Component.translatable("tenseicraft.npc.elder_wizard.dialogue.rank_c", player.getName()).getString()
                         : Component.translatable("tenseicraft.npc.elder_wizard.dialogue.has_grimoire", player.getName()).getString();
             } else if (rank.getIndex() >= AdventurerRank.D.getIndex()) {
-                dialogue = Component.translatable("tenseicraft.npc.elder_wizard.dialogue.awaken", rank.getName(), player.getName()).getString();
+                if (trialCompleted) {
+                    dialogue = Component.translatable("tenseicraft.npc.elder_wizard.dialogue.trial_passed", player.getName()).getString();
+                } else if (trialActive) {
+                    dialogue = Component.translatable("tenseicraft.npc.elder_wizard.dialogue.trial_in_progress", player.getName()).getString();
+                } else {
+                    dialogue = Component.translatable("tenseicraft.npc.elder_wizard.dialogue.awaken", rank.getName(), player.getName()).getString();
+                }
             } else {
                 dialogue = Component.translatable("tenseicraft.npc.elder_wizard.dialogue.locked").getString();
             }

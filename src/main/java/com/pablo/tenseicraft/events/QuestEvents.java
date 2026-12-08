@@ -61,10 +61,9 @@ public class QuestEvents {
         PlayerQuestData questData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
         PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
         if (questData != null && player.level() != null) {
-            long day = player.level().getDayTime() / 24000L;
-            questData.checkDailyReset(day);
+            questData.checkGuildBoardExpiry(System.currentTimeMillis());
             AdventurerRank rank = (rpgData != null && rpgData.isGuildRegistered()) ? rpgData.getRank() : AdventurerRank.F;
-            DailyQuestManager.getDailyQuests(player.level(), rank);
+            DailyQuestManager.getHourlyGuildQuests(questData, rank);
         }
     }
 
@@ -131,18 +130,22 @@ public class QuestEvents {
 
     private static boolean isMainQuestUnlocked(PlayerRpgData rpgData, String questId) {
         return switch (questId) {
-            case "main_01_welcome" -> true;
-            case "main_02_ascend" -> rpgData.hasDivineBlessingUnlocked();
-            case "main_03_adventurer" -> true;
+            case "main_01_traveler" -> true;
+            case "main_02_guild" -> true;
+            case "main_03_first_blood" -> true;
+            case "main_04_ascend_e" -> rpgData.hasDivineBlessingUnlocked();
+            case "main_05_ascend_d" -> rpgData.hasDivineBlessingUnlocked();
             default -> true;
         };
     }
 
     private static int computeMainQuestProgress(PlayerRpgData rpgData, String questId) {
         return switch (questId) {
-            case "main_01_welcome" -> rpgData.hasKilledFirstMonster() ? 1 : 0;
-            case "main_02_ascend" -> rpgData.getRank().getIndex() >= AdventurerRank.E.getIndex() ? 1 : 0;
-            case "main_03_adventurer" -> rpgData.isGuildRegistered() ? 1 : 0;
+            case "main_01_traveler" -> rpgData.hasMetWorldTraveler() ? 1 : 0;
+            case "main_02_guild" -> rpgData.isGuildRegistered() ? 1 : 0;
+            case "main_03_first_blood" -> rpgData.hasKilledFirstMonster() ? 1 : 0;
+            case "main_04_ascend_e" -> rpgData.getRank().getIndex() >= AdventurerRank.E.getIndex() ? 1 : 0;
+            case "main_05_ascend_d" -> rpgData.getRank().getIndex() >= AdventurerRank.D.getIndex() ? 1 : 0;
             default -> 0;
         };
     }
@@ -158,13 +161,17 @@ public class QuestEvents {
             if ((player.tickCount + player.getId()) % 20 == 0) {
                 LetterDeliveryManager.tickRecipientBeacon(player);
             }
-            // Escalonar la verificación de ubicación y reseteo diario entre jugadores cada 60 ticks (3 segundos)
+            // Escalonar la verificación de ubicación y expiración horaria del tablón del Gremio cada 60 ticks (3 segundos)
             if ((player.tickCount + player.getId()) % 60 == 0) {
                 KingdomVillageManager.checkPlayerLocation(player);
                 PlayerQuestData questData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
                 if (questData != null && player.level() != null) {
-                    long day = player.level().getDayTime() / 24000L;
-                    questData.checkDailyReset(day);
+                    if (questData.checkGuildBoardExpiry(System.currentTimeMillis())) {
+                        PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
+                        AdventurerRank rank = (rpgData != null && rpgData.isGuildRegistered()) ? rpgData.getRank() : AdventurerRank.F;
+                        DailyQuestManager.getHourlyGuildQuests(questData, rank);
+                        ModNetworking.syncQuestsToPlayer(player);
+                    }
                 }
             }
         }
@@ -207,90 +214,112 @@ public class QuestEvents {
             return;
         }
 
-        PlayerQuestData questData = player.getData(ModAttachments.PLAYER_QUEST_DATA);
-        if (questData == null) {
-            return;
-        }
-        if (victim instanceof com.pablo.tenseicraft.entities.WindMasterBossEntity) {
-            player.getPersistentData().putBoolean("DefeatedWindMasterBoss", true);
-        } else if (victim instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity) {
-            player.getPersistentData().putBoolean("DefeatedUndeadBoss", true);
-        } else if (victim instanceof com.pablo.tenseicraft.entities.CultistBossEntity) {
-            player.getPersistentData().putBoolean("RpgKilledCultistBoss", true);
-        }
-        syncMainQuests(player, true);
-
         ThreatLevel threat = ThreatLevel.determineThreatLevel(victim);
         int victimRankIndex = threat.ordinal();
         boolean isEnemy = victim instanceof Enemy || victim instanceof Monster;
         boolean isAnimal = (victim instanceof Animal) && !(victim instanceof Enemy);
         boolean nearSettlement = KingdomVillageManager.isNearSettlement(victim.level(), victim.blockPosition(), 64.0);
 
-        // Auto-sincronizar misión de Alice en PlayerQuestData si se inició en PlayerRpgData
-        PlayerRpgData rpgData = player.getData(ModAttachments.PLAYER_RPG_DATA);
-        if (rpgData != null && rpgData.isAliceQuestActive() && !rpgData.isAliceQuestCompleted()) {
-            if (!questData.isQuestActive("alice_spiritual_trial") && !questData.isQuestClaimed("alice_spiritual_trial")) {
-                questData.acceptQuest("alice_spiritual_trial");
-                int currentKills = rpgData.getAliceDMonstersKilled();
-                if (currentKills > 0) {
-                    questData.setProgress("alice_spiritual_trial", currentKills);
+        // Las kills del grupo cuentan para todos los miembros en misiones del GREMIO (NO en misiones principales ni de facción)
+        java.util.List<ServerPlayer> partyMembers = com.pablo.tenseicraft.party.PartyManager.getOnlinePartyMembers(player);
+        for (ServerPlayer member : partyMembers) {
+            boolean isDirectKiller = (member == player);
+            PlayerQuestData memberQuestData = member.getData(ModAttachments.PLAYER_QUEST_DATA);
+            if (memberQuestData == null) continue;
+            PlayerRpgData memberRpgData = member.getData(ModAttachments.PLAYER_RPG_DATA);
+
+            if (isDirectKiller) {
+                if (victim instanceof com.pablo.tenseicraft.entities.WindMasterBossEntity) {
+                    member.getPersistentData().putBoolean("DefeatedWindMasterBoss", true);
+                } else if (victim instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity) {
+                    member.getPersistentData().putBoolean("DefeatedUndeadBoss", true);
+                } else if (victim instanceof com.pablo.tenseicraft.entities.CultistBossEntity) {
+                    member.getPersistentData().putBoolean("RpgKilledCultistBoss", true);
                 }
-                ModNetworking.syncQuestsToPlayer(player);
-            }
-        }
+                syncMainQuests(member, true);
 
-        for (Map.Entry<String, Integer> entry : questData.getActiveQuests().entrySet()) {
-            String questId = entry.getKey();
-            Quest quest = QuestRegistry.getQuest(questId);
-            if (quest == null || questData.isCompleted(questId, player)) {
-                continue;
-            }
-
-            boolean matched = false;
-
-            if (quest.type() == QuestType.KILL_MOBS_BY_RANK && isEnemy) {
-                if (victimRankIndex >= quest.targetRankIndex()) {
-                    matched = true;
-                }
-            } else if (quest.type() == QuestType.HUNT_ANIMALS && isAnimal) {
-                matched = true;
-            } else if (quest.type() == QuestType.PATROL_VILLAGE && isEnemy && nearSettlement) {
-                matched = true;
-            } else if (quest.type() == QuestType.KILL_SPECIFIC_MOB) {
-                if ("alice_cultist_hunt".equals(questId) && victim instanceof com.pablo.tenseicraft.entities.CultistBossEntity) {
-                    matched = true;
-                } else if (questId.startsWith("daily_bandit_") && (victim instanceof com.pablo.tenseicraft.entities.BanditEntity || victim instanceof AbstractIllager)) {
-                    matched = true;
-                }
-            } else if (quest.type() == QuestType.KILL_ABYSS_VOIDBORN) {
-                if (ModDimensions.isAbyssRift(victim.level())) {
-                    matched = matchesVoidbornTarget(victim, quest.targetMobId());
-                }
-            } else if (quest.type() == QuestType.KILL_ISB_BOSS) {
-                matched = matchesIsbBossTarget(victim, quest.targetMobId());
-            }
-
-            if (matched) {
-                boolean progressed = questData.addProgress(questId, 1);
-                if (progressed) {
-                    int cur = questData.getProgress(questId);
-                    boolean completed = questData.isCompleted(questId);
-                    ModNetworking.sendQuestToast(player, resolveToastTitleKey(quest), cur + "/" + quest.targetCount(), completed);
-                    ModNetworking.syncQuestsToPlayer(player);
-
-                    // Sincronizar específicamente la misión de Alice con PlayerRpgData
-                    if ("alice_spiritual_trial".equals(questId) && rpgData != null) {
-                        rpgData.setAliceDMonstersKilled(cur);
-                        player.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.progress", cur));
-                        if (completed) {
-                            rpgData.setAliceQuestCompleted(true);
-                            player.sendSystemMessage(Component.empty());
-                            player.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.completed_header").withStyle(ChatFormatting.BOLD));
-                            player.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.completed_desc"));
-                            player.sendSystemMessage(Component.empty());
-                            player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+                // Auto-sincronizar misión de Alice en PlayerQuestData si se inició en PlayerRpgData
+                if (memberRpgData != null && memberRpgData.isAliceQuestActive() && !memberRpgData.isAliceQuestCompleted()) {
+                    if (!memberQuestData.isQuestActive("alice_spiritual_trial") && !memberQuestData.isQuestClaimed("alice_spiritual_trial")) {
+                        memberQuestData.acceptQuest("alice_spiritual_trial");
+                        int currentKills = memberRpgData.getAliceDMonstersKilled();
+                        if (currentKills > 0) {
+                            memberQuestData.setProgress("alice_spiritual_trial", currentKills);
                         }
-                        ModNetworking.syncToPlayer(player);
+                        ModNetworking.syncQuestsToPlayer(member);
+                    }
+                }
+            }
+
+            for (Map.Entry<String, Integer> entry : memberQuestData.getActiveQuests().entrySet()) {
+                String questId = entry.getKey();
+                Quest quest = QuestRegistry.getQuest(questId);
+                if (quest == null || memberQuestData.isCompleted(questId, member)) {
+                    continue;
+                }
+
+                // Solo se comparten las misiones del Gremio; las Principales y las de Facción son individuales
+                boolean isGuildSharedQuest = !quest.isMain()
+                        && (quest.faction() == null || quest.faction() == com.pablo.tenseicraft.data.FactionType.ADVENTURERS_GUILD)
+                        && !"alice_spiritual_trial".equals(questId)
+                        && !"alice_cultist_hunt".equals(questId);
+                if (!isDirectKiller && !isGuildSharedQuest) {
+                    continue;
+                }
+
+                boolean matched = false;
+
+                if (quest.type() == QuestType.KILL_MOBS_BY_RANK && isEnemy) {
+                    if (victimRankIndex >= quest.targetRankIndex()) {
+                        matched = true;
+                    }
+                } else if (quest.type() == QuestType.HUNT_ANIMALS && isAnimal) {
+                    matched = true;
+                } else if (quest.type() == QuestType.PATROL_VILLAGE && isEnemy && nearSettlement) {
+                    matched = true;
+                } else if (quest.type() == QuestType.KILL_SPECIFIC_MOB) {
+                    if ("alice_cultist_hunt".equals(questId) && victim instanceof com.pablo.tenseicraft.entities.CultistBossEntity) {
+                        matched = true;
+                    } else if ("guild_special_undead_adventurer".equals(questId)
+                            && victim instanceof com.pablo.tenseicraft.entities.UndeadAdventurerBossEntity) {
+                        matched = true;
+                        memberQuestData.clearQuestTargetPos(questId);
+                        member.sendSystemMessage(Component.translatable("tenseicraft.quest.undead_boss.defeated_report")
+                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                    } else if ((questId.startsWith("daily_bandit_") || questId.startsWith("guild_bandit_"))
+                            && (victim instanceof com.pablo.tenseicraft.entities.BanditEntity || victim instanceof AbstractIllager)) {
+                        matched = true;
+                    }
+                } else if (quest.type() == QuestType.KILL_ABYSS_VOIDBORN) {
+                    if (ModDimensions.isAbyssRift(victim.level())) {
+                        matched = matchesVoidbornTarget(victim, quest.targetMobId());
+                    }
+                } else if (quest.type() == QuestType.KILL_ISB_BOSS) {
+                    matched = matchesIsbBossTarget(victim, quest.targetMobId());
+                }
+
+                if (matched) {
+                    boolean progressed = memberQuestData.addProgress(questId, 1);
+                    if (progressed) {
+                        int cur = memberQuestData.getProgress(questId);
+                        boolean completed = memberQuestData.isCompleted(questId);
+                        ModNetworking.sendQuestToast(member, resolveToastTitleKey(quest), cur + "/" + quest.targetCount(), completed);
+                        ModNetworking.syncQuestsToPlayer(member);
+
+                        // Sincronizar específicamente la misión de Alice con PlayerRpgData (solo killer directo)
+                        if (isDirectKiller && "alice_spiritual_trial".equals(questId) && memberRpgData != null) {
+                            memberRpgData.setAliceDMonstersKilled(cur);
+                            member.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.progress", cur));
+                            if (completed) {
+                                memberRpgData.setAliceQuestCompleted(true);
+                                member.sendSystemMessage(Component.empty());
+                                member.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.completed_header").withStyle(ChatFormatting.BOLD));
+                                member.sendSystemMessage(Component.translatable("tenseicraft.quest.alice_trial.completed_desc"));
+                                member.sendSystemMessage(Component.empty());
+                                member.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+                            }
+                            ModNetworking.syncToPlayer(member);
+                        }
                     }
                 }
             }
